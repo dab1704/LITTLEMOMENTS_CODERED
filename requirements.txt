@@ -2,3 +2,8 @@ fastapi
 uvicorn
 pyyaml
 pytest
+sqlalchemy
+httpx
+numpy
+praat-parselmouth
+python-multipart
