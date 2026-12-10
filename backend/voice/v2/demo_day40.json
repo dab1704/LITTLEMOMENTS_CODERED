@@ -1,0 +1,19 @@
+{
+  "synthetic": true,
+  "description": "Scripted, SYNTHETIC day-40 mother for demos and tests. Every number below was invented by the team - this is not data from any person. She has 8 normal clips, 3 flat (low) clips inside the last 7 days, and 1 clip that was too short to measure.",
+  "days_postpartum": 40,
+  "clips": [
+    {"days_ago": 45, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 8.9, "pause_share": 0.22, "speech_rate": 5.1, "energy_db": -31.0}, "p_voice_concern": 0.11},
+    {"days_ago": 42, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 9.6, "pause_share": 0.19, "speech_rate": 5.4, "energy_db": -30.2}, "p_voice_concern": 0.08},
+    {"days_ago": 38, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 7.8, "pause_share": 0.25, "speech_rate": 4.8, "energy_db": -32.4}, "p_voice_concern": 0.19},
+    {"days_ago": 34, "usable": false, "synthetic": true, "features": {}, "p_voice_concern": null, "abstain_reason": "duration_under_15s"},
+    {"days_ago": 31, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 10.4, "pause_share": 0.18, "speech_rate": 5.6, "energy_db": -29.6}, "p_voice_concern": 0.06},
+    {"days_ago": 27, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 8.2, "pause_share": 0.24, "speech_rate": 4.9, "energy_db": -31.8}, "p_voice_concern": 0.21},
+    {"days_ago": 23, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 9.1, "pause_share": 0.21, "speech_rate": 5.2, "energy_db": -30.7}, "p_voice_concern": 0.13},
+    {"days_ago": 19, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 7.4, "pause_share": 0.27, "speech_rate": 4.6, "energy_db": -33.1}, "p_voice_concern": 0.28},
+    {"days_ago": 16, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 8.6, "pause_share": 0.23, "speech_rate": 5.0, "energy_db": -31.4}, "p_voice_concern": 0.17},
+    {"days_ago": 6, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 3.6, "pause_share": 0.44, "speech_rate": 3.3, "energy_db": -38.2}, "p_voice_concern": 0.74},
+    {"days_ago": 4, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 3.1, "pause_share": 0.47, "speech_rate": 3.0, "energy_db": -39.0}, "p_voice_concern": 0.81},
+    {"days_ago": 2, "usable": true, "synthetic": true, "features": {"pitch_spread_st": 2.8, "pause_share": 0.49, "speech_rate": 2.9, "energy_db": -39.6}, "p_voice_concern": 0.86}
+  ]
+}
