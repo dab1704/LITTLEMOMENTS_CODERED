@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from backend.db import Alert, Mother, create_tables, get_session, make_engine, now
+from backend.db import Alert, AuditLog, Mother, create_tables, get_session, make_engine, now
 from backend.enrol import enrol_mother
 from backend.main import app
 from helpers import staff_headers
@@ -119,10 +119,31 @@ def test_why_flagged_sncu_is_null_without_facts(client, db):
     assert queue_after_diary(client, db, mother_id)["sncu"] is None
 
 
-def test_baby_lost_creates_no_alert(client, db):
-    assert enrol(client, db, baby_outcome="lost").status_code == 200
+@pytest.mark.parametrize("outcome", ["home", "readmitted"])
+def test_only_lost_raises_an_alert_at_enrolment(client, db, outcome):
+    assert enrol(client, db, baby_outcome=outcome).status_code == 200
     with Session(db) as session:
         assert session.scalars(select(Alert)).all() == []
+
+
+def test_enrolled_as_lost_follows_the_bereavement_rule(client, db):
+    mother_id = enrol(client, db, baby_outcome="lost").json()["mother_id"]
+    headers = staff_headers(db, "nurse", "N")
+    path = f"/staff/mother/{mother_id}/baby-outcome"
+    assert client.patch(path, json={"baby_outcome": "lost"}, headers=headers).status_code == 200
+    with Session(db) as session:
+        [alert] = session.scalars(select(Alert)).all()
+        assert (alert.level, alert.kind, alert.status) == ("REFER", "bereavement", "open")
+        assert session.get(Mother, mother_id).bereavement is True
+        audits = session.scalars(select(AuditLog).where(AuditLog.what.like("bereavement%"))).all()
+        assert [(a.who, a.what) for a in audits] == [("N", f"bereavement recorded for mother {mother_id}")]
+        with pytest.raises(ValueError):                 # the same id cannot be enrolled twice
+            enrol_mother(session, "N", now().date(), None, True, mother_id=mother_id, baby_outcome="lost")
+    [item] = client.get("/queue", headers=headers).json()
+    assert item["why_flagged"]["reason"].startswith("Baby outcome recorded as lost")
+    asked = [q["topic"] for q in client.get(f"/checkin/adaptive/{mother_id}").json()["questions"]]
+    assert "thoughts of self-harm" in asked
+    assert "enjoyment" not in asked and "sleep difficulty" not in asked
 
 
 def test_older_mothers_table_gets_the_sncu_columns(tmp_path):

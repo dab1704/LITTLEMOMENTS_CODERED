@@ -45,6 +45,8 @@ TRACKING_SCORE_MONITOR = 4
 MISSED_REASON = f"No diary entry for {SILENT_DAYS} days or more (quiet check, not a diagnosis)"
 MISSED_REPEAT_DAYS = 7
 MISSED_LAST_DAY = 56
+BEREAVEMENT_REASON = ("Baby outcome recorded as lost: clinician contact recommended "
+                      "(team rule, not validated)")
 VOICE_STALE_NOTE = "Voice change no longer present, please review and close"
 VOICE_BACK_NOTE = "Voice change present again"
 WRITTEN_NOTE = "She has written again, please review and close"
@@ -91,6 +93,20 @@ def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="
     what = f"created alert {alert.id} ({level}) for {about}{source}"
     session.add(AuditLog(who="system", what=what))
     return alert
+
+
+def record_bereavement(session, mother, who):
+    """Team rule, not validated, needs clinician review. The caller commits.
+
+    Used at enrolment AND by the baby-outcome update. Safe to call again.
+    """
+    if not mother.bereavement:
+        mother.bereavement = True       # never switched off by the app
+        session.add(AuditLog(who=who, what=f"bereavement recorded for mother {mother.id}"))
+    already = session.scalar(select(Alert.id).where(
+        Alert.mother_id == mother.id, Alert.kind == "bereavement").limit(1))
+    if already is None:
+        raise_alert(session, mother.id, "REFER", source=" from baby outcome", kind="bereavement")
 
 
 def raise_monitor_alert(session, mother_id, entry):
@@ -165,6 +181,8 @@ def alert_reason(alert, result, session):
         return VOICE_REASON
     if alert.kind == "missed_days":
         return MISSED_REASON
+    if alert.kind == "bereavement":
+        return BEREAVEMENT_REASON
     if result:
         return epds_reason(result)
     answered = session.scalar(select(AdaptiveAnswer).where(AdaptiveAnswer.entry_id == alert.entry_id))
@@ -298,6 +316,12 @@ def refresh_stale_alerts(session, now=None, mother_id=None):
     session.commit()
 
 
+def days_silent(session, mother, today):
+    """(her last diary time or None, days since then, or since discharge)."""
+    last = session.scalar(select(func.max(DiaryEntry.created_at)).where(DiaryEntry.mother_id == mother.id))
+    return last, (today - (last.date() if last else mother.discharge_date)).days
+
+
 def check_missed_days(session, now=None):
     """One quiet MONITOR alert for a consented mother who has not written for a while."""
     when = now or utc_now()
@@ -306,8 +330,7 @@ def check_missed_days(session, now=None):
     for mother in mothers:
         if not 1 <= (when.date() - mother.discharge_date).days <= MISSED_LAST_DAY:
             continue
-        last = session.scalar(select(func.max(DiaryEntry.created_at)).where(DiaryEntry.mother_id == mother.id))
-        silent = (when.date() - (last.date() if last else mother.discharge_date)).days
+        silent = days_silent(session, mother, when.date())[1]
         if silent < SILENT_DAYS:
             continue
         # skip if one is still unclosed, or one was made in the last 7 days

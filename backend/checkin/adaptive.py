@@ -9,7 +9,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.db import AdaptiveAnswer, DiaryEntry, engine, now
+from backend.db import AdaptiveAnswer, DiaryEntry, Mother, engine, now
 from backend.safety.gate import check_text, normalise
 
 TOPICS_FILE = Path(__file__).parent / "topics.yaml"
@@ -102,11 +102,16 @@ def covered_topics(mother_id, days=7, session=None):
 
 def next_questions(mother_id, days=7, session=None):
     """Questions for topics not covered. Self-harm is ALWAYS included."""
+    if session is None:
+        with Session(engine) as new_session:
+            return next_questions(mother_id, days, new_session)
     covered = covered_topics(mother_id, days, session)
+    mother = session.get(Mother, mother_id)
+    bereaved = mother is not None and mother.bereavement
     return [
         {"topic": t["name"], "question": t["question"], "direct": t.get("direct", False)}
         for t in TOPICS
-        if t.get("direct") or t["name"] not in covered
+        if t.get("direct") or (t["name"] not in covered and not (bereaved and t.get("baby")))
     ]
 
 

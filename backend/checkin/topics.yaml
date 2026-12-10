@@ -1,8 +1,10 @@
 # The 10 EPDS TOPICS, by name only. These are NOT the validated EPDS questions.
 # Phrases show that a diary entry touched a topic. "question" is our own plain,
 # gentle wording. "direct: true" means: always ask, whatever the diary says.
+# "baby: true" means: not asked after a bereavement.
 topics:
   - name: enjoyment
+    baby: true      # the question is about the baby
     question: "What was a nice moment with your baby this week?"  # NEEDS CLINICIAN REVIEW
     positive:
       - "enjoyed"
@@ -110,6 +112,7 @@ topics:
       - "ನಿಭಾಯಿಸೋಕೆ ಆಗ್ತಿಲ್ಲ"       # NEEDS NATIVE SPEAKER REVIEW
 
   - name: sleep difficulty
+    baby: true      # the question is about the baby
     question: "When the baby is resting, how does your own rest go?"  # NEEDS CLINICIAN REVIEW
     positive:
       - "slept well"

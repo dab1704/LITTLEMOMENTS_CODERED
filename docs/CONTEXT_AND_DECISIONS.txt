@@ -106,3 +106,15 @@ Rules for everyone: branches only (shreyas/ml, mayank/ui), PRs to main, Debangsh
 - EPDS schedule (schedule.py, discharge-date based) is kept as is for now; weekly-from-day-14 was NOT adopted.
 - Consent wording for any speech-to-text.
 - Repo visibility: evaluators must be able to open the GitHub link. Make it viewable only after the audit (including git history).
+
+======================================================================
+9. SNCU-SIDE BACKEND (added 11 Dec; supersedes "not built" lines above for these items)
+======================================================================
+Built and tested on synthetic data only. Nothing is clinically validated. Details in docs/API.md.
+- POST /mother/link {link_code}: one-time 8 character code from POST /staff/enrol (stored hashed, 7 days). Returns her session token. Her PIN is on the phone only. The QR code is just the code.
+- GET /staff/sncu/mothers: nurse cohort list. No names or free text. No hospital scoping yet (staff have no hospital).
+- PATCH /staff/mother/{id}/baby-outcome: home / readmitted / lost, audited.
+- GET /staff/sncu/summary: counts only.
+BEREAVEMENT RULE (team rule, not validated, needs clinician review): outcome recorded as lost (at enrolment or by update) raises ONE REFER alert and stops the two check-in questions about the baby. The self-harm question is always asked. She is sent nothing. Humans close the alert. This is not a grief pathway: the EPDS wording, diary screen and other app text are unchanged.
+READMITTED (team rule, not validated): she is treated as low start (day 7 EPDS check).
+There is still NO real SMS, phone call or push notification.

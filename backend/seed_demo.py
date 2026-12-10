@@ -42,11 +42,17 @@ VOICE_MOTHER = "DEMO-VOICE"
 
 def seed_voice_mother(session):
     """The scripted day-40 mother. Every number is invented: no audio, no real person."""
+    from backend.main import DiaryIn, add_diary_entry
+
     if session.get(Mother, VOICE_MOTHER) is not None:
         return                                       # already seeded
     when = now()
-    session.add(Mother(id=VOICE_MOTHER, discharge_date=when.date() - timedelta(days=40)))
-    session.flush()
+    enrol_mother(session, "Demo Nurse", when.date() - timedelta(days=40), low_start=None,
+                 consent_care_team=True, mother_id=VOICE_MOTHER,
+                 **facts(False, 2750, 3, "vaginal", False, 28))
+    # an entry today, so the missed-days check does not add a second alert
+    words = f"[{LABEL}] Tired but managing, baby fed well."
+    add_diary_entry(DiaryIn(mother_id=VOICE_MOTHER, text=words), session)
     earlier = []
     for clip in load_demo_fixture(now=when)["clips"]:
         # z compares a clip with the clips before it (None until there are 5)
@@ -68,11 +74,11 @@ def seed_voice_mother(session):
     session.commit()
 
 
-def facts(preterm, weight, days, delivery, complications, age):
-    """Invented SNCU discharge facts for a demo mother."""
-    return {"hospital": "Demo SNCU (synthetic)", "sncu_preterm": preterm, "birth_weight_g": weight,
+def facts(preterm, weight, days, delivery, complications, age, outcome="home"):
+    """Invented SNCU discharge facts for a demo mother. Nobody is seeded as "lost"."""
+    return {"hospital": "DEMO SNCU", "sncu_preterm": preterm, "birth_weight_g": weight,
             "sncu_days": days, "delivery_type": delivery, "delivery_complications": complications,
-            "mother_age": age, "baby_outcome": "home"}
+            "mother_age": age, "baby_outcome": outcome}
 
 
 ENROLLED_MOTHERS = {                 # mother_id: (days since discharge, synthetic facts)
@@ -81,6 +87,7 @@ ENROLLED_MOTHERS = {                 # mother_id: (days since discharge, synthet
     "DEMO-DAY14": (14, facts(False, 3100, 1, "vaginal", False, 22)),
     "DEMO-DAY40": (40, facts(False, 2400, 5, "caesarean", True, 31)),
     "DEMO-LOWSTART": (10, facts(True, 1200, 18, "caesarean", True, 26)),   # low start by the rule
+    "DEMO-READMIT": (10, facts(False, 2200, 5, "caesarean", True, 27, outcome="readmitted")),
 }
 
 

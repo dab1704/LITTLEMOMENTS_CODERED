@@ -25,6 +25,10 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 | `POST /checkin/epds` | mother session | built |
 | `POST /staff/login` | none | built |
 | `POST /staff/enrol` | nurse, asha, doctor | built |
+| `POST /mother/link` | link code | built |
+| `GET /staff/sncu/mothers` | staff | built |
+| `PATCH /staff/mother/{id}/baby-outcome` | nurse, asha, doctor | built |
+| `GET /staff/sncu/summary` | nurse, asha, doctor | built |
 | `GET /alerts` | staff | built |
 | `GET /alerts/escalated` | staff | built |
 | `GET /queue` | staff | built |
@@ -169,23 +173,93 @@ wins. If it is left out, `low_start` is `true` when ANY of these hold: `sncu_pre
 `birth_weight_g` below 1500; `sncu_days` 7 or more; `baby_outcome` is `readmitted` or `lost`.
 `low_start_reasons` lists the rules that matched, even when `low_start` was sent explicitly.
 
-**The bereavement path is on the roadmap, not built; baby_outcome is only stored.** It creates no
-alert and changes no wording in the app.
+`baby_outcome: "lost"` at enrolment applies the same bereavement rule as the baby-outcome update
+(see Baby outcome below).
 No other field is accepted: **no name, phone, address or photo is stored.**
 
 ```json
-{"mother_id": "M-7QK2ZD", "token": "<token>", "discharge_date": "2026-12-10", "low_start": true,
+{"mother_id": "M-7QK2ZD", "token": "<token>", "link_code": "7KM2QZ9D", "discharge_date": "2026-12-10", "low_start": true,
  "low_start_reasons": ["preterm", "birth weight below 1500 g", "7 or more days in SNCU"]}
 ```
 
-The token is shown **only in this response**; give it to her app. A QR code of the token is
-planned, not built.
+The token and `link_code` are shown **only in this response**. The QR code is just the
+`link_code` string (the app draws it). The code works once and expires after 7 days.
 
 **Consent flags are recorded only.** Nothing in the app uses `consent_keep_recordings` or
 `consent_training_use` yet: audio is always deleted, and nothing is used for training.
 
 Errors: `401` · `403` (on_call_phc) · `422` `{"detail": "care-team consent is required to enrol"}`,
 `{"detail": "discharge_date cannot be in the future"}`, or a missing, wrong or extra field.
+
+## Link her phone
+
+`POST /mother/link` · auth: none (the code is the proof)
+
+```json
+{"link_code": "7KM2QZ9D"}
+```
+
+```json
+{"mother_id": "M-7QK2ZD", "token": "<token>"}
+```
+
+Use the token as `Authorization: Bearer <token>`. **Her PIN is set and checked on her phone only;
+the server has no mother PIN.** Errors: `400` `{"detail": "That code is not valid. Ask your care
+team for a new one."}` for a wrong, used or expired code · `429` after 5 wrong codes from one IP
+address (5 minutes; mothers behind the same Wi-Fi share this limit, and it resets on restart) · `422`.
+
+## SNCU cohort list
+
+`GET /staff/sncu/mothers` · auth: any staff
+
+```json
+[{"mother_id": "DEMO-SILENT", "days_postpartum": 20, "low_start": false, "low_start_reasons": [],
+  "hospital": "DEMO SNCU", "baby_outcome": "home", "last_diary_at": "2026-12-07T10:00:00Z",
+  "days_silent": 4, "open_alert_level": "MONITOR", "epds_due": {"due": true, "reason": "day 14 check"},
+  "linked": false}]
+```
+
+Enrolled mothers only. No names, phones or diary text. Sorted by highest open alert, then
+`days_silent`. Staff have no hospital attribute yet, so **every staff member sees every hospital**.
+
+## Baby outcome
+
+`PATCH /staff/mother/{id}/baby-outcome` · auth: nurse, asha or doctor
+
+```json
+{"baby_outcome": "readmitted"}
+```
+
+```json
+{"mother_id": "M-7QK2ZD", "baby_outcome": "readmitted", "low_start": true,
+ "low_start_reasons": ["baby readmitted"], "bereavement": false}
+```
+
+Every change is in the audit log with who made it. **Team rules, not validated, need clinician review:**
+
+- `readmitted`: `low_start` becomes true, so the day 7 EPDS check applies.
+- `lost` (here or at enrolment): `bereavement` becomes true, one `REFER` alert of kind `bereavement` is raised ("Baby
+  outcome recorded as lost: clinician contact recommended"), and the two check-in questions about
+  the baby (enjoyment, sleep difficulty) are no longer asked. The self-harm question is always
+  asked. No message is sent to her. It follows the normal closed loop and is never closed
+  automatically. Changing the outcome back keeps both the alert and the flag. Each mother gets at
+  most one bereavement alert.
+- `home`: only the value is stored.
+
+**There is still no real SMS or phone call.** Errors: `401` · `403` · `404` · `422`.
+
+## SNCU summary
+
+`GET /staff/sncu/summary` · auth: nurse, asha or doctor
+
+```json
+{"enrolled": 8, "linked": 0, "low_start": 2, "epds_completed_14_days": 0,
+ "open_alerts": {"EMERGENCY": 0, "REFER": 0, "MONITOR": 2}, "alerts_closed_with_outcome": 0,
+ "median_hours_to_acknowledge": null, "mothers_silent_3_plus_days": 1,
+ "generated_at": "2026-12-11T10:00:00Z"}
+```
+
+Counts only, about **enrolled** mothers, so it can show fewer alerts than `/queue`.
 
 ## The alert object
 
@@ -198,7 +272,7 @@ Errors: `401` · `403` (on_call_phc) · `422` `{"detail": "care-team consent is 
  "outcome": null, "dismissed_by": null, "dismiss_reason": null, "kind": null, "stale": false}
 ```
 
-`kind` is `"voice"`, `"missed_days"` or `null` (diary and EPDS alerts, and rows made before `kind`
+`kind` is `"voice"`, `"missed_days"`, `"bereavement"` or `null` (diary and EPDS alerts, and rows made before `kind`
 existed). `stale: true` means: the reason for this alert is no longer there, please review it.
 **Nothing auto-closes.** Only a named person closes or dismisses an alert.
 

@@ -39,7 +39,8 @@ class Mother(Base):
     delivery_type: Mapped[str | None]  # vaginal / caesarean / assisted
     delivery_complications: Mapped[bool | None]
     mother_age: Mapped[int | None]
-    baby_outcome: Mapped[str | None]  # home / readmitted / lost (only stored)
+    baby_outcome: Mapped[str | None]  # home / readmitted / lost
+    bereavement: Mapped[bool] = mapped_column(default=False)  # set when the baby is recorded as lost
 
 
 class DiaryEntry(Base):
@@ -65,6 +66,15 @@ class VoiceMeasure(Base):
     z: Mapped[dict | None] = mapped_column(JSON)
     p_voice_concern: Mapped[float | None]
     engine: Mapped[str]
+
+
+class LinkCode(Base):
+    """A one-time code that links her phone. Only the hash is stored."""
+    __tablename__ = "link_codes"
+    code_hash: Mapped[str] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    expires_at: Mapped[datetime]
+    used_at: Mapped[datetime | None]
 
 
 class AdaptiveAnswer(Base):
@@ -140,7 +150,7 @@ class Alert(Base):
     outcome: Mapped[str | None]  # helped / referred_on / declined / lost_to_followup
     dismissed_by: Mapped[str | None]
     dismiss_reason: Mapped[str | None]
-    kind: Mapped[str | None]  # "voice" / "missed_days"; empty for diary and EPDS alerts
+    kind: Mapped[str | None]  # "voice" / "missed_days" / "bereavement"; empty for diary and EPDS
     stale: Mapped[bool] = mapped_column(default=False)  # a hint to review; it never closes anything
     stale_at: Mapped[datetime | None]
 
@@ -210,6 +220,7 @@ NEW_COLUMNS = {"mothers": {
     "delivery_complications": "BOOLEAN",
     "mother_age": "INTEGER",
     "baby_outcome": "VARCHAR",
+    "bereavement": "BOOLEAN NOT NULL DEFAULT 0",
 }, "alerts": {
     "kind": "VARCHAR",
     "stale": "BOOLEAN NOT NULL DEFAULT 0",
