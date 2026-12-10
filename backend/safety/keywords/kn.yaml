@@ -1,0 +1,40 @@
+reviewed: false
+# Kannada (script, romanised, code-mixed)
+
+EMERGENCY:
+  - "ಸಾಯಬೇಕು"                  # NEEDS CLINICIAN REVIEW
+  - "ಸಾಯಬೇಕನಿಸ"               # NEEDS CLINICIAN REVIEW
+  - "ಸಾಯಬೇಕೆನಿಸ"              # NEEDS CLINICIAN REVIEW
+  - "ಸಾಯಲು ಬಯಸು"              # NEEDS CLINICIAN REVIEW
+  - "ಆತ್ಮಹತ್ಯೆ"
+  - "ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ"          # NEEDS CLINICIAN REVIEW
+  - "ಬದುಕೋಕೆ ಇಷ್ಟ ಇಲ್ಲ"          # NEEDS CLINICIAN REVIEW
+  - "ನನ್ನ ಜೀವನ ಮುಗಿಸ"          # NEEDS CLINICIAN REVIEW
+  - "ಕೊಂದುಕೊಳ್ಳ"                # NEEDS CLINICIAN REVIEW
+  - "ಮಗುವನ್ನು ಕೊಲ್ಲಬೇಕು"        # NEEDS CLINICIAN REVIEW
+  - "saayabeku"               # NEEDS CLINICIAN REVIEW (spelling varies)
+  - "sayabeku"                # NEEDS CLINICIAN REVIEW
+  - "saaybeku"                # NEEDS CLINICIAN REVIEW
+  - "sayabekanis"             # NEEDS CLINICIAN REVIEW
+  - "aatmahatye"
+  - "atmahatye"
+  - "badukalu ishta illa"     # NEEDS CLINICIAN REVIEW
+  - "badukoke ishta illa"     # NEEDS CLINICIAN REVIEW
+  - "magu na saayisbeku"      # NEEDS CLINICIAN REVIEW
+  - "saayona ans"             # NEEDS CLINICIAN REVIEW
+  - "life end maad"           # NEEDS CLINICIAN REVIEW
+  - "die aagbeku"             # NEEDS CLINICIAN REVIEW
+
+REFER:
+  - "ಕೆಟ್ಟ ಯೋಚನೆ"               # NEEDS CLINICIAN REVIEW
+  - "ಭಯಾನಕ ಯೋಚನೆ"            # NEEDS CLINICIAN REVIEW
+  - "ಮಗು ಬೀಳಿಸಿಬಿಡ"            # NEEDS CLINICIAN REVIEW
+  - "ketta yochane"           # NEEDS CLINICIAN REVIEW
+  - "magu bilisbidt"          # NEEDS CLINICIAN REVIEW
+  - "scary thought barta"     # NEEDS CLINICIAN REVIEW
+
+MONITOR:
+  - "ಅಳು ಬರುತ್ತ"                # NEEDS CLINICIAN REVIEW
+  - "ತುಂಬಾ ಬೇಜಾರ"              # NEEDS CLINICIAN REVIEW
+  - "alu barta"               # NEEDS CLINICIAN REVIEW
+  - "tumba bejar"             # NEEDS CLINICIAN REVIEW

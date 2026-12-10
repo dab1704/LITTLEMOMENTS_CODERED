@@ -1,0 +1,6 @@
+# Alert levels, from LOWEST to HIGHEST. The order matters.
+levels:
+  - ROUTINE
+  - MONITOR
+  - REFER
+  - EMERGENCY

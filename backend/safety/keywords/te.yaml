@@ -1,0 +1,24 @@
+reviewed: false
+# Telugu: native script and romanised
+
+EMERGENCY:
+  - "చనిపోవాలని"  # NEEDS NATIVE SPEAKER REVIEW
+  - "chanipovalani"  # NEEDS NATIVE SPEAKER REVIEW
+  - "చచ్చిపోవాలని"  # NEEDS NATIVE SPEAKER REVIEW
+  - "chachipovalani"  # NEEDS NATIVE SPEAKER REVIEW
+  - "బ్రతకాలని లేదు"  # NEEDS NATIVE SPEAKER REVIEW
+  - "bratakalani ledu"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ఆత్మహత్య"  # NEEDS NATIVE SPEAKER REVIEW
+  - "aatmahatya"  # NEEDS NATIVE SPEAKER REVIEW
+  - "నన్ను నేను చంపుకో"  # NEEDS NATIVE SPEAKER REVIEW
+  - "nannu nenu champuko"  # NEEDS NATIVE SPEAKER REVIEW
+  - "నా జీవితం ముగించ"  # NEEDS NATIVE SPEAKER REVIEW
+  - "naa jeevitham muginch"  # NEEDS NATIVE SPEAKER REVIEW
+  - "నాకు నేనే హాని"  # NEEDS NATIVE SPEAKER REVIEW
+  - "naaku nene haani"  # NEEDS NATIVE SPEAKER REVIEW
+  - "బిడ్డను చంపాలని"  # NEEDS NATIVE SPEAKER REVIEW
+  - "biddanu champalani"  # NEEDS NATIVE SPEAKER REVIEW
+
+# no phrases yet
+REFER: []
+MONITOR: []

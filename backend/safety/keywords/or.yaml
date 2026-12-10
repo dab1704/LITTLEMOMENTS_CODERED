@@ -1,0 +1,24 @@
+reviewed: false
+# Odia: native script and romanised
+
+EMERGENCY:
+  - "ମରିଯିବାକୁ ଚାହୁଁଛି"  # NEEDS NATIVE SPEAKER REVIEW
+  - "mariyibaku chahunchi"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ମରିବାକୁ ଇଚ୍ଛା"  # NEEDS NATIVE SPEAKER REVIEW
+  - "maribaku ichha"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ନାହିଁ"  # NEEDS NATIVE SPEAKER REVIEW
+  - "banchibaku ichha nahi"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ଆତ୍ମହତ୍ୟା"  # NEEDS NATIVE SPEAKER REVIEW
+  - "atmahatya"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ନିଜକୁ ମାରି ଦେବି"  # NEEDS NATIVE SPEAKER REVIEW
+  - "nijaku mari debi"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ମୋ ଜୀବନ ଶେଷ"  # NEEDS NATIVE SPEAKER REVIEW
+  - "mo jibana sesha"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ନିଜକୁ କ୍ଷତି"  # NEEDS NATIVE SPEAKER REVIEW
+  - "nijaku khyati"  # NEEDS NATIVE SPEAKER REVIEW
+  - "ପିଲାକୁ ମାରି ଦେବି"  # NEEDS NATIVE SPEAKER REVIEW
+  - "pilaku mari debi"  # NEEDS NATIVE SPEAKER REVIEW
+
+# no phrases yet
+REFER: []
+MONITOR: []

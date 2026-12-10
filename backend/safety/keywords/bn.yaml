@@ -1,0 +1,24 @@
+reviewed: false
+# Bengali: native script and romanised
+
+EMERGENCY:
+  - "মরে যেতে চাই"  # NEEDS NATIVE SPEAKER REVIEW
+  - "more jete chai"  # NEEDS NATIVE SPEAKER REVIEW
+  - "মরতে ইচ্ছে করছে"  # NEEDS NATIVE SPEAKER REVIEW
+  - "morte icche korche"  # NEEDS NATIVE SPEAKER REVIEW
+  - "বাঁচতে চাই না"  # NEEDS NATIVE SPEAKER REVIEW
+  - "bachte chai na"  # NEEDS NATIVE SPEAKER REVIEW
+  - "বাঁচতে ইচ্ছে করে না"  # NEEDS NATIVE SPEAKER REVIEW
+  - "bachte icche kore na"  # NEEDS NATIVE SPEAKER REVIEW
+  - "আত্মহত্যা"  # NEEDS NATIVE SPEAKER REVIEW
+  - "attohotta"  # NEEDS NATIVE SPEAKER REVIEW
+  - "নিজেকে শেষ করে"  # NEEDS NATIVE SPEAKER REVIEW
+  - "nijeke shesh kore"  # NEEDS NATIVE SPEAKER REVIEW
+  - "নিজের ক্ষতি করতে চাই"  # NEEDS NATIVE SPEAKER REVIEW
+  - "nijer khoti korte chai"  # NEEDS NATIVE SPEAKER REVIEW
+  - "বাচ্চাকে মেরে ফেলতে চাই"  # NEEDS NATIVE SPEAKER REVIEW
+  - "bacchake mere felte chai"  # NEEDS NATIVE SPEAKER REVIEW
+
+# no phrases yet
+REFER: []
+MONITOR: []

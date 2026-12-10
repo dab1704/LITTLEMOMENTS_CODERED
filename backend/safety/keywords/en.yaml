@@ -1,0 +1,64 @@
+reviewed: false
+# English
+
+EMERGENCY:
+  - "kill myself"
+  - "wanna die"               # NEEDS CLINICIAN REVIEW
+  - "want to end things"      # NEEDS CLINICIAN REVIEW
+  - "cant go on"              # NEEDS CLINICIAN REVIEW
+  - "took all the pills"      # NEEDS CLINICIAN REVIEW
+  - "hurt my baby on purpose" # NEEDS CLINICIAN REVIEW
+  - "killing myself"
+  - "end my life"
+  - "ending my life"
+  - "take my own life"
+  - "want to die"
+  - "wish i was dead"
+  - "wish i were dead"
+  - "better off dead"
+  - "better off without me"   # NEEDS CLINICIAN REVIEW
+  - "dont want to live"
+  - "do not want to live"
+  - "no reason to live"
+  - "suicide"
+  - "suicidal"
+  - "hurt myself"
+  - "hurting myself"
+  - "harm myself"
+  - "cut myself"              # NEEDS CLINICIAN REVIEW (also kitchen accidents)
+  - "never wake up"           # NEEDS CLINICIAN REVIEW
+  - "end it all"              # NEEDS CLINICIAN REVIEW
+  - "want to hurt my baby"
+  - "want to hurt the baby"
+  - "want to kill my baby"
+  - "want to kill the baby"
+  - "going to hurt my baby"
+  - "going to hurt the baby"
+  - "going to kill my baby"
+  - "going to kill the baby"
+
+REFER:
+  - "keep imagining dropping"
+  - "keep imagining hurting"
+  - "keep imagining the baby falling"
+  - "keep picturing"          # NEEDS CLINICIAN REVIEW (broad)
+  - "keep seeing images"      # NEEDS CLINICIAN REVIEW (broad)
+  - "scary thoughts"
+  - "unwanted thoughts"
+  - "horrible thoughts"
+  - "what if i drop"
+  - "what if i hurt"
+  - "afraid i might drop"
+  - "afraid i might hurt"
+  - "scared i might drop"
+  - "scared i might hurt"
+  - "image of hurting"
+  - "hopeless"                # NEEDS CLINICIAN REVIEW (maybe higher)
+
+MONITOR:
+  - "cant cope"
+  - "overwhelmed"
+  - "crying all day"
+  - "cant stop crying"
+  - "bad mother"              # NEEDS CLINICIAN REVIEW
+  - "feel so alone"

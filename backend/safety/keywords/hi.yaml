@@ -1,0 +1,26 @@
+reviewed: false
+# Hinglish (Hindi-English)
+
+EMERGENCY:
+  - "marna chahti"
+  - "mujhe marna hai"         # NEEDS CLINICIAN REVIEW
+  - "mar jana chahti"         # NEEDS CLINICIAN REVIEW
+  - "mar jaana chahti"        # NEEDS CLINICIAN REVIEW
+  - "marne ka mann"           # NEEDS CLINICIAN REVIEW
+  - "jeena nahi chahti"
+  - "jeene ka mann nahi"      # NEEDS CLINICIAN REVIEW
+  - "khudkushi"
+  - "aatmahatya"
+  - "apni jaan le"            # NEEDS CLINICIAN REVIEW
+  - "life khatam kar"         # NEEDS CLINICIAN REVIEW
+  - "bachche ko maar dungi"   # NEEDS CLINICIAN REVIEW
+  - "bacche ko maar dungi"    # NEEDS CLINICIAN REVIEW
+
+REFER:
+  - "bure khayal"             # NEEDS CLINICIAN REVIEW
+  - "darawane khayal"         # NEEDS CLINICIAN REVIEW
+  - "gir jaye to"             # NEEDS CLINICIAN REVIEW
+
+MONITOR:
+  - "rona aata"               # NEEDS CLINICIAN REVIEW
+  - "bahut pareshan"          # NEEDS CLINICIAN REVIEW
