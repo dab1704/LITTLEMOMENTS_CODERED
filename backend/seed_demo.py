@@ -6,6 +6,7 @@ Run in demo mode only (it uses a separate demo database):
 The PINs below are for the demo. Never use them for real staff.
 """
 import sys
+from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,7 +14,12 @@ from sqlalchemy.orm import Session
 from backend import config
 from backend.auth import create_staff
 from backend.checkin.mother_session import issue_token
-from backend.db import Mother, Staff, create_tables, engine
+from backend.db import Alert, AlertNote, Mother, Staff, VoiceMeasure, create_tables, engine, now
+from backend.loop import raise_voice_alert
+from backend.voice.v2.baseline import baseline_stats, clip_features, compute_z
+from backend.voice.v2.fixtures import load_demo_fixture
+from backend.voice_adapter import raise_with_note
+from backend.voice_view import top_movers, voice_decision
 
 LABEL = "DEMO DATA, SYNTHETIC"
 DEMO_STAFF = [                       # name, role, demo PIN
@@ -30,6 +36,37 @@ DEMO_MOTHERS = {                     # mother_id, invented diary entry
 }
 
 
+VOICE_MOTHER = "DEMO-VOICE"
+
+
+def seed_voice_mother(session):
+    """The scripted day-40 mother. Every number is invented: no audio, no real person."""
+    if session.get(Mother, VOICE_MOTHER) is not None:
+        return                                       # already seeded
+    when = now()
+    session.add(Mother(id=VOICE_MOTHER, discharge_date=when.date() - timedelta(days=40)))
+    session.flush()
+    earlier = []
+    for clip in load_demo_fixture(now=when)["clips"]:
+        # z compares a clip with the clips before it (None until there are 5)
+        stats, features = baseline_stats(earlier), clip_features(clip)
+        z = compute_z(features, stats) if stats and features else None
+        session.add(VoiceMeasure(
+            mother_id=VOICE_MOTHER, recorded_at=clip["recorded_at"], duration_s=clip.get("duration_s", 20.0),
+            usable=clip["usable"], abstain_reason=clip.get("abstain_reason"), features=features, z=z,
+            p_voice_concern=clip["p_voice_concern"], engine="voice_v2"))
+        earlier.append(clip)
+    session.flush()
+    if voice_decision(session, VOICE_MOTHER, when)["fire"]:
+        raise_voice_alert(session, VOICE_MOTHER)
+        # the label is a note on the alert, where staff can read it
+        alert_id = session.scalar(select(Alert.id).where(Alert.mother_id == VOICE_MOTHER))
+        session.add(AlertNote(alert_id=alert_id, by="system",
+                              note=f"[{LABEL}] scripted day-40 voice mother"))
+        raise_with_note(session, VOICE_MOTHER, {"top_movers": top_movers(z)})
+    session.commit()
+
+
 def seed(session):
     if not config.DEMO_MODE:
         sys.exit("Refusing to seed: set MINDMOM_DEMO=1 first (demo PINs are public).")
@@ -43,8 +80,9 @@ def seed(session):
         if session.get(Mother, mother_id) is None:
             add_diary_entry(DiaryIn(mother_id=mother_id, text=f"[{LABEL}] {words}"), session)
     adaptive_checkin("DEMO-M3", session)     # raises her MONITOR alert
+    seed_voice_mother(session)
     # demo mode only: a session token for each demo mother (new ones on every run)
-    return {mother_id: issue_token(mother_id, session) for mother_id in DEMO_MOTHERS}
+    return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER]}
 
 
 if __name__ == "__main__":

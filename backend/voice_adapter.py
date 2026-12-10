@@ -11,6 +11,7 @@ from backend.db import Alert, AlertNote, AuditLog, Mother, VoiceMeasure
 from backend.db import now as utc_now
 from backend.loop import VOICE_ALERT_DAYS, raise_voice_alert
 from backend.postpartum import days_postpartum
+from backend.voice_view import measures, row_to_clip
 
 BASELINE_DAYS = 56
 RECENT_DAYS = 7
@@ -22,13 +23,6 @@ def _v2():
     from backend.voice.v2.analyse import analyse_clip
     from backend.voice.v2.monitor import should_voice_monitor
     return analyse_clip, should_voice_monitor
-
-
-def _row_to_clip(row):
-    """A database row in the shape his functions expect."""
-    # ASSUMPTION: confirm the keys against backend/voice/v2/README.md after the merge
-    return {"recorded_at": row.recorded_at, "usable": row.usable, "features": row.features,
-            "p_voice_concern": row.p_voice_concern}
 
 
 def _clip_to_row(mother_id, clip, when):
@@ -71,15 +65,11 @@ def _fire(decision):
 
 
 def _clips(session, mother_id, since, usable_only=False):
-    query = select(VoiceMeasure).where(
-        VoiceMeasure.mother_id == mother_id, VoiceMeasure.recorded_at >= since
-    ).order_by(VoiceMeasure.recorded_at, VoiceMeasure.id)
-    if usable_only:
-        query = query.where(VoiceMeasure.usable)
-    return [_row_to_clip(row) for row in session.scalars(query)]
+    return [row_to_clip(row) for row in measures(session, mother_id, since)
+            if row.usable or not usable_only]
 
 
-def _raise_with_note(session, mother_id, latest):
+def raise_with_note(session, mother_id, latest):
     raise_voice_alert(session, mother_id)      # at most one per week
     alert_id = session.scalar(select(Alert.id).where(
         Alert.mother_id == mother_id, Alert.entry_id.is_(None), Alert.epds_id.is_(None),
@@ -118,6 +108,6 @@ def process_voice(session, mother_id, wav_path, now=None):
     fire = _fire(should_voice_monitor(history, days, when)) and days > NOT_BEFORE_DAY
     latest = returned[-1] if returned else {"abstain_reason": "no result"}
     if fire:
-        _raise_with_note(session, mother_id, latest)
+        raise_with_note(session, mother_id, latest)
     return {"usable": bool(latest.get("usable")), "abstain_reason": latest.get("abstain_reason"),
             "duration_s": latest.get("duration_s") or 0.0, "checkin_early": fire}

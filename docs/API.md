@@ -93,8 +93,6 @@ Errors: `422` missing or empty `mother_id` or `text`.
 
 ## Voice
 
-POST /voice/v2 is TEMPORARY (returns 503 until Shreyas's v2 module is merged). It will replace /voice after the merge.
-
 `POST /voice` · auth: none · `multipart/form-data`
 
 | Field | Value |
@@ -103,13 +101,16 @@ POST /voice/v2 is TEMPORARY (returns 503 until Shreyas's v2 module is merged). I
 | `audio` | the recording (wav, ogg, mp4 and other formats ffmpeg reads) |
 
 ```json
-{"duration_s": 6.0, "voiced_fraction": 1.0, "pitch_spread_semitones": 2.835, "ok": true,
- "reason": "", "comparison": "building_baseline", "level": "ROUTINE"}
+{"usable": true, "abstain_reason": null, "duration_s": 20.0, "checkin_early": false}
 ```
 
-`comparison` is `building_baseline`, `normal`, `low`, or `null` when `ok` is `false`
-(`reason` is then `"signal too poor, ignored"`, still status 200). The audio is deleted after analysis.
+**No level and no score is returned.** `checkin_early: true` means: offer her the check-in early.
+A clip under 15 seconds, or one that cannot be measured, has `usable: false` and an
+`abstain_reason` (still status 200). Only numbers are stored; the audio is deleted after analysis.
 Spoken words are **not** checked by the safety gate.
+
+Voice change vs her own baseline is a pilot signal, not a diagnosis. It can only create a quiet
+MONITOR alert, and never on day 14 or earlier after discharge.
 
 Errors: `400` `{"detail": "could not read this audio file"}` · `422` missing field · `500` ffmpeg not installed on the server.
 
@@ -185,14 +186,30 @@ Each item is an alert object whose `why_flagged` is:
 
 ```json
 {"reason": null, "matched_phrases": ["want to die"], "voice_trigger": false, "epds": null,
- "tracking_score": 1, "statement": "Screening flag, not a diagnosis"}
+ "tracking_score": 1, "mismatch": null, "statement": "Screening flag, not a diagnosis"}
 ```
+
+A voice alert also has a `voice` key:
+
+```json
+{"reason": "Voice change vs her own baseline (pilot signal, not a diagnosis)", "matched_phrases": [],
+ "voice_trigger": true, "epds": null, "tracking_score": 0, "mismatch": null,
+ "statement": "Screening flag, not a diagnosis",
+ "voice": {"fire": true, "reason": "3_low_clips_in_7_days", "low_clip_count": 3,
+           "clips": [{"recorded_at": "2026-12-09T10:00:00Z", "usable": true, "abstain_reason": null,
+                      "p_voice_concern": 0.86,
+                      "z": {"pitch_spread_st": -5.0, "pause_share": 5.0, "speech_rate": -3.9, "energy_db": -2.7},
+                      "top_movers": ["pitch_spread_st", "pause_share", "speech_rate", "energy_db"]}]}}
+```
+
+`voice` and `voice_trigger` are worked out when you ask, so an old alert can later show `false`.
+`voice.clips` are the last 7 days; `z` is `null` and `top_movers` is empty when she had no baseline.
 
 `epds` is `null` or `{"total": 14, "item10_points": 0, "level": "REFER", "provisional": false}`.
 **Always show `statement`.** `reason` is the EPDS, voice or check-in text, `null` for diary alerts.
 
 A voice trigger creates a MONITOR alert (no `entry_id`, no `epds_id`), at most one per mother per
-7 days, with `why_flagged` "Voice change vs her own baseline (trigger, not a diagnosis)".
+7 days, with `why_flagged` "Voice change vs her own baseline (pilot signal, not a diagnosis)".
 
 `mismatch` is `null` or "Answers and diary differ: check gently". After an EPDS, a mismatch creates a
 MONITOR alert with that text as `why_flagged`, unless she already has an unclosed alert, which then
@@ -279,7 +296,8 @@ Errors: `401` no valid token · `403` `{"detail": "This token belongs to another
 
 ```json
 {"escalate_after_minutes": 1, "escalate_refer_hours": 24, "demo_mode": true, "epds_refer": 13, "epds_monitor": 10,
- "tracking_score_monitor": 4, "voice_low_clips": 3, "voice_days": 7}
+ "tracking_score_monitor": 4, "voice_low_clips": 3, "voice_days": 7, "voice_min_baseline_clips": 5,
+ "voice_min_duration_s": 15, "voice_blues_gate_days": 14}
 ```
 
 `escalate_after_minutes` (EMERGENCY) is 10 normally, 1 in demo mode. `escalate_refer_hours` (REFER)

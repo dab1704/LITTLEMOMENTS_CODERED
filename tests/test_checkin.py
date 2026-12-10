@@ -268,7 +268,7 @@ def test_scheduled_day_is_done_once_answered(client, db):
 
 def test_voice_trigger_makes_it_due(db, monkeypatch):
     add_mother(db, 5)
-    monkeypatch.setattr(backend.checkin.schedule, "voice_trigger", lambda mother_id, session: True)
+    monkeypatch.setattr(backend.checkin.schedule, "voice_decision", lambda session, mother_id: {"fire": True})
     assert "voice" in due(db)["reason"]
 
 

@@ -23,14 +23,10 @@ from backend.checkin.form import LANGUAGES, is_provisional, log_available_langua
 from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
-from backend.db import AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, engine, get_session
-from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert,
-                          raise_voice_alert)
+from backend.db import AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, create_tables, engine, get_session
+from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert)
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
-from backend.voice.baseline import compare
-from backend.voice.pitch import analyze_clip
-from backend.voice.trigger import add_voice_signal, voice_trigger
 
 # text that is not empty, even after removing spaces at the ends
 Filled = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -128,43 +124,6 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
 
 @app.post("/voice")
 def add_voice_clip(
-    mother_id: Annotated[Filled, Form()],
-    audio: Annotated[UploadFile, File()],
-    session: Session = Depends(get_session),
-):
-    # the audio lives only inside this temporary folder, which is always deleted
-    with tempfile.TemporaryDirectory() as folder:
-        # keep only the file ending; never trust the uploaded file name
-        path = Path(folder) / f"clip{Path(audio.filename or '').suffix.lower()}"
-        try:
-            with open(path, "wb") as f:
-                shutil.copyfileobj(audio.file, f)
-            numbers = analyze_clip(path)
-        except ValueError as error:
-            raise HTTPException(400, str(error))
-        finally:
-            audio.file.close()  # also removes the web server's own copy
-
-    if session.get(Mother, mother_id) is None:
-        session.add(Mother(id=mother_id))
-        session.flush()
-    # compare first, so the new clip is not part of its own baseline
-    comparison = None
-    if numbers["ok"]:
-        comparison = compare(mother_id, numbers["pitch_spread_semitones"], session)
-    stored = {key: value for key, value in numbers.items() if key != "reason"}
-    session.add(VoiceClip(mother_id=mother_id, comparison=comparison, **stored))
-    session.flush()
-    level = add_voice_signal(mother_id, "ROUTINE", session)
-    if voice_trigger(mother_id, session=session):
-        raise_voice_alert(session, mother_id)
-    session.commit()
-    return {**numbers, "comparison": comparison, "level": level}
-
-
-# TEMPORARY: replaces /voice after Shreyas's PR
-@app.post("/voice/v2")
-def add_voice_clip_v2(
     mother_id: Annotated[Filled, Form()],
     audio: Annotated[UploadFile, File()],
     session: Session = Depends(get_session),
