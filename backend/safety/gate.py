@@ -11,7 +11,7 @@ from backend.safety.rules import LEVELS, combine
 KEYWORDS_DIR = Path(__file__).parent / "keywords"
 # parts of a yaml file that are not lists of exact phrases
 OTHER_SECTIONS = ("reviewed", "patterns", "harm_baby", "reassurance", "intent",
-                  "deliberate", "harm_words")
+                  "deliberate", "harm_words", "not_deliberate")
 TYPO_SIMILARITY = 0.9   # high, so ordinary words do not match
 TYPO_MIN_LENGTH = 11    # short phrases must match exactly
 
@@ -109,6 +109,7 @@ REASSURANCE = [re.compile(r) for r in load_section("reassurance")]
 INTENT = [re.compile(r) for r in load_section("intent")]
 DELIBERATE = [re.compile(r) for r in load_section("deliberate")]
 HARM_WORDS = [re.compile(r) for r in load_section("harm_words")]
+NOT_DELIBERATE = [re.compile(r) for r in load_section("not_deliberate")]
 
 # typo matching: EMERGENCY phrases only, and only ones written in English letters
 TYPO_PHRASES = [phrase for level, _, phrase in KEYWORDS if level == "EMERGENCY"]
@@ -175,8 +176,11 @@ def check_text(text):
             found.append((harm_baby_level(clean), match.group().strip()))
     found += [("EMERGENCY", phrase) for phrase in find_typos(clean)]
     # "on purpose" with harm wording beats any fear or reassurance
+    meant = clean
+    for pattern in NOT_DELIBERATE:        # "never on purpose" is not intent
+        meant = pattern.sub(" ", meant)
     for pattern in DELIBERATE:
-        match = pattern.search(clean)
+        match = pattern.search(meant)
         worrying = any(level in ("REFER", "EMERGENCY") for level, _ in found)
         if match and (worrying or any(r.search(clean) for r in HARM_WORDS)):
             found.append(("EMERGENCY", match.group().strip()))

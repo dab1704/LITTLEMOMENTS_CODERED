@@ -23,7 +23,8 @@ from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
 from backend.db import AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, engine, get_session
-from backend.loop import CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_voice_alert
+from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert,
+                          raise_voice_alert)
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
 from backend.voice.baseline import compare
@@ -113,6 +114,8 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
 
     if level in ("EMERGENCY", "REFER"):
         raise_alert(session, body.mother_id, level, entry_id=entry.id)
+    elif level == "MONITOR":
+        raise_monitor_alert(session, body.mother_id, entry)
     session.commit()  # entry, alert and log are saved together
 
     screen = {"EMERGENCY": "emergency", "REFER": "refer"}.get(level, "normal")

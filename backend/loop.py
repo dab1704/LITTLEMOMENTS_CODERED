@@ -33,6 +33,7 @@ OUTCOMES = Literal["helped", "referred_on", "declined", "lost_to_followup"]
 EARLY_OUTCOMES = ("declined", "lost_to_followup")
 VOICE_REASON = "Voice change vs her own baseline (trigger, not a diagnosis)"
 VOICE_ALERT_DAYS = 7
+MONITOR_REPEAT_HOURS = 24
 CAN_ACT = require_role("doctor", "on_call_phc")
 STATEMENT = "Screening flag, not a diagnosis"
 TRACKING_SCORE_MONITOR = 4
@@ -74,6 +75,25 @@ def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="
     about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}" if epds_id else f"mother {mother_id}"
     what = f"created alert {alert.id} ({level}) for {about}{source}"
     session.add(AuditLog(who="system", what=what))
+
+
+def raise_monitor_alert(session, mother_id, entry):
+    """MONITOR alert for a diary entry. Quiet: no banner, never escalates.
+
+    If she already has an open MONITOR alert from the last 24 hours, the entry
+    is added to that alert's notes instead.
+    """
+    recent = session.scalar(select(Alert.id).where(
+        Alert.mother_id == mother_id, Alert.level == "MONITOR", Alert.status == "open",
+        Alert.created_at > now() - timedelta(hours=MONITOR_REPEAT_HOURS),
+    ).order_by(Alert.id.desc()).limit(1))
+    if recent is None:
+        raise_alert(session, mother_id, "MONITOR", entry_id=entry.id, source=" from diary")
+        return
+    # the matched phrases, not her whole diary text
+    note = f"Another diary entry (entry {entry.id}) was also MONITOR. Matched: {', '.join(entry.matched)}"
+    session.add(AlertNote(alert_id=recent, by="system", note=note))
+    session.add(AuditLog(who="system", what=f"added entry {entry.id} to open MONITOR alert {recent}"))
 
 
 def is_voice_alert(alert):

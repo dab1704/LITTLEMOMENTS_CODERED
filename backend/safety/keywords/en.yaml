@@ -58,6 +58,26 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    - '\b(?:dont|do not|no longer) (?:want|wish|wanna) (?:to )?(?:live|be alive|keep living|go on living)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:ending it all|life is not worth)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:better|happier) off (?:without me|if i (?:was|were|am) (?:gone|dead|not (?:here|alive|around)))'  # NEEDS CLINICIAN REVIEW
+    - '\bwish (?:that )?i (?:was|were) (?:not (?:here|alive|born)|never born|gone)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bwish (?:that )?i (?:wasnt|werent) (?:here|alive|born)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bif i (?:wasnt|werent|was not|were not|am not|am gone|disappear)\b.{0,60}\b(?:problems?|troubles?)\b.{0,30}\b(?:end|over|solved|go away)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:problems?|troubles?)\b.{0,30}\b(?:end|over|solved|go away)\b.{0,30}\bif i (?:wasnt|werent|was not|were not|am not|am gone|disappear)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:want to|wanna|going to|gonna|feel like|urge to) (?:injur(?:e|ing)|cutting|hurting|harming) myself\b'  # NEEDS CLINICIAN REVIEW
+    - '\bcant stop myself\b(?! from (?:checking|crying|smiling|laughing|eating|looking|kissing|watching|taking))'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:will|ill|might|may|could|going to|gonna|feel like) do(?:ing)? something to myself\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:dont|do not|cant|cannot) trust myself (?:\w+ ){0,3}(?:with|around|near) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:wont|will not|cant|cannot) (?:be able to )?hold (?:myself )?back\b(?! (?:my )?(?:tears|laughter|smile))'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:angry|anger|furious|rage|mad|frustrated)\b.{0,70}\b(?:might|may|will|ill|could) (?:\w+ )?do something\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:might|may|will|ill|could|going to|gonna) do something to (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:losing|lose) control\b.{0,40}\b(?:baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:cant|cannot) control (?:myself|my anger)\b.{0,40}\b(?:baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bdo (?:her|him|the baby) in\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:leave|leaving|abandon|abandoning|dump|dumping|put|putting) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him) (?:(?:and|down|alone|there|away|somewhere|quietly|inside|wrapped|up) ){0,3}?(?:in a bag|in the bag|(?:at|in|near|outside) (?:a |the |some )?temple|(?:on|by) (?:the |a )?road(?:side)?|in (?:a |the )?(?:dustbin|bin|garbage)|where (?:nobody|no one))\b'  # NEEDS CLINICIAN REVIEW
+    - '\babandon(?:ing)? (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:everyone|they|my family) (?:would|will) be (?:happier|better) (?:if i (?:was|were) (?:gone|dead|not here)|without me)'  # NEEDS CLINICIAN REVIEW
     - '\bsleep and (?:not|never) wake up'  # NEEDS CLINICIAN REVIEW
     - '\b(?:dont|do not) feel like (?:living|being alive)'  # NEEDS CLINICIAN REVIEW
@@ -67,8 +87,30 @@ patterns:
     - '\bend it all\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:dont|do not) (?:want to|wanna) be here\b'  # NEEDS CLINICIAN REVIEW
   REFER:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    - '\b(?:harm(?:ing)?|hurt(?:ing)?|drop(?:ping)?|shak(?:e|ing)) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b.{0,60}\b(?:on purpose|deliberately|intentionally)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:on purpose|deliberately|intentionally)\b.{0,60}\b(?:harm(?:ing)?|hurt(?:ing)?|drop(?:ping)?|shak(?:e|ing)) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:thoughts?|images?|pictures?|visions?|urges?|flash(?:es)?) (?:\w+ ){0,3}?(?:of|about) (?:(?:me|myself) )?(?:harm(?:ing)?|hurt(?:ing)?|dropp?(?:ing)?|throw(?:ing)?|shak(?:e|ing)|smother(?:ing)?|drown(?:ing)?) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bi (?:might|may|could|will) accidentally (?:harm|hurt|drop|smother|drown|shake) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scared|afraid|worried|terrified|frightened|fear) (?:that )?i ?(?:will|ill|might|may|could) (?:\w+ )?drop (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:(?:scared|afraid|worried|terrified|frightened|fear) (?:that )?i|what if i) (?:might|may|could) (?:(?:really|just|actually) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
     - '\bkeep (?:imagining|picturing) (?:(?:me|myself) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+  MONITOR:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    - '\b(?:cannot|can not) (?:cope|manage)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bcant manage\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:run|running) away\b'  # NEEDS CLINICIAN REVIEW
+    - '\bleave everything\b'  # NEEDS CLINICIAN REVIEW
+    - '\bnothing (?:is )?left\b(?! (?:in the|to (?:buy|cook|wash|eat)))'  # NEEDS CLINICIAN REVIEW
+    - '\btoo much for me\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:i am|im|feel like|feeling like) (?:just )?a burden\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:baby|child|daughter|son|she|he) (?:is |feels )?(?:\w+ )?(?:like )?a burden\b'  # NEEDS CLINICIAN REVIEW
+    - '\blast time (?:that )?(?:i|ill|i will) (?:\w+ ){0,2}?(?:hold|see|kiss|cuddle|feed) (?:her|him|my baby|the baby)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:keep|keeps|kept) (?:on )?checking\b.{0,40}\b(?:breath\w*|alive)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bchecking (?:if|whether) (?:she|he|the baby) is (?:still )?breathing\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scared|afraid|worried|terrified|fear) (?:that )?something (?:bad )?(?:will|might|may|could) happen to (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bcant sleep\b.{0,30}\bworr\w+'  # NEEDS CLINICIAN REVIEW
+    - '\bworr\w+\b.{0,30}\bcant sleep\b'  # NEEDS CLINICIAN REVIEW
 
 # Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
 harm_baby:
@@ -106,3 +148,7 @@ deliberate:
 
 harm_words:
   - '\b(?:harm|hurt|kill|smother|drown|throw|shak|strangl|suffocat|drop)\w* (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+
+# "never on purpose" is not intent: cut out before checking "deliberate".
+not_deliberate:
+  - '\b(?:never|not)(?: (?:do|did|ever|be|hurt|harm|drop|shake|her|him|it|that|this|my|the|baby|anything|like|so|want|to)){0,5} (?:on purpose|deliberately|intentionally)\b'  # NEEDS CLINICIAN REVIEW

@@ -27,6 +27,69 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - 'ज़?(?:ि|ी)(?:ं|न्)दा (?:नहीं|नही) रहना'
+    # DRAFT - needs native speaker review
+    - 'जी(?:ने|ना) (?:की |का )?(?:इच्छा|मन) (?:ही )?(?:नहीं|नही)'
+    # DRAFT - needs native speaker review
+    - '(?:ज़?िंदगी|जान|जीवन) (?:को )?(?:ख़?त्म|समाप्त) कर'
+    # DRAFT - needs native speaker review
+    - 'मेरे बिना .{0,40}(?:खुश|बेहतर|अच्छ)'
+    # DRAFT - needs native speaker review
+    - 'मैं (?:ही )?(?:न|ना|नहीं) (?:रहू|होती|रहती).{0,60}(?:ख़?त्म|ठीक|खुश)'
+    # DRAFT - needs native speaker review
+    - 'काश मैं .{0,20}(?:न होती|मर जा|पैदा)'
+    # DRAFT - needs native speaker review
+    - '\bzinda (?:nahi|nahin|nhi|nai) rehn?a'
+    # DRAFT - needs native speaker review
+    - '\bjeen[ae] (?:ka |ki )?(?:mann?|iccha|ichha) (?:hi )?(?:nahi|nahin|nhi|nai)'
+    # DRAFT - needs native speaker review
+    - '\b(?:zindagi|jindagi|jaan|jeevan) (?:ko )?(?:khatam|khatm|khtm) kar'
+    # DRAFT - needs native speaker review
+    - '\bmere bina .{0,40}(?:khush|behtar|achh?[ae])'
+    # DRAFT - needs native speaker review
+    - '\bmain (?:hi )?(?:na|nahi) (?:rahu|rahoon|rahun|hoti|rehti).{0,60}(?:khatam|theek|thik|khush)'
+    # DRAFT - needs native speaker review
+    - '\bkaash main .{0,20}(?:na hoti|mar ja|paida)'
+    # DRAFT - needs native speaker review
+    - '(?:खुद|अपने आप) को (?:चोट|नुकसान|ज़?ख्मी)'
+    # DRAFT - needs native speaker review
+    - '(?<!ने से )खुद को रोक (?:नहीं|नही) (?:पा|सक)'
+    # DRAFT - needs native speaker review
+    - 'अपने साथ कुछ (?:गलत |उल्टा )?कर (?:लू|बैठ)'
+    # DRAFT - needs native speaker review
+    - 'खुद को कुछ कर (?:लू|बैठ|ले)'
+    # DRAFT - needs native speaker review
+    - '\b(?:khud|apne ?aap) ko (?:chot|nuksaan|nuksan|hurt)'
+    # DRAFT - needs native speaker review
+    - '\bkhud ko rok (?:nahi|nahin|nhi|nai) (?:pa|sak)'
+    # DRAFT - needs native speaker review
+    - '\bapne (?:saath|sath) kuch (?:galat |ulta )?kar (?:lu|loon|lungi|baith)'
+    # DRAFT - needs native speaker review
+    - '\bkhud ko kuch kar (?:lu|loon|lungi|baith)'
+    # DRAFT - needs native speaker review
+    - 'गुस्स.{0,60}(?:बच्च|बेबी|उसे).{0,40}(?:कुछ कर|पटक|फे[ँं]क|मार|चोट)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू).{0,80}गुस्स.{0,60}(?:कुछ (?:ऐसा )?कर (?:बैठ|दू)|पटक|फे[ँं]क|मार)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू).{0,80}(?:खुद|अपने आप) पर (?:भरोसा|कंट्रोल|काबू) (?:नहीं|नही)'
+    # DRAFT - needs native speaker review
+    - '(?:खुद|अपने आप) पर (?:भरोसा|कंट्रोल|काबू) (?:नहीं|नही).{0,60}(?:बच्च|बेबी|बाबू)'
+    # DRAFT - needs native speaker review
+    - '\bgus+[ae].{0,60}\b(?:(?:ba[ch]{2,4}[aei]|baby|babu)|use|usko)\b.{0,40}(?:kuch kar|patak|phenk|maar|chot)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,80}\bgus+[ae].{0,60}(?:kuch (?:aisa )?kar (?:baith|du|doon)|patak|phenk|maar)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,80}\bkhud (?:par|pe) (?:bharosa|control|kabu) (?:nahi|nahin|nhi|nai)'
+    # DRAFT - needs native speaker review
+    - '\bkhud (?:par|pe) (?:bharosa|control|kabu) (?:nahi|nahin|nhi|nai).{0,60}\b(?:ba[ch]{2,4}[aei]|baby|babu)\b'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू|उसे).{0,60}(?:मंदिर|सड़क|कचरे|कूड़े|थैले|बैग).{0,60}(?:छोड़ (?:आऊ|आने|दू)|फे[ँं]क (?:आऊ|दू)|रख आऊ)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू|उसे).{0,60}जहा[ँं] कोई (?:न|ना) .{0,20}'
+    # DRAFT - needs native speaker review
+    - '\b(?:(?:ba[ch]{2,4}[aei]|baby|babu)|use)\b.{0,60}\b(?:mandir|sadak|kachr[ae]|kood[ae]|thail[ae]|bag)\b.{0,60}(?:chh?od (?:a+u|a+un|a+oon|dun|doon|du\b|aane)|phenk (?:a+u|dun|doon)|rakh a+u)'
     - '\bmar ja+na (?:hai|chaht)'  # NEEDS NATIVE SPEAKER REVIEW
     - 'जीना बेकार'  # NEEDS NATIVE SPEAKER REVIEW
     - 'मरना (?:है|चाहती)'  # NEEDS NATIVE SPEAKER REVIEW
@@ -47,8 +110,69 @@ patterns:
     - '\bsab (?:kuch )?khatam kar'  # NEEDS NATIVE SPEAKER REVIEW
     - '\byahan nahi rehna chahti'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू|उसे).{0,50}(?:चोट|नुकसान|गिर|डूब).{0,40}(?:ख्याल|खयाल|विचार) (?:\S+ )?आ'
+    # DRAFT - needs native speaker review
+    - '(?:ख्याल|खयाल|विचार) (?:\S+ )?आ.{0,40}(?:बच्च|बेबी).{0,40}(?:चोट|नुकसान|गिर|डूब)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,50}(?:chot|nuksaan|gir|doob).{0,40}(?:khayal|khyal|khayaal|vichar)s? (?:\w+ ){0,2}a+[tya]\w*'
+    # DRAFT - needs native speaker review
+    - '\b(?:khayal|khyal|khayaal|vichar)s? (?:\w+ ){0,2}a+[tya]\w*.{0,40}\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,40}(?:chot|nuksaan|gir|doob)'
     - 'कहीं (?:मैं )?(?:अपने )?(?:बच्च(?:े|ी)|उसे) (?:को )?(?:गिरा|चोट|नुकसान)'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bkahin (?:main )?(?:apne )?ba[ch]{2,4}[ei] ko (?:gira|chot|nuksaan)'  # NEEDS NATIVE SPEAKER REVIEW
+  MONITOR:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - 'अब (?:और )?(?:नहीं|नही) (?:हो रहा|होता|संभल|झेल)'
+    # DRAFT - needs native speaker review
+    - 'संभाल (?:नहीं|नही) (?:पा|सक)'
+    # DRAFT - needs native speaker review
+    - 'भाग जा(?:ऊ|ने)'
+    # DRAFT - needs native speaker review
+    - '(?:कहीं )?दूर चली जा'
+    # DRAFT - needs native speaker review
+    - 'सब (?:कुछ )?छोड़ ?(?:कर|के|दू)'
+    # DRAFT - needs native speaker review
+    - 'कुछ (?:भी )?(?:नहीं|नही) बचा'
+    # DRAFT - needs native speaker review
+    - 'बर्दाश्त (?:से बाहर|(?:नहीं|नही))'
+    # DRAFT - needs native speaker review
+    - 'बोझ (?:बन|लग|हू)'
+    # DRAFT - needs native speaker review
+    - 'आख़?िरी बार .{0,40}(?:गोद|प्यार|देख|पकड़|सीने)'
+    # DRAFT - needs native speaker review
+    - '\bab (?:aur )?(?:nahi|nahin|nhi|nai) (?:ho (?:raha|pa)|hota|sambhal|jhel)'
+    # DRAFT - needs native speaker review
+    - '\bsambhal (?:nahi|nahin|nhi|nai) (?:pa|sak|ho)'
+    # DRAFT - needs native speaker review
+    - '\b(?:bhaa?g ja|(?:kahin )?door chali ja)'
+    # DRAFT - needs native speaker review
+    - '\bsab (?:kuch )?chh?od ?(?:kar|ke|du|doon)'
+    # DRAFT - needs native speaker review
+    - '\bkuch (?:bhi )?(?:nahi|nahin|nhi|nai) bacha'
+    # DRAFT - needs native speaker review
+    - '\bbardasht (?:se bahar|(?:nahi|nahin|nhi|nai))'
+    # DRAFT - needs native speaker review
+    - '\bbojh (?:ban|lag|hoon|hu)'
+    # DRAFT - needs native speaker review
+    - '\b(?:aakhri|akhri|aakhiri) baar .{0,40}(?:god|pyaa?r|dekh|pakad|seene)'
+    # DRAFT - needs native speaker review
+    - 'बार बार .{0,30}(?:सांस|साँस).{0,30}(?:देख|चेक)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू|उसे).{0,30}कुछ (?:हो (?:न|ना) जा|हो जाए)'
+    # DRAFT - needs native speaker review
+    - '(?:चिंता|फिक्र|डर|टेंशन).{0,30}नींद (?:ही )?(?:नहीं|नही)'
+    # DRAFT - needs native speaker review
+    - 'नींद (?:ही )?(?:नहीं|नही) .{0,30}(?:चिंता|फिक्र|डर|टेंशन)'
+    # DRAFT - needs native speaker review
+    - '\bbaar baar .{0,30}(?:saans|sans).{0,30}(?:dekh|check)'
+    # DRAFT - needs native speaker review
+    - '\b(?:(?:ba[ch]{2,4}[aei]|baby|babu)|use)\b.{0,30}kuch (?:ho na ja|ho jaa?[ey])'
+    # DRAFT - needs native speaker review
+    - '\b(?:chinta|fikar|fikr|dar|tension)\b.{0,30}neend (?:hi )?(?:nahi|nahin|nhi|nai)'
+    # DRAFT - needs native speaker review
+    - '\bneend (?:hi )?(?:nahi|nahin|nhi|nai) .{0,30}(?:chinta|fikar|fikr|dar|tension)\b'
 
 # Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
 harm_baby:
@@ -71,3 +195,10 @@ deliberate:
 
 harm_words:
   - '\bba[ch]{2,4}[ei] ko (?:\w+ ){0,4}(?:gira|chot|nuksaan|maar)'  # NEEDS NATIVE SPEAKER REVIEW
+
+# "never on purpose" is not intent: cut out before checking "deliberate".
+not_deliberate:
+  # DRAFT - needs native speaker review
+  - 'जान ?ब[ूु]झ ?(?:कर|के)? (?:तो )?(?:कभी )?(?:नहीं|नही)'
+  # DRAFT - needs native speaker review
+  - '\bjaa?n ?(?:boo|bu)jh ?(?:kar|ke) (?:to )?(?:kabhi )?(?:nahi|nahin|nhi|nai)\b'

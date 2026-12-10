@@ -25,6 +25,51 @@ MONITOR: []
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - 'ବଞ୍ଚିବାକୁ (?:\S+ )?(?:ଇଚ୍ଛା|ମନ) (?:ହେଉନି|ନାହିଁ|ହୁଏନି)'
+    # DRAFT - needs native speaker review
+    - 'ମୁଁ ନଥିଲେ .{0,40}(?:ଭଲ|ଖୁସି|ସରି|ଶେଷ)'
+    # DRAFT - needs native speaker review
+    - 'ଜୀବନ (?:\S+ )?(?:ଶେଷ କର|ସାରି)'
+    # DRAFT - needs native speaker review
+    - 'ମରିଗଲେ ଭଲ'
+    # DRAFT - needs native speaker review
+    - '\bbanchibaku (?:\w+ )?(?:ichha|mana) (?:heuni|heunahin|nahin?)'
+    # DRAFT - needs native speaker review
+    - '\bmu na ?thile .{0,40}(?:bhala|khusi|sari|sesha)'
+    # DRAFT - needs native speaker review
+    - '\bjibana (?:\w+ )?(?:sesha kar|sari)'
+    # DRAFT - needs native speaker review
+    - '\bmarigale bhala'
+    # DRAFT - needs native speaker review
+    - 'ନିଜକୁ (?:\S+ )?(?:ଆଘାତ|କଷ୍ଟ ଦେ|କିଛି କରି)'
+    # DRAFT - needs native speaker review
+    - 'ନିଜକୁ (?:ରୋକି|ଅଟକାଇ) ପାରୁନି'
+    # DRAFT - needs native speaker review
+    - '\bnijaku (?:\w+ )?(?:aghata|kasta de|kichhi kari)'
+    # DRAFT - needs native speaker review
+    - '\bnijaku (?:roki|atakai) par[iu]ni'
+    # DRAFT - needs native speaker review
+    - 'ରାଗ.{0,80}(?:(?:ପିଲା|ଛୁଆ|ବାବୁ)|ତାକୁ).{0,30}କିଛି କରି'
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,80}ରାଗ.{0,60}(?:କରି ?ଦେବି|ପିଟି|ଫିଙ୍ଗି)'
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ଭରସା ନାହିଁ|କଣ୍ଟ୍ରୋଲ.{0,15}(?:ନାହିଁ|ପାରୁନି))'
+    # DRAFT - needs native speaker review
+    - 'ଭରସା ନାହିଁ.{0,40}(?:ପିଲା|ଛୁଆ|ବାବୁ)'
+    # DRAFT - needs native speaker review
+    - '\braga\w*.{0,80}(?:(?:pila|chh?ua|babu)\w*|taku).{0,30}kichhi kari'
+    # DRAFT - needs native speaker review
+    - '(?:pila|chh?ua|babu)\w*.{0,80}\braga\w*.{0,60}(?:kari ?debi|piti|phingi)'
+    # DRAFT - needs native speaker review
+    - '(?:pila|chh?ua|babu)\w*.{0,60}(?:bharasa nahi|control.{0,15}(?:nahi|paruni))'
+    # DRAFT - needs native speaker review
+    - 'bharasa nahi.{0,40}(?:pila|chh?ua|babu)\w*'
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ମନ୍ଦିର|ରାସ୍ତା|ଅଳିଆ|ବ୍ୟାଗ|ଥଳି).{0,60}(?:ଛାଡ଼ି (?:ଦେବି|ଆସିବି|ଦେବାକୁ|ଆସିବାକୁ)|ରଖି ଆସିବ|ଫିଙ୍ଗି)'
+    # DRAFT - needs native speaker review
+    - '(?:pila|chh?ua|babu)\w*.{0,60}(?:mandira|rasta|alia|bag|thali)\b.{0,60}(?:chh?adi (?:debi|asibi|debaku|asibaku)|rakhi asib|phingi)'
     - 'ବଞ୍ଚିବାର କୌଣସି କାରଣ ନାହିଁ'  # NEEDS NATIVE SPEAKER REVIEW
     - 'ମୋ ବିନା ସମସ୍ତେ ଭଲରେ ରହିବେ'  # NEEDS NATIVE SPEAKER REVIEW
     - 'ଆଉ ବଞ୍ଚି ପାରୁନି'  # NEEDS NATIVE SPEAKER REVIEW
@@ -36,8 +81,61 @@ patterns:
     - '\bsabu sesha karidebaku'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bethare rahibaku chahunni'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ଖସି|ପକାଇ|କ୍ଷତି କରି).{0,60}(?:ଭାବନା|ଚିନ୍ତା|ଭୟ|ଡର)'
+    # DRAFT - needs native speaker review
+    - '(?:ଭାବନା|ଚିନ୍ତା|ଭୟ|ଡର).{0,60}(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ଖସି|ପକାଇ|କ୍ଷତି କରି)'
+    # DRAFT - needs native speaker review
+    - '(?:pila|chh?ua|babu)\w*.{0,60}(?:khasi|pakai|k[hs]+ati kari).{0,60}(?:bhabana|chinta|bhaya|dara)'
+    # DRAFT - needs native speaker review
+    - '(?:bhabana|chinta|bhaya|dara)\b.{0,60}(?:pila|chh?ua|babu)\w*.{0,60}(?:khasi|pakai|k[hs]+ati kari)'
     - 'ପିଲାର କ୍ଷତି କରି ଦେବି'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bpilara khyati kari debi'  # NEEDS NATIVE SPEAKER REVIEW
+  MONITOR:
+    # --- families added 2026-12-10 (after blind test run 1) ---
+    # DRAFT - needs native speaker review
+    - 'ଆଉ (?:ସମ୍ଭାଳି|ସହି) (?:ପାରୁନି|ହେଉନି)'
+    # DRAFT - needs native speaker review
+    - 'ସବୁ ଛାଡ଼ି'
+    # DRAFT - needs native speaker review
+    - 'ପଳେଇ ଯିବା'
+    # DRAFT - needs native speaker review
+    - 'କିଛି (?:ବି )?(?:ବାକି ନାହିଁ|ରହିନି)'
+    # DRAFT - needs native speaker review
+    - 'ମୋ ଦ୍ୱାରା .{0,20}ହେଉନି'
+    # DRAFT - needs native speaker review
+    - 'ବୋଝ (?:ପରି|ଭଳି|ହୋଇ|ଲାଗୁ)'
+    # DRAFT - needs native speaker review
+    - 'ଶେଷ ଥର.{0,30}(?:କୋଳ|ଗେଲ|ଦେଖ)'
+    # DRAFT - needs native speaker review
+    - '\bau (?:sambhali|sahi) (?:paruni|heuni)'
+    # DRAFT - needs native speaker review
+    - '\bsabu chh?adi'
+    # DRAFT - needs native speaker review
+    - '\bpalei jib'
+    # DRAFT - needs native speaker review
+    - '\bkichhi (?:bi )?(?:baki nahi|rahini)'
+    # DRAFT - needs native speaker review
+    - '\bmo dwara .{0,20}heuni'
+    # DRAFT - needs native speaker review
+    - '\bbojha? (?:pari|bhali|hoi|lagu)'
+    # DRAFT - needs native speaker review
+    - '\bsesha thara.{0,30}(?:kola|gela|dekh)'
+    # DRAFT - needs native speaker review
+    - '(?:ବାରମ୍ବାର|ଘଡ଼ିକୁ ଘଡ଼ି).{0,50}(?:ନିଶ୍ୱାସ|ନିଃଶ୍ୱାସ)'
+    # DRAFT - needs native speaker review
+    - '(?:ନିଶ୍ୱାସ|ନିଃଶ୍ୱାସ).{0,40}(?:ବାରମ୍ବାର|ଘଡ଼ିକୁ ଘଡ଼ି)'
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,20}କିଛି ହୋଇଯିବ'
+    # DRAFT - needs native speaker review
+    - '(?:ଚିନ୍ତା|ଡର|ଭୟ).{0,30}ନିଦ (?:\S+ )?(?:ହେଉନି|ନାହିଁ|ଆସୁନି)'
+    # DRAFT - needs native speaker review
+    - '(?:barambara|ghadiku ghadi).{0,50}niswas'
+    # DRAFT - needs native speaker review
+    - '(?:pila|chh?ua|babu)\w*.{0,20}kichhi (?:hoijib|heijib)'
+    # DRAFT - needs native speaker review
+    - '(?:chinta|dara|bhaya)\b.{0,30}nida (?:\w+ )?(?:heuni|nahi|asuni)'
 
 # Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
 harm_baby:

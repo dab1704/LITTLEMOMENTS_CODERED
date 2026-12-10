@@ -7,3 +7,13 @@ node_modules/
 *.db
 .expo/
 CLAUDE.local.md
+
+# blind test set and its results: never commit
+tests/blind_set.csv
+tests/blind_results_run1.csv
+tests/blind_report_run1.txt
+tests/heldout_ids.txt
+tests/blind_dev.csv
+tests/dev_misses.txt
+tests/blind_results_*.csv
+tests/blind_report_*.txt
