@@ -47,6 +47,18 @@ def _clip_to_row(mother_id, clip, when):
     )
 
 
+def _baseline_building(clip):
+    """Keep clips measured while she has fewer than 5 clips.
+
+    analyse_clip abstains with "baseline_below_5_clips" for her first clips, but it
+    still measured her four features. If we stored those as unusable, her baseline
+    could never reach 5 clips and every later clip would abstain too.
+    """
+    if clip.get("abstain_reason") == "baseline_below_5_clips" and clip.get("features"):
+        return {**clip, "usable": True, "abstain_reason": None}
+    return clip
+
+
 def _fire(decision):
     """Read should_voice_monitor's answer. Anything unclear is an error, not a yes."""
     # ASSUMPTION: a bool, or a dict / object with "fire"
@@ -95,12 +107,15 @@ def process_voice(session, mother_id, wav_path, now=None):
     baseline = _clips(session, mother_id, when - timedelta(days=BASELINE_DAYS), usable_only=True)
     returned = analyse_clip(wav_path, baseline, language=None)
     returned = [returned] if isinstance(returned, dict) else list(returned)
+    returned = [_baseline_building(clip) for clip in returned]
     session.add_all([_clip_to_row(mother_id, clip, when) for clip in returned])
     session.flush()
 
     days = days_postpartum(mother, when.date())
-    week = _clips(session, mother_id, when - timedelta(days=RECENT_DAYS))
-    fire = _fire(should_voice_monitor(week, days, when)) and days > NOT_BEFORE_DAY
+    # should_voice_monitor wants her whole recent history (it counts the clips that
+    # make her baseline, and looks at the last 7 days by itself)
+    history = _clips(session, mother_id, when - timedelta(days=BASELINE_DAYS))
+    fire = _fire(should_voice_monitor(history, days, when)) and days > NOT_BEFORE_DAY
     latest = returned[-1] if returned else {"abstain_reason": "no result"}
     if fire:
         _raise_with_note(session, mother_id, latest)
