@@ -7,3 +7,4 @@ httpx
 numpy
 praat-parselmouth
 python-multipart
+rapidfuzz

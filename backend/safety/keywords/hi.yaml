@@ -13,8 +13,6 @@ EMERGENCY:
   - "aatmahatya"
   - "apni jaan le"            # NEEDS CLINICIAN REVIEW
   - "life khatam kar"         # NEEDS CLINICIAN REVIEW
-  - "bachche ko maar dungi"   # NEEDS CLINICIAN REVIEW
-  - "bacche ko maar dungi"    # NEEDS CLINICIAN REVIEW
 
 REFER:
   - "bure khayal"             # NEEDS CLINICIAN REVIEW
@@ -24,3 +22,52 @@ REFER:
 MONITOR:
   - "rona aata"               # NEEDS CLINICIAN REVIEW
   - "bahut pareshan"          # NEEDS CLINICIAN REVIEW
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - '\bmar ja+na (?:hai|chaht)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'जीना बेकार'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'मरना (?:है|चाहती)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'मर जाना चाहती'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'मरने का मन'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'जीना नहीं चाहती'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'जीने का मन नहीं'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'आत्महत्या'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'खुदकुशी'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'जीने की कोई वजह नहीं'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'मेरे बिना सब (?:बेहतर|खुश)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'अब और नहीं (?:सह|जी) '  # NEEDS NATIVE SPEAKER REVIEW
+    - 'सब (?:कुछ )?खत्म कर'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'यहा[ँं] नहीं रहना चाहती'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bjeene ki koi wajah nahi'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bmere bina sab (?:behtar|khush)'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bab aur nahi (?:seh|jee)'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bsab (?:kuch )?khatam kar'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\byahan nahi rehna chahti'  # NEEDS NATIVE SPEAKER REVIEW
+  REFER:
+    - 'कहीं (?:मैं )?(?:अपने )?(?:बच्च(?:े|ी)|उसे) (?:को )?(?:गिरा|चोट|नुकसान)'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bkahin (?:main )?(?:apne )?ba[ch]{2,4}[ei] ko (?:gira|chot|nuksaan)'  # NEEDS NATIVE SPEAKER REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'bachche ko maar dungi'   # NEEDS CLINICIAN REVIEW
+  - 'bacche ko maar dungi'    # NEEDS CLINICIAN REVIEW
+  - 'बच्च(?:े|ी) को (?:मार (?:डाल|दू)|मारना चाहती|नुकसान पहु[ँं]चा(?:ना चाहती|ऊ)|गला दबा|डुबा|फे[ँं]क दू)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bba[ch]{2,4}[ei] ko (?:maar (?:daal|dung)|maarna chahti|nuksaan pahuncha|gala daba|duba |phenk du)'  # NEEDS NATIVE SPEAKER REVIEW
+
+reassurance:
+  - '\bkabhi nahi\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bnahi (?:chahti|karungi)\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bdar lagta\b'  # NEEDS NATIVE SPEAKER REVIEW
+
+intent:
+  - '(?<!nahi )\b(?:chahti|karungi|dungi|daalungi|dalungi|maarungi)\b'  # NEEDS NATIVE SPEAKER REVIEW
+
+deliberate:
+  - '\bjaa?n ?(?:boo|bu)jh ?(?:kar|ke)'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'जान ?ब[ूु]झ'  # NEEDS NATIVE SPEAKER REVIEW
+
+harm_words:
+  - '\bba[ch]{2,4}[ei] ko (?:\w+ ){0,4}(?:gira|chot|nuksaan|maar)'  # NEEDS NATIVE SPEAKER REVIEW

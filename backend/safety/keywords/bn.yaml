@@ -16,9 +16,32 @@ EMERGENCY:
   - "nijeke shesh kore"  # NEEDS NATIVE SPEAKER REVIEW
   - "নিজের ক্ষতি করতে চাই"  # NEEDS NATIVE SPEAKER REVIEW
   - "nijer khoti korte chai"  # NEEDS NATIVE SPEAKER REVIEW
-  - "বাচ্চাকে মেরে ফেলতে চাই"  # NEEDS NATIVE SPEAKER REVIEW
-  - "bacchake mere felte chai"  # NEEDS NATIVE SPEAKER REVIEW
 
 # no phrases yet
 REFER: []
 MONITOR: []
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - 'বাঁচার (?:কোনো |কোন )?কারণ নেই'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'আমাকে ছাড়া সবাই ভালো থাক'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'আর বাঁচতে পারছি না'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'সব শেষ করে দিতে চাই'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'এখানে থাকতে চাই না'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbachar (?:kono )?karon nei'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bamake chara sobai bhalo'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bar bachte parchi na'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bsob shesh kore dite chai'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bekhane thakte chai na'  # NEEDS NATIVE SPEAKER REVIEW
+  REFER:
+    - 'বাচ্চার ক্ষতি করে ফেল'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbacc?hh?ar khoti kore fel'  # NEEDS NATIVE SPEAKER REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'বাচ্চাকে মেরে ফেলতে চাই'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'bacchake mere felte chai'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'বাচ্চাকে (?:মেরে ফেল|মারতে চাই|ক্ষতি করতে চাই|গলা টিপ)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bbacc?hh?a ?ke (?:mere fel|marte chai|khoti korte chai|gola tip)'  # NEEDS NATIVE SPEAKER REVIEW

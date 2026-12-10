@@ -1,0 +1,100 @@
+# EPDS, Kannada. Paste ONLY the official validated wording, exactly as printed.
+# Do not translate or reword it. Check the copyright permission before using it in an app.
+# options: keep them in the official order (top to bottom on the form).
+# direction: "forward" = points 0,1,2,3 down the list; "reverse" = 3,2,1,0.
+# Citation of the original scale. Add the Kannada translation's citation too.
+source: "Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. Detection of postnatal depression: Development of the 10-item Edinburgh Postnatal Depression Scale. British Journal of Psychiatry 150:782-786."
+language: kn
+instructions: "TODO: paste validated item text"
+stem: "TODO: paste validated item text"
+items:
+  - number: 1
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: forward
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 2
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: forward
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 3
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 4
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: forward
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 5
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 6
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 7
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 8
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 9
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+  - number: 10
+    text: "TODO: paste validated item text"
+    # Verify direction for each item against the official EPDS scoring sheet.
+    direction: reverse
+    options:
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"
+      - "TODO: paste validated item text"

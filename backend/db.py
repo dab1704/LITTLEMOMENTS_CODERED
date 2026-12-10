@@ -1,6 +1,6 @@
 """SQLite database tables, using SQLAlchemy."""
 import os
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import DDL, JSON, CheckConstraint, ForeignKey, create_engine, event
@@ -21,6 +21,8 @@ class Base(DeclarativeBase):
 class Mother(Base):
     __tablename__ = "mothers"
     id: Mapped[str] = mapped_column(primary_key=True)
+    discharge_date: Mapped[date | None]  # set at enrolment; day 0 of the schedule
+    low_start: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
@@ -47,6 +49,26 @@ class VoiceClip(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class MotherSession(Base):
+    __tablename__ = "mother_sessions"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class EpdsResult(Base):
+    __tablename__ = "epds_results"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    answers: Mapped[list] = mapped_column(JSON)
+    total: Mapped[int]
+    item10_points: Mapped[int]
+    flag: Mapped[bool]
+    level: Mapped[str]
+    note: Mapped[str | None]  # for the clinician only
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class Alert(Base):
     __tablename__ = "alerts"
     # the database itself refuses to close an alert without a name
@@ -57,7 +79,9 @@ class Alert(Base):
         ),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    entry_id: Mapped[int] = mapped_column(ForeignKey("diary_entries.id"))
+    # an alert comes from a diary entry OR an EPDS result
+    entry_id: Mapped[int | None] = mapped_column(ForeignKey("diary_entries.id"))
+    epds_id: Mapped[int | None] = mapped_column(ForeignKey("epds_results.id"))
     level: Mapped[str]
     status: Mapped[str] = mapped_column(default="open")
     acknowledged_by: Mapped[str | None]

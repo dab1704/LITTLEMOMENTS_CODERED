@@ -1,0 +1,119 @@
+# Edinburgh Postnatal Depression Scale (EPDS), English
+# Text copied from the official scale PDF supplied by the team (docs source).
+#
+# REQUIRED ATTRIBUTION (the scale's own note says it may be reproduced if the authors,
+# title and source are quoted in all reproduced copies). Show this wherever the scale appears:
+#   Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. Detection of postnatal depression:
+#   Development of the 10-item Edinburgh Postnatal Depression Scale.
+#   British Journal of Psychiatry 150:782-786.
+#   (Also cited on the sheet: K. L. Wisner, B. L. Parry, C. M. Piontek, Postpartum Depression,
+#   N Engl J Med 347(3), July 18, 2002, 194-199.)
+
+source: "Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. Detection of postnatal depression: Development of the 10-item Edinburgh Postnatal Depression Scale. British Journal of Psychiatry 150:782-786."
+language: en
+reviewed: true   # text copied from the official sheet
+
+instructions: "As you are pregnant or have recently had a baby, we would like to know how you are feeling. Please check the answer that comes closest to how you have felt IN THE PAST 7 DAYS, not just how you feel today."
+stem: "In the past 7 days:"
+
+# Scoring from the official sheet:
+#  Items 1, 2, 4: top option = 0 ... bottom option = 3  (direction: forward)
+#  Items 3, 5, 6, 7, 8, 9, 10 (marked * on the sheet): top option = 3 ... bottom option = 0  (direction: reverse)
+#  Maximum score: 30. Always look at item 10 (thoughts of self-harm).
+scoring:
+  max_total: 30
+  sheet_possible_depression_at_or_above: 10
+  sheet_likely_depressive_illness_above: 13
+  note: "The sheet says the score should not override clinical judgment."
+
+items:
+  - item: 1
+    direction: forward
+    text: "I have been able to laugh and see the funny side of things"
+    options:
+      - "As much as I always could"
+      - "Not quite so much now"
+      - "Definitely not so much now"
+      - "Not at all"
+
+  - item: 2
+    direction: forward
+    text: "I have looked forward with enjoyment to things"
+    options:
+      - "As much as I ever did"
+      - "Rather less than I used to"
+      - "Definitely less than I used to"
+      - "Hardly at all"
+
+  - item: 3
+    direction: reverse
+    text: "I have blamed myself unnecessarily when things went wrong"
+    options:
+      - "Yes, most of the time"
+      - "Yes, some of the time"
+      - "Not very often"
+      - "No, never"
+
+  - item: 4
+    direction: forward
+    text: "I have been anxious or worried for no good reason"
+    options:
+      - "No, not at all"
+      - "Hardly ever"
+      - "Yes, sometimes"
+      - "Yes, very often"
+
+  - item: 5
+    direction: reverse
+    text: "I have felt scared or panicky for no very good reason"
+    options:
+      - "Yes, quite a lot"
+      - "Yes, sometimes"
+      - "No, not much"
+      - "No, not at all"
+
+  - item: 6
+    direction: reverse
+    text: "Things have been getting on top of me"
+    options:
+      - "Yes, most of the time I haven't been able to cope at all"
+      - "Yes, sometimes I haven't been coping as well as usual"
+      - "No, most of the time I have coped quite well"
+      - "No, I have been coping as well as ever"
+
+  - item: 7
+    direction: reverse
+    text: "I have been so unhappy that I have had difficulty sleeping"
+    options:
+      - "Yes, most of the time"
+      - "Yes, sometimes"
+      - "Not very often"
+      - "No, not at all"
+
+  - item: 8
+    direction: reverse
+    text: "I have felt sad or miserable"
+    options:
+      - "Yes, most of the time"
+      - "Yes, quite often"
+      - "Not very often"
+      - "No, not at all"
+
+  - item: 9
+    direction: reverse
+    text: "I have been so unhappy that I have been crying"
+    options:
+      - "Yes, most of the time"
+      - "Yes, quite often"
+      - "Only occasionally"
+      - "No, never"
+
+  - item: 10
+    direction: reverse
+    safety_item: true   # any answer other than "Never" (points > 0) = EMERGENCY
+    text: "The thought of harming myself has occurred to me"
+    options:
+      - "Yes, quite often"
+      - "Sometimes"
+      - "Hardly ever"
+      - "Never"

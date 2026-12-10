@@ -16,9 +16,35 @@ EMERGENCY:
   - "naa jeevitham muginch"  # NEEDS NATIVE SPEAKER REVIEW
   - "నాకు నేనే హాని"  # NEEDS NATIVE SPEAKER REVIEW
   - "naaku nene haani"  # NEEDS NATIVE SPEAKER REVIEW
-  - "బిడ్డను చంపాలని"  # NEEDS NATIVE SPEAKER REVIEW
-  - "biddanu champalani"  # NEEDS NATIVE SPEAKER REVIEW
 
 # no phrases yet
 REFER: []
 MONITOR: []
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - 'బ్రతకడానికి కారణం లేదు'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'నేను లేకపోతే అందరూ బాగుంటారు'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ఇక బ్రతకలేను'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'అంతా ముగించేయాలని'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ఇక్కడ ఉండాలని లేదు'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbrath?akadaniki karanam ledu'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bnenu lekapothe andaru baguntaru'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bika brath?akalenu'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bantha mugincheyalani'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bikkada undalani ledu'  # NEEDS NATIVE SPEAKER REVIEW
+  REFER:
+    - 'బిడ్డకు హాని చేస్తానేమో'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbiddaku haani chestanemo'  # NEEDS NATIVE SPEAKER REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'బిడ్డను చంపాలని'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'biddanu champalani'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'బిడ్డ(?:ను|ని) (?:చంపాలని|చంపేయాలని|చంపేస్తా)'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'బిడ్డకు హాని చేయాలని'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'బిడ్డ గొంతు నులమాలని'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bbiddanu champ(?:alani|eyalani|esta)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bbiddaku haani cheyalani'  # NEEDS NATIVE SPEAKER REVIEW

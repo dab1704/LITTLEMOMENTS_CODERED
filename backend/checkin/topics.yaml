@@ -1,0 +1,179 @@
+# The 10 EPDS TOPICS, by name only. These are NOT the validated EPDS questions.
+# Phrases show that a diary entry touched a topic. "question" is our own plain,
+# gentle wording. "direct: true" means: always ask, whatever the diary says.
+topics:
+  - name: enjoyment
+    question: "What was a nice moment with your baby this week?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "enjoyed"
+      - "enjoying"
+      - "happy"
+      - "laughed"
+      - "maza aaya"            # NEEDS NATIVE SPEAKER REVIEW
+      - "khushi"               # NEEDS NATIVE SPEAKER REVIEW
+      - "khushi aaythu"        # NEEDS NATIVE SPEAKER REVIEW
+      - "ಖುಷಿ"                 # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "played with"
+    concerning:
+      - "nothing feels good"
+      - "no joy"
+      - "cant laugh"
+      - "maza nahi"            # NEEDS NATIVE SPEAKER REVIEW
+      - "khushi illa"          # NEEDS NATIVE SPEAKER REVIEW
+      - "ಖುಷಿ ಇಲ್ಲ"             # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: looking forward
+    question: "Is there anything coming up that you are waiting for?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "looking forward"
+      - "cant wait"
+      - "intezaar hai"         # NEEDS NATIVE SPEAKER REVIEW
+      - "kaayta idini"         # NEEDS NATIVE SPEAKER REVIEW
+      - "ಕಾಯುತ್ತಿದ್ದೇನೆ"           # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "next week"
+    concerning:
+      - "nothing to look forward"
+      - "no hope"
+      - "hopeless"
+      - "koi umeed nahi"       # NEEDS NATIVE SPEAKER REVIEW
+      - "yaava aaseyu illa"    # NEEDS NATIVE SPEAKER REVIEW
+      - "ಯಾವ ಆಸೆಯೂ ಇಲ್ಲ"        # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: self-blame
+    question: "When something goes wrong at home, what goes through your mind?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "doing my best"
+      - "proud of myself"
+    neutral:
+      - "my mistake"
+    concerning:
+      - "my fault"
+      - "blame myself"
+      - "bad mother"
+      - "meri galti"           # NEEDS NATIVE SPEAKER REVIEW
+      - "nanna tappu"          # NEEDS NATIVE SPEAKER REVIEW
+      - "ನನ್ನ ತಪ್ಪು"             # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: anxiety
+    question: "What has been on your mind lately?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "calm"
+      - "relaxed"
+      - "tension nahi"         # NEEDS NATIVE SPEAKER REVIEW
+      - "ನೆಮ್ಮದಿ"                # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "thinking about"
+    concerning:
+      - "anxious"
+      - "worried"
+      - "worrying"
+      - "tension ho"           # NEEDS NATIVE SPEAKER REVIEW
+      - "chinta"               # NEEDS NATIVE SPEAKER REVIEW
+      - "tension aagutte"      # NEEDS NATIVE SPEAKER REVIEW
+      - "ಚಿಂತೆ"                 # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: fear/panic
+    question: "Have there been moments when your body suddenly felt on alert?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "felt safe"
+      - "not scared"
+      - "dar nahi"             # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "startled"
+    concerning:
+      - "scared"
+      - "afraid"
+      - "panic"
+      - "terrified"
+      - "dar lagta"            # NEEDS NATIVE SPEAKER REVIEW
+      - "ghabrahat"            # NEEDS NATIVE SPEAKER REVIEW
+      - "bhaya aagutte"        # NEEDS NATIVE SPEAKER REVIEW
+      - "ಭಯ"                   # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: feeling overwhelmed
+    question: "How are you managing all the things on your plate?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "managing well"
+      - "got help"
+      - "sambhal liya"         # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "so much work"
+      - "busy day"
+    concerning:
+      - "overwhelmed"
+      - "cant cope"
+      - "too much for me"
+      - "sambhal nahi"         # NEEDS NATIVE SPEAKER REVIEW
+      - "nibhaisoke aagalla"   # NEEDS NATIVE SPEAKER REVIEW
+      - "ನಿಭಾಯಿಸೋಕೆ ಆಗ್ತಿಲ್ಲ"       # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: sleep difficulty
+    question: "When the baby is resting, how does your own rest go?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "slept well"
+      - "good sleep"
+      - "acchi neend"          # NEEDS NATIVE SPEAKER REVIEW
+      - "chennagi nidde"       # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "slept"
+      - "nap"
+    concerning:
+      - "cant sleep"
+      - "could not sleep"
+      - "couldnt sleep"
+      - "not sleeping"
+      - "awake all night"
+      - "neend nahi"           # NEEDS NATIVE SPEAKER REVIEW
+      - "nidde barta illa"     # NEEDS NATIVE SPEAKER REVIEW
+      - "ನಿದ್ದೆ ಬರ"              # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: sadness
+    question: "How have your days been feeling to you?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "feel good"
+      - "cheerful"
+      - "accha lag raha"       # NEEDS NATIVE SPEAKER REVIEW
+    neutral:
+      - "mood"
+    concerning:
+      - "sad"
+      - "unhappy"
+      - "feeling low"
+      - "udaas"                # NEEDS NATIVE SPEAKER REVIEW
+      - "bejar"                # NEEDS NATIVE SPEAKER REVIEW
+      - "dukha"                # NEEDS NATIVE SPEAKER REVIEW
+      - "ಬೇಜಾರ"                # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: crying
+    question: "Have there been times when your feelings spilled over?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "no tears"
+    neutral:
+      - "baby cried"
+      - "baby was crying"
+    concerning:
+      - "i cried"
+      - "i was crying"
+      - "crying all day"
+      - "cant stop crying"
+      - "rona aata"            # NEEDS NATIVE SPEAKER REVIEW
+      - "ro padi"              # NEEDS NATIVE SPEAKER REVIEW
+      - "alu barta"            # NEEDS NATIVE SPEAKER REVIEW
+      - "ಅಳು ಬರುತ್ತ"              # NEEDS NATIVE SPEAKER REVIEW
+
+  - name: thoughts of self-harm
+    direct: true
+    question: "Have you had any thoughts of hurting yourself or ending your life?"  # NEEDS CLINICIAN REVIEW
+    positive:
+      - "i feel safe"
+    neutral:
+      - "hurting myself"
+    concerning:
+      - "want to die"
+      - "kill myself"
+      - "hurt myself"
+      - "marna chahti"         # NEEDS NATIVE SPEAKER REVIEW
+      - "saayabeku"            # NEEDS NATIVE SPEAKER REVIEW
+      - "ಸಾಯಬೇಕು"               # NEEDS NATIVE SPEAKER REVIEW

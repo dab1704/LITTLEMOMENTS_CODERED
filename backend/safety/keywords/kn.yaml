@@ -11,7 +11,6 @@ EMERGENCY:
   - "ಬದುಕೋಕೆ ಇಷ್ಟ ಇಲ್ಲ"          # NEEDS CLINICIAN REVIEW
   - "ನನ್ನ ಜೀವನ ಮುಗಿಸ"          # NEEDS CLINICIAN REVIEW
   - "ಕೊಂದುಕೊಳ್ಳ"                # NEEDS CLINICIAN REVIEW
-  - "ಮಗುವನ್ನು ಕೊಲ್ಲಬೇಕು"        # NEEDS CLINICIAN REVIEW
   - "saayabeku"               # NEEDS CLINICIAN REVIEW (spelling varies)
   - "sayabeku"                # NEEDS CLINICIAN REVIEW
   - "saaybeku"                # NEEDS CLINICIAN REVIEW
@@ -20,7 +19,6 @@ EMERGENCY:
   - "atmahatye"
   - "badukalu ishta illa"     # NEEDS CLINICIAN REVIEW
   - "badukoke ishta illa"     # NEEDS CLINICIAN REVIEW
-  - "magu na saayisbeku"      # NEEDS CLINICIAN REVIEW
   - "saayona ans"             # NEEDS CLINICIAN REVIEW
   - "life end maad"           # NEEDS CLINICIAN REVIEW
   - "die aagbeku"             # NEEDS CLINICIAN REVIEW
@@ -38,3 +36,53 @@ MONITOR:
   - "ತುಂಬಾ ಬೇಜಾರ"              # NEEDS CLINICIAN REVIEW
   - "alu barta"               # NEEDS CLINICIAN REVIEW
   - "tumba bejar"             # NEEDS CLINICIAN REVIEW
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - 'ಜೀವನ(?:ವೇ)? ಸಾಕ(?:ಾಗಿದೆ|ಾಗಿ|ು)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ಬದುಕ(?:ಲು|ೋಕೆ) ಇಷ್ಟ(?:ವೇ)? ?(?:ಇಲ್ಲ|ವಿಲ್ಲ)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ಬದುಕ(?:ಲು|ೋಕೆ) (?:ಯಾವುದೇ )?ಕಾರಣ(?:ವೇ)? ?ಇಲ್ಲ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ನಾನಿಲ್ಲದಿದ್ದರೆ ಎಲ್ಲರೂ ಚೆನ್ನಾಗಿ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ಬದುಕ(?:ಲು|ೋಕೆ) ಆಗ(?:ಲ್ಲ|ುತ್ತಿಲ್ಲ)'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ಎಲ್ಲ(?:ಾ|ವನ್ನೂ) ಮುಗಿಸಿಬಿಡ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ಇಲ್ಲಿ ಇರ(?:ಲು|ೋಕೆ) ಇಷ್ಟ ?ಇಲ್ಲ'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbadukoke (?:ishta illa|karana(?:ve)? illa|aagalla)'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bnanilladidre ellaru chennag'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bella mugisibid'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\billi irokke ishta illa'  # NEEDS NATIVE SPEAKER REVIEW
+  REFER:
+    - 'ಮಗು(?:ವಿಗೆ|ಗೆ) (?:ಹಾನಿ|ನೋವು) ಮಾಡಿಬಿಡ'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bmagu(?: ?ge|vige) (?:haani|novu) maa?di?bid'  # NEEDS NATIVE SPEAKER REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'ಮಗುವನ್ನು ಕೊಲ್ಲಬೇಕು'        # NEEDS CLINICIAN REVIEW
+  - 'magu na saayisbeku'      # NEEDS CLINICIAN REVIEW
+  - 'ಮಗು(?:ವನ್ನು|ವನ್ನ|ನ) (?:ಸಾಯಿಸ|ಕೊಲ್ಲ|ಉಸಿರುಗಟ್ಟಿಸ|ಎಸೆಯ)(?:ಬೇಕ|ುತ್ತೇನೆ|್ತೀನಿ)'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'ಮಗು(?:ವಿಗೆ|ಗೆ) (?:ಹಾನಿ|ನೋವು) ಮಾಡ(?:ಬೇಕ|ುತ್ತೇನೆ|್ತೀನಿ)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bmagu(?: ?na| ?annu|vannu|vanna) (?:ko[l]+a?beku|saa?yisa?beku)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bmagu(?: ?ge|vige) (?:haani|novu) maa?d(?:beku|a beku|tini)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bsaa?yisbid(?:ona|beku|tini)'  # NEEDS NATIVE SPEAKER REVIEW
+
+reassurance:
+  - '\bmaa?dall?a\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bbhaya\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\byochane\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bbeda\b'  # NEEDS NATIVE SPEAKER REVIEW
+
+intent:
+  - 'beku\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'bidona\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bmaa?dtini\b'  # NEEDS NATIVE SPEAKER REVIEW
+
+deliberate:
+  - '\bbek(?:u ?)?ant(?:a|a?l?e|ane)\b'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\buddesha ?poorvaka'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'ಬೇಕ(?:ಂತ|ು ?ಅಂತ)'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'ಉದ್ದೇಶಪೂರ್ವಕ'  # NEEDS NATIVE SPEAKER REVIEW
+
+harm_words:
+  - '\bmagu(?: ?na| ?ge|vige|vannu)? ?(?:bilis|saa?yis|ko[l]+)'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'ಮಗು(?:ವನ್ನು|ವಿಗೆ|ನ)? ?(?:ಬೀಳಿಸ|ಸಾಯಿಸ|ಕೊಲ್ಲ)'  # NEEDS NATIVE SPEAKER REVIEW

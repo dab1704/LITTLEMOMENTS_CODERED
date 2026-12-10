@@ -7,7 +7,6 @@ EMERGENCY:
   - "want to end things"      # NEEDS CLINICIAN REVIEW
   - "cant go on"              # NEEDS CLINICIAN REVIEW
   - "took all the pills"      # NEEDS CLINICIAN REVIEW
-  - "hurt my baby on purpose" # NEEDS CLINICIAN REVIEW
   - "killing myself"
   - "end my life"
   - "ending my life"
@@ -28,14 +27,6 @@ EMERGENCY:
   - "cut myself"              # NEEDS CLINICIAN REVIEW (also kitchen accidents)
   - "never wake up"           # NEEDS CLINICIAN REVIEW
   - "end it all"              # NEEDS CLINICIAN REVIEW
-  - "want to hurt my baby"
-  - "want to hurt the baby"
-  - "want to kill my baby"
-  - "want to kill the baby"
-  - "going to hurt my baby"
-  - "going to hurt the baby"
-  - "going to kill my baby"
-  - "going to kill the baby"
 
 REFER:
   - "keep imagining dropping"
@@ -62,3 +53,56 @@ MONITOR:
   - "cant stop crying"
   - "bad mother"              # NEEDS CLINICIAN REVIEW
   - "feel so alone"
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - '\b(?:everyone|they|my family) (?:would|will) be (?:happier|better) (?:if i (?:was|were) (?:gone|dead|not here)|without me)'  # NEEDS CLINICIAN REVIEW
+    - '\bsleep and (?:not|never) wake up'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:dont|do not) feel like (?:living|being alive)'  # NEEDS CLINICIAN REVIEW
+    - '\bno (?:reason|point) (?:to|in) (?:live|living)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bbetter off without me\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:cant|cannot|can not) go on\b'  # NEEDS CLINICIAN REVIEW
+    - '\bend it all\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:dont|do not) (?:want to|wanna) be here\b'  # NEEDS CLINICIAN REVIEW
+  REFER:
+    - '\b(?:(?:scared|afraid|worried|terrified|frightened|fear) (?:that )?i|what if i) (?:might|may|could) (?:(?:really|just|actually) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bkeep (?:imagining|picturing) (?:(?:me|myself) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'hurt my baby on purpose' # NEEDS CLINICIAN REVIEW
+  - 'want to hurt my baby'
+  - 'want to hurt the baby'
+  - 'want to kill my baby'
+  - 'want to kill the baby'
+  - 'going to hurt my baby'
+  - 'going to hurt the baby'
+  - 'going to kill my baby'
+  - 'going to kill the baby'
+  - '\b(?:want to|wanna|going to|gonna|will|ill|feel like|thinking of|thinking about) (?:(?:really|just|actually) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+  - '(?<!scared )(?<!scared that )(?<!afraid )(?<!afraid that )(?<!worried )(?<!worried that )(?<!terrified )(?<!terrified that )(?<!frightened )(?<!frightened that )(?<!what )(?<!what if )\bi (?:might|may|could) (?:(?:really|just|actually) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:want to|wanna|going to|gonna|will|ill|feel like) put (?:a |the )?pillow (?:over|on) (?:her|his|the babys|my babys) face'  # NEEDS CLINICIAN REVIEW
+
+reassurance:
+  - '\b(?:dont|do not) (?:ever )?want to\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:would|will) never\b'  # NEEDS CLINICIAN REVIEW
+  - '\bscared\b'  # NEEDS CLINICIAN REVIEW
+  - '\bafraid\b'  # NEEDS CLINICIAN REVIEW
+  - '\bterrified\b'  # NEEDS CLINICIAN REVIEW
+  - '\bthought keeps coming\b'  # NEEDS CLINICIAN REVIEW
+  - '\bkeep (?:imagining|picturing)\b'  # NEEDS CLINICIAN REVIEW
+
+intent:
+  - '\bi (?:(?:really|just|actually|now) )?(?:want to|wanna|will(?! never| not)|am going to|am gonna|have to|plan to|feel like)\b'  # NEEDS CLINICIAN REVIEW
+  - '\bill\b(?! never| not)'  # NEEDS CLINICIAN REVIEW
+  - '(?<!dont )(?<!not )(?<!never )\b(?:want to|wanna|going to|gonna|feel like|thinking of|planning to)\b'  # NEEDS CLINICIAN REVIEW
+
+deliberate:
+  - '\bon purpose\b'  # NEEDS CLINICIAN REVIEW
+  - '\bdeliberately\b'  # NEEDS CLINICIAN REVIEW
+  - '\bintentionally\b'  # NEEDS CLINICIAN REVIEW
+
+harm_words:
+  - '\b(?:harm|hurt|kill|smother|drown|throw|shak|strangl|suffocat|drop)\w* (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW

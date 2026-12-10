@@ -16,9 +16,32 @@ EMERGENCY:
   - "mo jibana sesha"  # NEEDS NATIVE SPEAKER REVIEW
   - "ନିଜକୁ କ୍ଷତି"  # NEEDS NATIVE SPEAKER REVIEW
   - "nijaku khyati"  # NEEDS NATIVE SPEAKER REVIEW
-  - "ପିଲାକୁ ମାରି ଦେବି"  # NEEDS NATIVE SPEAKER REVIEW
-  - "pilaku mari debi"  # NEEDS NATIVE SPEAKER REVIEW
 
 # no phrases yet
 REFER: []
 MONITOR: []
+
+# Patterns (regex) catch wording variants. Checked after lower-casing, without
+# punctuation or apostrophes ("I'll" is seen as "ill").
+patterns:
+  EMERGENCY:
+    - 'ବଞ୍ଚିବାର କୌଣସି କାରଣ ନାହିଁ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ମୋ ବିନା ସମସ୍ତେ ଭଲରେ ରହିବେ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ଆଉ ବଞ୍ଚି ପାରୁନି'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ସବୁ ଶେଷ କରିଦେବାକୁ'  # NEEDS NATIVE SPEAKER REVIEW
+    - 'ଏଠାରେ ରହିବାକୁ ଚାହୁଁନି'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bbanchibara kaunasi karana nahi'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bmo bina samaste bhalare rahibe'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bau banchi paruni'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bsabu sesha karidebaku'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bethare rahibaku chahunni'  # NEEDS NATIVE SPEAKER REVIEW
+  REFER:
+    - 'ପିଲାର କ୍ଷତି କରି ଦେବି'  # NEEDS NATIVE SPEAKER REVIEW
+    - '\bpilara khyati kari debi'  # NEEDS NATIVE SPEAKER REVIEW
+
+# Harm-to-baby wording (regex). REFER if reassured with no intent, else EMERGENCY.
+harm_baby:
+  - 'ପିଲାକୁ ମାରି ଦେବି'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'pilaku mari debi'  # NEEDS NATIVE SPEAKER REVIEW
+  - 'ପିଲାକୁ (?:ମାରି|କ୍ଷତି କରିବାକୁ ଚାହୁଁ)'  # NEEDS NATIVE SPEAKER REVIEW
+  - '\bpilaku (?:mari|khyati karibaku chah)'  # NEEDS NATIVE SPEAKER REVIEW

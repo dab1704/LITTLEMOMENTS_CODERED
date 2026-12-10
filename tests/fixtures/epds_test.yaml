@@ -1,0 +1,43 @@
+# TEST ONLY: dummy text, real point directions. Never show this to anyone.
+source: TEST-ONLY dummy source
+items:
+  - number: 1
+    text: dummy item 1
+    direction: forward
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 2
+    text: dummy item 2
+    direction: forward
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 3
+    text: dummy item 3
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 4
+    text: dummy item 4
+    direction: forward
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 5
+    text: dummy item 5
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 6
+    text: dummy item 6
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 7
+    text: dummy item 7
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 8
+    text: dummy item 8
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 9
+    text: dummy item 9
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
+  - number: 10
+    text: dummy item 10
+    direction: reverse
+    options: [dummy a, dummy b, dummy c, dummy d]
