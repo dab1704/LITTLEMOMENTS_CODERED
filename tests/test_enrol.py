@@ -134,7 +134,7 @@ def test_seeding_twice_leaves_one_of_each(db, monkeypatch):
             assert mother.low_start is low_start and mother.enrolled_by == "Demo Nurse"
             assert mother.consent_care_team and not mother.consent_training_use
         audits = session.scalars(select(AuditLog.what).where(AuditLog.what.like("enrolled%"))).all()
-        assert sorted(audits) == sorted(f"enrolled mother {m}" for m in SEEDED)
+        assert sorted(audits) == sorted(f"enrolled mother {m}" for m in [*SEEDED, "DEMO-SILENT"])
         entries = session.execute(text("SELECT mother_id, level, text FROM diary_entries "
                                        "WHERE mother_id LIKE 'DEMO-D%' OR mother_id = 'DEMO-LOWSTART'")).all()
         assert sorted(e.mother_id for e in entries) == sorted(SEEDED)

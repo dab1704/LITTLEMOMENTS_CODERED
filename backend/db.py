@@ -140,6 +140,9 @@ class Alert(Base):
     outcome: Mapped[str | None]  # helped / referred_on / declined / lost_to_followup
     dismissed_by: Mapped[str | None]
     dismiss_reason: Mapped[str | None]
+    kind: Mapped[str | None]  # "voice" / "missed_days"; empty for diary and EPDS alerts
+    stale: Mapped[bool] = mapped_column(default=False)  # a hint to review; it never closes anything
+    stale_at: Mapped[datetime | None]
 
 
 class AlertNote(Base):
@@ -193,7 +196,7 @@ engine = make_engine()
 
 
 # columns added after the first databases were made (create_all never adds columns)
-NEW_MOTHER_COLUMNS = {
+NEW_COLUMNS = {"mothers": {
     "consent_care_team": "BOOLEAN NOT NULL DEFAULT 0",
     "consent_keep_recordings": "BOOLEAN NOT NULL DEFAULT 0",
     "consent_training_use": "BOOLEAN NOT NULL DEFAULT 0",
@@ -207,16 +210,21 @@ NEW_MOTHER_COLUMNS = {
     "delivery_complications": "BOOLEAN",
     "mother_age": "INTEGER",
     "baby_outcome": "VARCHAR",
-}
+}, "alerts": {
+    "kind": "VARCHAR",
+    "stale": "BOOLEAN NOT NULL DEFAULT 0",
+    "stale_at": "DATETIME",
+}}
 
 
 def ensure_columns(target):
-    """Add any missing column to an old mothers table. Safe to run again."""
+    """Add any missing column to old tables. Safe to run again."""
     with target.begin() as connection:
-        have = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(mothers)")}
-        for name, kind in NEW_MOTHER_COLUMNS.items():
-            if name not in have:
-                connection.exec_driver_sql(f"ALTER TABLE mothers ADD COLUMN {name} {kind}")
+        for table, columns in NEW_COLUMNS.items():
+            have = {row[1] for row in connection.exec_driver_sql(f"PRAGMA table_info({table})")}
+            for name, kind in columns.items():
+                if name not in have:
+                    connection.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def create_tables(target=engine):
