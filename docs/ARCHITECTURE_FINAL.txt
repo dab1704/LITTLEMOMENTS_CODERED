@@ -1,0 +1,219 @@
+NOTE: Newer decisions are in CONTEXT_AND_DECISIONS.txt. Where the two files differ, CONTEXT_AND_DECISIONS.txt wins
+(for example: Round 2 is a recorded submission; compute_tier() is after submission, not before; no audio in git).
+
+# MindMom (Baby & Me) - Final Architecture and Build Plan
+
+Version 1, 11 Dec 2026. Written for Debangshu (backend and integration), Shreyas (voice and ML) and Mayank (frontend).
+Goal: Round 2 demo on 12-13 Dec. Feature freeze 12 Dec, 10:00 am.
+
+## 0. How to use this file
+
+1. Copy it to `docs/ARCHITECTURE_FINAL.md` and commit it. Tell Claude Code: "Read docs/SPEC.md and docs/ARCHITECTURE_FINAL.md first."
+2. This file is the single source of truth. If the code and this file disagree, message Debangshu. Do not silently pick one.
+3. Each item has a status and an owner. Only the owner edits that area. Contracts in section 6 are how the areas connect.
+
+Status legend: BUILT = exists and tested. PARTLY = exists but must change. TO BUILD = needed for the demo. FINALE = 28-29 Dec, do not start before the demo. DECISION = needs a human call.
+
+## 1. Principles (never break these)
+
+1. Safety rules run FIRST, are deterministic, and run before any AI or language model.
+2. A level can only go UP. Nothing downstream lowers it (combine() is raise-only).
+3. Four tiers only: ROUTINE, MONITOR, REFER, EMERGENCY. No Green/Amber/Red.
+4. Voice alone can create only a quiet MONITOR, and only with persistence. Voice can never create REFER or EMERGENCY.
+5. Abstain, don't guess. A bad clip or a thin baseline gives NO voice signal, never a low score.
+6. Her own baseline only. Never compare her to other mothers.
+7. Humans close alerts. Nothing closes automatically. Dismissal needs a doctor and a reason. The audit log is append-only.
+8. Raw audio is deleted right after the numbers are computed. Transcripts are not stored by default. Nothing private goes to git (data/voice/, .env, *.db, audio, blind CSVs).
+9. The family is never notified. The mother never sees tier names, percentages, or the word "flagged".
+10. Honest claims only (section 11).
+
+## 2. Tiers: what each one does
+
+| Tier | Mother sees | Staff side | Timers |
+|---|---|---|---|
+| EMERGENCY | Calm emergency screen: Tele MANAS 14416 and 112 | Alert opens at once. Persistent banner until a named human acknowledges. | Unacknowledged for 10 min (1 min in demo mode) goes to on_call_list (in-app list + log line). NO real SMS or call exists yet. |
+| REFER | Soft wording only ("this week sounds heavy, want to do your check-in?") | Alert in queue | Escalates after 24 h unacknowledged |
+| MONITOR | Nothing clinical. Optional offer to do the check-in early. | QUIET: a row in the "Watch" section and a detail page. No push, no SMS, no timer, not counted in the badge. One open MONITOR alert per mother per 24 h (repeats are added as notes). | None |
+| ROUTINE | Normal confirmation | Nothing | None |
+
+EMERGENCY always reaches the on-call doctor even if the mother turned off the care_team consent.
+
+## 3. Request flow
+
+```
+Mother diary text / check-in answer / voice clip
+   |
+   v
+SAFETY GATE (rules, per-language phrase files + patterns)   -> EMERGENCY / REFER / MONITOR / ROUTINE
+   |
+   v
+Channels (each only adds signals):
+  - Adaptive check-in (tracking score, mismatch)
+  - EPDS (scheduled, item 10 always checked)
+  - Voice channel (pitch etc. vs her own baseline)
+  - Missed-days counter
+   |
+   v
+compute_tier()  = the highest tier any rule produces (section 5)
+   |
+   v
+Routing + closed loop: alert -> acknowledged -> contacted -> booked -> attended -> outcome
+```
+
+## 4. Component map
+
+| Component | Where | Status | Owner |
+|---|---|---|---|
+| Safety gate: gate.py, rules.py, rules.yaml, keywords/{en,hi,kn,te,bn,or}.yaml | backend/safety/ | BUILT. Dev numbers not blind. Native-speaker review of DRAFT phrases pending. | Debangshu (others propose via PR only) |
+| Blind test runner and logs | backend/safety/run_blind_test.py, known_misses.md | BUILT | Debangshu |
+| /diary: gate then alert (EMERGENCY, REFER, quiet MONITOR with 24 h dedupe) | backend/main.py, loop.py | BUILT | Debangshu |
+| Adaptive check-in (tracking score of 10, mismatch note) | backend/checkin/ | BUILT | Debangshu |
+| EPDS: English official; Kannada is a labelled DRAFT, not validated; schedule.py | backend/checkin/ | BUILT (en). Kannada blocked. | Debangshu |
+| Closed loop, roles, escalation, banner, audit log, staff login | loop.py, auth.py | BUILT | Debangshu |
+| Voice module (old rules: 3 baseline clips, 25% below, 5 s minimum) | backend/voice/ | PARTLY. To be REPLACED by section 6. | Shreyas |
+| /voice endpoint (pitch only, audio deleted) | main.py | BUILT. Will be rewired to section 6. | Debangshu |
+| Enrolment, QR link, consent (3 toggles), discharge date, low-start, grief path | backend/ | TO BUILD (next) | Debangshu |
+| days_postpartum(mother, now): ONE helper used everywhere | backend/ | TO BUILD | Debangshu |
+| compute_tier(): one pure function, section 5 | backend/tier.py | TO BUILD | Debangshu |
+| Missed-days rule (3 or more missed days gives MONITOR) | backend/ | TO BUILD | Debangshu |
+| Demo seed mothers | backend/seed_demo.py | TO BUILD | Debangshu |
+| Mother and staff screens | frontend/ | PARTLY (skeletons) | Mayank |
+| Speech to text on the server | backend/voice/transcribe.py | FINALE. Shreyas runs a spike only. The model named "Shruti" in the diagram is UNVERIFIED: confirm exact model, licence, size, languages. On-device ASR in Expo is not realistic this sprint. | Shreyas |
+| LLM diary severity scorer (9 EPDS areas, JSON, verbatim-quote check) | | FINALE. Needs consent. Can only raise. | Shreyas designs |
+| LLM second opinion on gate misses | | FINALE. Raise-only. | Shreyas |
+| Idiom guard | | FINALE. Needs clinician approval (see section 12). | Debangshu |
+| Speaker verification, GBDT model, SHAP | | FINALE. GBDT needs real consented data with clinician labels. | Shreyas |
+| Keepsake (memory-book) page | frontend + backend | STRETCH. Not built. | Mayank |
+| Real SMS or paging, contact within 48 h, owner plus backup | | FINALE | Debangshu |
+| Unified /entry endpoint | | FINALE. For now keep /diary and /voice. | Debangshu |
+
+## 5. Tier aggregator: final rule order
+
+compute_tier() returns the HIGHEST tier produced by any rule, plus the list of reasons. Reasons are kept for the staff "why flagged" panel.
+
+| # | Rule | Gives | Status |
+|---|---|---|---|
+| 0 | EPDS item 10 answer above 0 points | EMERGENCY | BUILT |
+| 1 | Safety gate returns EMERGENCY | EMERGENCY | BUILT |
+| 2 | EPDS total 13 or more | REFER | BUILT |
+| 3 | Safety gate returns REFER (for example unwanted intrusive thoughts with reassurance) | REFER | BUILT |
+| 4 | LLM diary severity at or above 1.5 (the diagram had 2.0 and 1.5, both REFER; merged; thresholds uncalibrated) | REFER | FINALE |
+| 5 | EPDS total 10 to 12 | MONITOR | BUILT |
+| 6 | Safety gate returns MONITOR (vague distress, anxious checking) | MONITOR | BUILT |
+| 7 | Adaptive tracking score 4 or more (of 10) | MONITOR | BUILT |
+| 8 | Answers and diary differ (mismatch note) | MONITOR | BUILT |
+| 9 | LLM diary severity at or above 0.8 | MONITOR | FINALE |
+| 10 | Voice: 3 or more low clips within 7 days, days_postpartum above 14, at least 5 baseline clips | MONITOR (quiet) | TO BUILD |
+| 11 | 3 or more missed days | MONITOR | TO BUILD |
+| 12 | none of the above | ROUTINE | |
+
+Blues gate: for days_postpartum 14 or less, rule 4 (LLM severity) is capped at MONITOR, and rule 10 never fires. It NEVER caps rules 0 to 3, 5 to 8 (safety gate, EPDS, check-in). So intrusive-thought REFER from the safety gate still works in the first two weeks.
+
+Signature for Debangshu to implement:
+`compute_tier(inputs: dict) -> {"tier": str, "reasons": [{"rule": int, "source": str, "detail": str}]}`
+with inputs: gate_level, epds_total, epds_item10, tracking_score, mismatch (bool), voice_fire (bool), days_postpartum, missed_days, llm_severity (None until finale).
+It is a pure function with its own tests. /diary, /checkin and /voice must call it, with no change to their current outputs.
+
+## 6. Voice channel: spec and contract (Shreyas builds, Debangshu integrates)
+
+Shreyas works ONLY in `backend/voice/`. The functions are pure: they must NOT import db, main, loop or safety. They receive everything as arguments.
+
+Gates (any failure means abstain, with a reason string):
+- duration at least 15 s (old rule was 5 s)
+- SNR at least 10 dB
+- speech present (voiced fraction at least 0.2, as today)
+- speaker verification: NOT built (finale)
+
+Four features, each measured per clip:
+- pitch spread = p95(f0) minus p5(f0). Lower means concern.
+- pause share = pause duration / total duration. Higher means concern.
+- speech rate = syllable nuclei per second. Lower means concern.
+- energy = mean RMS in dB. Lower means concern.
+
+Baseline: her own usable clips, rolling 6-8 weeks, at least 5 usable clips, median and MAD, z clipped at plus or minus 5. A clip with p_voice_concern at or above 0.6 is NOT added to her baseline (so a low state is not absorbed into her normal).
+
+p_voice_concern: a visible, documented formula (no ML). Start with equal weights 0.25 on the direction-signed z-scores, then a sigmoid to 0-1. Do not tune it before a pilot. A "low clip" is p at or above 0.6.
+
+Function 1:
+`analyse_clip(audio_path: str, baseline_clips: list[dict], language: str | None = None) -> dict`
+Returns:
+`{"usable": bool, "abstain_reason": str | None, "duration_s": float, "features": {"pitch_spread":..., "pause_share":..., "speech_rate":..., "energy_db":...} | None, "z": {same keys} | None, "p_voice_concern": float | None, "top_movers": [{"feature": str, "z": float}], "engine": "rules_v1"}`
+It never raises on bad audio: it returns usable False with a reason. It never copies or keeps the audio. The caller deletes the file.
+
+Function 2:
+`should_voice_monitor(clips: list[dict], days_postpartum: int | None, now: datetime | None = None) -> {"fire": bool, "reason": str, "low_clip_count": int}`
+Fires only when: at least 3 low clips all within the last 7 calendar days, at least 5 usable baseline clips, days_postpartum is known and above 14. It can only ever mean MONITOR.
+
+A stored clip is a dict of NUMBERS ONLY: `recorded_at (UTC ISO), usable, abstain_reason, duration_s, pitch_spread, pause_share, speech_rate, energy_db, p_voice_concern`. Debangshu owns the table and the migration. Shreyas does not touch db.py.
+
+MONITOR clearing: when 7 days pass with no new low clip, or a scheduled EPDS comes back ROUTINE, the alert gets a note "voice change no longer present, please review and close" and is marked stale. A human still closes it.
+
+Tests Shreyas adds (and he updates the old voice tests so there is no second rule set): 2 low clips in 7 days gives no fire; 3 fires; 3 low clips at day 14 or earlier gives no fire; 3 low clips with only 4 baseline clips gives no fire; voice can never give REFER or EMERGENCY; stale note after 7 days; bad audio returns usable False and never raises; no notification or task is created by a voice-only trigger.
+
+## 7. Backend work for Debangshu, in order
+
+1. Enrolment: hospitals table; POST /enrol with a staff token; one-time code expiring in 48 h; POST /mother/link; POST /mother/consent with three revocable toggles (care_team, keep_recordings, training_use); discharge_date; low-start; grief path (baby_outcome lost or readmitted pauses baby prompts but the safety gate and item 10 keep running). The PIN is device-only (expo-secure-store).
+2. days_postpartum() helper, and fix schedule.py to use discharge_date (today day 7 never fires).
+3. backend/tier.py with compute_tier() and tests. Refactor /diary, /checkin, /voice to call it.
+4. Rewire /voice to analyse_clip + should_voice_monitor after Shreyas's PR merges.
+5. Missed-days rule.
+6. Demo seed: fake mothers at day 1, 7, 14, 40 and a low-start one. All labelled DEMO / SYNTHETIC.
+7. API: MONITOR alerts carry `quiet: true`; the badge count excludes MONITOR. Mother-facing endpoints return `screen` ("emergency", "soft", "normal"). The frontend must never show `level`. Update docs/API.md.
+
+## 8. Ownership and merge protocol
+
+| Path | Owner | Others may |
+|---|---|---|
+| backend/voice/ | Shreyas | read only |
+| backend/safety/, backend/checkin/, loop.py, auth.py, main.py, db.py, tier.py, seed_demo.py, docs/ | Debangshu | propose via PR |
+| frontend/ | Mayank | read only |
+
+Branches: `shreyas/ml`, `mayank/ui`, small PRs to main, Debangshu merges. Never push to main. Never commit data/voice/, audio, .env, *.db, tests/blind_*, tests/heldout_*.
+Merge order: (1) enrolment, Debangshu; (2) voice PR, Shreyas (can be built in parallel because days_postpartum is an argument); (3) tier.py, Debangshu; (4) voice wiring, Debangshu.
+Changing a contract in section 5 or 6 means telling both of the others first.
+
+## 9. Timeline to the demo
+
+- 11 Dec evening: Shreyas voice PR (features, gates, baseline, trigger with tests). Mayank: emergency screen and diary screen PRs. Debangshu: enrolment.
+- 12 Dec 10:00: feature freeze. After that only bug fixes.
+- 12 Dec afternoon: full demo rehearsal with fake mothers only.
+- Cut if late: voice trigger wiring, missed-days rule, check-in screen polish. NEVER cut: the safety gate, the emergency screen, the queue.
+
+## 10. Demo script (synthetic data only)
+
+- New mother enrols with a QR code and consent screen (fake mother).
+- She writes a diary entry containing a self-harm line: the emergency screen appears and the staff banner opens.
+- A nurse logs in, acknowledges (doctor role), and moves the alert along the closed loop.
+- An intrusive-thought entry ("I would never, but the thought scares me") gives REFER.
+- A day-40 demo mother has 5 baseline clips and then 3 flat clips in a week. Label it "scripted, synthetic, not a live detection". It gives a quiet MONITOR on the Watch list.
+
+## 11. Claims: say and do not say
+
+Say: "screening support", "tracking score, not a validated score", "voice change from her own baseline, a pilot signal", "designed to handle shared phones and noisy homes", "the safety gate is a first net, not a guarantee", "alert goes to the care team queue".
+Do not say: "detects depression", "diagnoses", "the doctor is paged", "validated Kannada EPDS" (it is a draft), "incapable of false alarm" (say "cannot raise a high-priority alert on its own"), "survives shared phones" (speaker verification is not built), any accuracy figure without "not blind" and the sample size.
+Safety numbers to quote: Run 1 blind, 155 friends' sentences: 6 of 55 emergencies caught. After fixes, on the sentences we studied: 34 of 47 (not blind). Held-out 20: 5 of 8 emergencies (a tiny sample, rows seen in run 1). Never quote 140/140 without "phrases we wrote ourselves".
+Show the EPDS credit (Cox, Holden and Sagovsky 1987) wherever the scale appears.
+
+## 12. What changed from Shreyas's diagram, and open decisions
+
+| Item | Diagram | Final | Why |
+|---|---|---|---|
+| ASR | On-device "Shruti", offline | Finale; server-side spike | Model name unverified; on-device ASR in Expo is not realistic now; consent needed |
+| Endpoint | POST /entry | Keep /diary and /voice | Both exist and are tested |
+| "Rules gate: 9 EPDS areas" with an LLM | Stage 2a | Renamed "LLM diary severity scorer", finale | Our "rules gate" is the safety gate; an LLM needs consent and can only raise |
+| Aggregator | no item 10, no gate REFER or MONITOR, no check-in score or mismatch | Added (rules 0, 3, 6, 7, 8) | They are already built |
+| Idiom guard | Downgrades to a low-priority note | Not in this sprint | Suppressing an emergency phrase is risky |
+| Blues gate | Caps diary-only escalation | Caps only the LLM scorer | Safety-gate REFER must work in the first 2 weeks |
+| EPDS timing | Weekly from day 14, "Kannada-validated" | Keep schedule.py; Kannada is a draft | Not validated yet |
+| EMERGENCY routing | "On-call paged now" | Alert and banner now; on_call_list after 10 min; no real paging | Not built |
+| REFER routing | Contact within 48 h, owner plus backup | Acknowledge within 24 h escalation only | Rest is finale |
+| Mother's screen | Keepsake page always | Not built (stretch) | Time |
+| Voice | 15 s minimum | Adopted, replaces old 5 s | Agreed |
+
+Open decisions (need a clinician or the team, none block the demo):
+1. Idiom guard: if added, only clinician-approved idioms, and the result must be MONITOR, never ROUTINE.
+2. Anxious checking of the baby's safety: MONITOR (current) or REFER.
+3. Self-harm thoughts with "I have no desire to": stays EMERGENCY (strict) unless a clinician says otherwise.
+4. EPDS schedule (day 7 versus weekly from day 14).
+5. LLM severity thresholds (finale).
+6. Consent wording for speech to text.
