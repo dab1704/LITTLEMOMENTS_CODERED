@@ -1,7 +1,7 @@
 """Who is answering? Her own session token decides, never a typed mother_id.
 
-Enrolment (not built yet) should call issue_token() and give the token to HER
-app only. For testing:  python -m backend.checkin.mother_session MOTHER_ID
+Enrolment (backend/enrol.py, POST /staff/enrol) calls issue_token() and returns
+the token once, for HER app only. A QR code is planned, not built. For testing:  python -m backend.checkin.mother_session MOTHER_ID
 """
 import hashlib
 import secrets

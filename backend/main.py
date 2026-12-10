@@ -4,13 +4,14 @@ import logging
 import shutil
 import tempfile
 from contextlib import asynccontextmanager, suppress
+from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -23,7 +24,9 @@ from backend.checkin.form import LANGUAGES, is_provisional, log_available_langua
 from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
-from backend.db import AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, create_tables, engine, get_session
+from backend.db import (AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, Staff, create_tables,
+                        engine, get_session)
+from backend.enrol import enrol_mother
 from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert)
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
@@ -43,6 +46,17 @@ class EpdsIn(BaseModel):
     lang: Literal["en", "kn"]  # which form she saw
     # the chosen option index for each of the 10 items; all 10 are required
     answers: Annotated[list[Annotated[int, Field(strict=True, ge=0, le=3)]], Field(min_length=10, max_length=10)]
+
+
+class EnrolIn(BaseModel):
+    # extra fields are refused, so no name or phone number can be sent
+    model_config = ConfigDict(extra="forbid")
+    discharge_date: date
+    low_start: bool = False
+    # required: it defaults to False only so a missing value gets our own message
+    consent_care_team: StrictBool = False
+    consent_keep_recordings: StrictBool = False
+    consent_training_use: StrictBool = False
 
 
 ESCALATION_CHECK_SECONDS = 10
@@ -120,6 +134,21 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
     if screen == "emergency":
         response.update(emergency_help())
     return response
+
+
+# Her token is shown only in this response. A QR code of the token is planned, not built.
+@app.post("/staff/enrol")
+def staff_enrol(
+    body: EnrolIn,
+    staff: Staff = Depends(auth.require_role("nurse", "asha", "doctor")),
+    session: Session = Depends(get_session),
+):
+    try:
+        mother_id, token = enrol_mother(session, staff.name, **body.model_dump())
+    except ValueError as error:
+        raise HTTPException(422, str(error))
+    return {"mother_id": mother_id, "token": token,
+            "discharge_date": body.discharge_date, "low_start": body.low_start}
 
 
 @app.post("/voice")

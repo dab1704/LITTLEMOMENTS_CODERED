@@ -24,6 +24,7 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 | `GET /checkin/epds/form` | none | built |
 | `POST /checkin/epds` | mother session | built |
 | `POST /staff/login` | none | built |
+| `POST /staff/enrol` | nurse, asha, doctor | built |
 | `GET /alerts` | staff | built |
 | `GET /alerts/escalated` | staff | built |
 | `GET /queue` | staff | built |
@@ -39,7 +40,7 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 
 ## Mother session
 
-Send `Authorization: Bearer <token>`. Enrolment (PLANNED) will give the token to her app.
+Send `Authorization: Bearer <token>`. Enrolment (`POST /staff/enrol`, built) returns the token for her app.
 For testing, run this and copy the printed token:
 
 ```
@@ -49,7 +50,7 @@ For testing, run this and copy the printed token:
 Tokens do not expire yet.
 
 **Demo mode** (`MINDMOM_DEMO=1`): `python -m backend.seed_demo` prints a session token for each demo
-mother. **Outside demo mode nothing gives a mother a token yet** (enrolment is PLANNED).
+mother. Outside demo mode, `POST /staff/enrol` (built) is how a mother gets a token.
 
 ---
 
@@ -137,6 +138,31 @@ Errors: `401` `{"detail": "Wrong name or PIN"}` · `429` after 5 wrong PINs (loc
 | Dismiss | no | no | yes | no |
 
 All staff endpoints can also return `401` `{"detail": "Staff login required"}` and `403` (wrong role).
+
+## Enrol a mother
+
+`POST /staff/enrol` · auth: nurse, asha or doctor
+
+```json
+{"discharge_date": "2026-12-10", "low_start": false, "consent_care_team": true,
+ "consent_keep_recordings": false, "consent_training_use": false}
+```
+
+`discharge_date` and `consent_care_team` are required; the others default to `false`.
+No other field is accepted: **no name, phone, address or photo is stored.**
+
+```json
+{"mother_id": "M-7QK2ZD", "token": "<token>", "discharge_date": "2026-12-10", "low_start": false}
+```
+
+The token is shown **only in this response**; give it to her app. A QR code of the token is
+planned, not built.
+
+**Consent flags are recorded only.** Nothing in the app uses `consent_keep_recordings` or
+`consent_training_use` yet: audio is always deleted, and nothing is used for training.
+
+Errors: `401` · `403` (on_call_phc) · `422` `{"detail": "care-team consent is required to enrol"}`,
+`{"detail": "discharge_date cannot be in the future"}`, or a missing, wrong or extra field.
 
 ## The alert object
 
