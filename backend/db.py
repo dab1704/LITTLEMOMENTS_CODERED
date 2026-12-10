@@ -51,6 +51,21 @@ class VoiceClip(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class VoiceMeasure(Base):
+    """Voice v2 numbers for one clip. No audio and no file path is stored."""
+    __tablename__ = "voice_measures"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    recorded_at: Mapped[datetime] = mapped_column(default=now)  # UTC
+    duration_s: Mapped[float]
+    usable: Mapped[bool]
+    abstain_reason: Mapped[str | None]
+    features: Mapped[dict | None] = mapped_column(JSON)
+    z: Mapped[dict | None] = mapped_column(JSON)
+    p_voice_concern: Mapped[float | None]
+    engine: Mapped[str]
+
+
 class AdaptiveAnswer(Base):
     """Which check-in topic a diary entry answered, and the signal it gave."""
     __tablename__ = "adaptive_answers"
