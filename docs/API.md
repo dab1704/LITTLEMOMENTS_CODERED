@@ -81,6 +81,14 @@ Errors: none.
 
 `screen` is `normal`, `refer` or `emergency`. `message` and `helplines` appear only for `emergency`.
 
+**MONITOR alerts (quiet).** A `MONITOR` entry puts an `open` MONITOR alert in the care-team queue.
+The response is `screen: "normal"`: no emergency screen, banner or helplines, and MONITOR **never
+escalates**. It moves through the same steps as other alerts.
+
+If she already has an `open` MONITOR alert from the last 24 hours (from any source), no new alert is
+made: the entry is added to that alert's notes (`by: "system"`, with the entry number and matched
+phrases). `REFER` and `EMERGENCY` entries always create their own alert.
+
 Errors: `422` missing or empty `mother_id` or `text`.
 
 ## Voice
@@ -179,7 +187,7 @@ Each item is an alert object whose `why_flagged` is:
 ```
 
 `epds` is `null` or `{"total": 14, "item10_points": 0, "level": "REFER", "provisional": false}`.
-**Always show `statement`.** `reason` is the EPDS or voice text, `null` for diary alerts.
+**Always show `statement`.** `reason` is the EPDS, voice or check-in text, `null` for diary alerts.
 
 A voice trigger creates a MONITOR alert (no `entry_id`, no `epds_id`), at most one per mother per
 7 days, with `why_flagged` "Voice change vs her own baseline (trigger, not a diagnosis)".
@@ -313,6 +321,8 @@ Errors: none. An unknown mother gets all 10 questions.
   is `EMERGENCY`: alert, banner and helplines. **Offer a button that sends exactly `never`.**
 - Every answer goes through the safety gate. Other topics count toward the tracking score;
   at 4 or more a MONITOR alert is created.
+- An answer the gate rates `MONITOR` creates the same quiet, deduplicated alert as
+  [Diary](#diary): `screen` stays `"normal"`, with no emergency screen and no escalation.
 
 Errors: `401` no mother session · `403` another mother's token · `422` unknown `topic` or missing field.
 

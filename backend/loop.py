@@ -78,7 +78,7 @@ def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="
 
 
 def raise_monitor_alert(session, mother_id, entry):
-    """MONITOR alert for a diary entry. Quiet: no banner, never escalates.
+    """MONITOR alert for a diary entry or check-in answer. Quiet: no banner, never escalates.
 
     If she already has an open MONITOR alert from the last 24 hours, the entry
     is added to that alert's notes instead.
@@ -88,10 +88,10 @@ def raise_monitor_alert(session, mother_id, entry):
         Alert.created_at > now() - timedelta(hours=MONITOR_REPEAT_HOURS),
     ).order_by(Alert.id.desc()).limit(1))
     if recent is None:
-        raise_alert(session, mother_id, "MONITOR", entry_id=entry.id, source=" from diary")
+        raise_alert(session, mother_id, "MONITOR", entry_id=entry.id, source=" from her own words")
         return
     # the matched phrases, not her whole diary text
-    note = f"Another diary entry (entry {entry.id}) was also MONITOR. Matched: {', '.join(entry.matched)}"
+    note = f"Another entry (entry {entry.id}) was also MONITOR. Matched: {', '.join(entry.matched)}"
     session.add(AlertNote(alert_id=recent, by="system", note=note))
     session.add(AuditLog(who="system", what=f"added entry {entry.id} to open MONITOR alert {recent}"))
 

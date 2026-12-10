@@ -218,6 +218,8 @@ def answer_question(
                          what=f"answered check-in topic '{body.topic}' (entry {entry.id}, {level})"))
     if level in ("EMERGENCY", "REFER"):
         raise_alert(session, mother_id, level, entry_id=entry.id, source=" from check-in answer")
+    elif level == "MONITOR":
+        raise_monitor_alert(session, mother_id, entry)
     session.commit()
     raise_tracking_alert(session, mother_id)
 
