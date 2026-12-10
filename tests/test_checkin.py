@@ -17,6 +17,7 @@ from backend.checkin.schedule import should_ask_epds
 from backend.db import (Alert, AuditLog, DiaryEntry, EpdsResult, Mother, create_tables,
                         get_session, make_engine, now)
 from backend.main import app
+from helpers import staff_headers
 
 CHECKIN = Path(__file__).parent.parent / "backend" / "checkin"
 FORWARD = {1, 2, 4}
@@ -55,7 +56,7 @@ def db(tmp_path):
 
 @pytest.fixture
 def client(db):
-    return TestClient(app)
+    return TestClient(app, headers=staff_headers(db))
 
 
 def add_mother(db, days_ago, low_start=False, diary_days_ago=0):
@@ -79,7 +80,7 @@ def submit(client, chosen, mother_id="m1"):
     session_source = app.dependency_overrides[get_session]()
     token = issue_token(mother_id, next(session_source))
     session_source.close()
-    return client.post("/checkin/epds", json={"answers": chosen},
+    return client.post("/checkin/epds", json={"answers": chosen, "lang": "en"},
                        headers={"Authorization": f"Bearer {token}"})
 
 
@@ -194,7 +195,7 @@ def test_low_result_creates_no_alert(client):
 def test_epds_alert_can_be_acknowledged(client):
     submit(client, HIGH)
     [alert] = client.get("/alerts").json()
-    response = client.post(f"/alerts/{alert['id']}/acknowledge", json={"by": "Dr. Rao"})
+    response = client.post(f"/alerts/{alert['id']}/acknowledge")
     assert response.status_code == 200
 
 

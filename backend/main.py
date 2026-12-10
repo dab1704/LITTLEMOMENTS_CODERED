@@ -1,24 +1,28 @@
 """The diary API."""
+import asyncio
+import logging
 import shutil
 import tempfile
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from backend import auth, loop
 from backend.checkin.adaptive import covered_topics, next_questions, tracking_score
 from backend.checkin.epds import level_for, score, source
-from backend.checkin.form import LANGUAGES, log_available_languages, public_form
+from backend.checkin.form import LANGUAGES, is_provisional, log_available_languages, public_form
 from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
-from backend.db import Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, get_session, now
+from backend.db import Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, engine, get_session
+from backend.loop import CLOSED, emergency_help, raise_alert
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
 from backend.voice.baseline import compare
@@ -34,22 +38,41 @@ class DiaryIn(BaseModel):
     text: Filled
 
 
-class AckIn(BaseModel):
-    by: Filled
-
-
 class EpdsIn(BaseModel):
     # no mother_id here: it comes from her session, and extra fields are refused
     model_config = ConfigDict(extra="forbid")
+    lang: Literal["en", "kn"]  # which form she saw
     # the chosen option index for each of the 10 items; all 10 are required
     answers: Annotated[list[Annotated[int, Field(strict=True, ge=0, le=3)]], Field(min_length=10, max_length=10)]
+
+
+ESCALATION_CHECK_SECONDS = 10
+
+
+def check_escalations():
+    with Session(engine) as session:
+        loop.escalate_overdue(session)
+
+
+async def escalation_timer():
+    """Escalate overdue alerts even when nobody is looking at the screen."""
+    while True:
+        await asyncio.sleep(ESCALATION_CHECK_SECONDS)
+        try:
+            await asyncio.to_thread(check_escalations)
+        except Exception:   # one failed check must not stop the timer
+            logging.getLogger("uvicorn.error").exception("escalation check failed")
 
 
 @asynccontextmanager
 async def lifespan(app):
     create_tables()
     log_available_languages()
+    timer = asyncio.create_task(escalation_timer())
     yield
+    timer.cancel()
+    with suppress(asyncio.CancelledError):
+        await timer
 
 
 app = FastAPI(title="MindMom diary API", lifespan=lifespan)
@@ -58,29 +81,13 @@ app = FastAPI(title="MindMom diary API", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
+app.include_router(auth.router)
+app.include_router(loop.router)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
-
-
-def emergency_help():
-    return {
-        "message": "We're here with you. Please talk to someone now.",
-        "helplines": [
-            {"name": "Tele MANAS", "number": "14416"},
-            {"name": "Emergency", "number": "112"},
-        ],
-    }
-
-
-def raise_alert(session, level, entry_id=None, epds_id=None, source=""):
-    """Add an alert and write it to the audit log. The caller commits."""
-    alert = Alert(entry_id=entry_id, epds_id=epds_id, level=level)
-    session.add(alert)
-    session.flush()
-    about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}"
-    what = f"created alert {alert.id} ({level}) for {about}{source}"
-    session.add(AuditLog(who="system", what=what))
 
 
 @app.post("/diary")
@@ -97,7 +104,7 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
     session.flush()  # gives entry its id
 
     if level in ("EMERGENCY", "REFER"):
-        raise_alert(session, level, entry_id=entry.id)
+        raise_alert(session, body.mother_id, level, entry_id=entry.id)
     session.commit()  # entry, alert and log are saved together
 
     screen = {"EMERGENCY": "emergency", "REFER": "refer"}.get(level, "normal")
@@ -152,17 +159,14 @@ def adaptive_checkin(mother_id: str, session: Session = Depends(get_session)):
         latest = session.scalar(
             select(func.max(DiaryEntry.id)).where(DiaryEntry.mother_id == mother_id)
         )
-        # Only ADD an alert, never change one. Skip if she already has an open
+        # Only ADD an alert, never change one. Skip if she already has an unclosed
         # alert (it is MONITOR or higher), or this diary entry was already alerted.
-        existing = session.scalar(
-            select(Alert.id)
-            .outerjoin(DiaryEntry, DiaryEntry.id == Alert.entry_id)
-            .outerjoin(EpdsResult, EpdsResult.id == Alert.epds_id)
-            .where(or_(DiaryEntry.mother_id == mother_id, EpdsResult.mother_id == mother_id),
-                   or_(Alert.status == "open", Alert.entry_id == latest))
-        )
+        existing = session.scalar(select(Alert.id).where(
+            Alert.mother_id == mother_id,
+            or_(Alert.status.not_in(CLOSED), Alert.entry_id == latest),
+        ).limit(1))
         if existing is None:
-            raise_alert(session, "MONITOR", entry_id=latest, source=" from adaptive check-in")
+            raise_alert(session, mother_id, "MONITOR", entry_id=latest, source=" from adaptive check-in")
             session.commit()
     return {
         "questions": next_questions(mother_id, session=session),
@@ -194,17 +198,19 @@ def submit_epds(
     result = score(body.answers)
     level = level_for(result)
 
-    saved = EpdsResult(mother_id=mother_id, answers=body.answers, level=level, **result)
+    saved = EpdsResult(mother_id=mother_id, answers=body.answers, level=level, **result,
+                       lang=body.lang, provisional=is_provisional(body.lang))
     session.add(saved)
     session.flush()
     saved.note = mismatch(mother_id, session=session)
     session.add(AuditLog(who="system", what=f"saved EPDS result {saved.id} ({level})"))
     if level != "ROUTINE":
-        raise_alert(session, level, epds_id=saved.id, source=" from EPDS")
+        raise_alert(session, mother_id, level, epds_id=saved.id, source=" from EPDS")
     session.commit()
 
     screen = {"EMERGENCY": "emergency", "REFER": "refer"}.get(level, "normal")
     response = {"epds_id": saved.id, **result, "level": level, "screen": screen,
+                "provisional": saved.provisional,
                 "clinician_note": saved.note,  # do not show this on her screen
                 "source": source()}
     if screen == "emergency":
@@ -212,47 +218,3 @@ def submit_epds(
     return response
 
 
-def alert_to_dict(alert, session):
-    result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else None
-    created_at = (result or session.get(DiaryEntry, alert.entry_id)).created_at
-    return {
-        "epds_id": alert.epds_id,
-        "note": result.note if result else None,
-        "id": alert.id,
-        "entry_id": alert.entry_id,
-        "level": alert.level,
-        "status": alert.status,
-        "created_at": created_at.isoformat() + "Z",
-        "acknowledged_by": alert.acknowledged_by,
-        "acknowledged_at": alert.acknowledged_at and alert.acknowledged_at.isoformat() + "Z",
-    }
-
-
-@app.get("/alerts")
-def list_alerts(status: str = "open", session: Session = Depends(get_session)):
-    query = (
-        select(Alert)
-        .where(Alert.status == status)
-        # EMERGENCY first, then REFER, then MONITOR; newest first inside each
-        .order_by(case({"EMERGENCY": 0, "REFER": 1}, value=Alert.level, else_=2), Alert.id.desc())
-    )
-    return [alert_to_dict(alert, session) for alert in session.scalars(query)]
-
-
-@app.post("/alerts/{alert_id}/acknowledge")
-def acknowledge(alert_id: int, body: AckIn, session: Session = Depends(get_session)):
-    alert = session.get(Alert, alert_id)
-    if alert is None:
-        raise HTTPException(404, "Alert not found")
-    # only an OPEN alert can change, so the first name is never overwritten
-    changed = session.execute(
-        update(Alert)
-        .where(Alert.id == alert_id, Alert.status == "open")
-        .values(status="acknowledged", acknowledged_by=body.by, acknowledged_at=now())
-    )
-    if changed.rowcount == 0:
-        raise HTTPException(409, "Alert is already acknowledged")
-    session.add(AuditLog(who=body.by, what=f"acknowledged alert {alert_id}"))
-    session.commit()
-    session.refresh(alert)
-    return alert_to_dict(alert, session)

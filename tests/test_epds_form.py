@@ -131,7 +131,7 @@ def test_startup_runs_the_check(monkeypatch):
     [0] * 9 + ["1"],
 ])
 def test_missing_or_out_of_range_answers_are_rejected(client, db, answers):
-    response = client.post("/checkin/epds", json={"answers": answers}, headers=login(db))
+    response = client.post("/checkin/epds", json={"answers": answers, "lang": "en"}, headers=login(db))
     assert response.status_code == 422
     with Session(db) as session:
         assert session.scalars(select(EpdsResult)).all() == []
@@ -139,15 +139,15 @@ def test_missing_or_out_of_range_answers_are_rejected(client, db, answers):
 
 @pytest.mark.parametrize("headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": "Basic abc"}])
 def test_submit_needs_her_session(client, db, headers):
-    response = client.post("/checkin/epds", json={"answers": [0] * 10}, headers=headers)
+    response = client.post("/checkin/epds", json={"answers": [0] * 10, "lang": "en"}, headers=headers)
     assert response.status_code == 401
 
 
 def test_mother_comes_from_the_session_only(client, db):
     headers = login(db, "her")
-    named = client.post("/checkin/epds", json={"mother_id": "other", "answers": [0] * 10}, headers=headers)
+    named = client.post("/checkin/epds", json={"mother_id": "other", "answers": [0] * 10, "lang": "en"}, headers=headers)
     assert named.status_code == 422        # nobody can name another mother
-    assert client.post("/checkin/epds", json={"answers": [0] * 10}, headers=headers).status_code == 200
+    assert client.post("/checkin/epds", json={"answers": [0] * 10, "lang": "en"}, headers=headers).status_code == 200
     with Session(db) as session:
         assert session.scalars(select(EpdsResult.mother_id)).all() == ["her"]
 

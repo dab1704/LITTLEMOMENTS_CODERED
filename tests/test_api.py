@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.db import Alert, AuditLog, create_tables, get_session, make_engine
 from backend.main import app
+from helpers import staff_headers
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ def db(tmp_path):
 
 @pytest.fixture
 def client(db):
-    return TestClient(app)
+    return TestClient(app, headers=staff_headers(db))
 
 
 def write(client, text):
@@ -73,19 +74,18 @@ def test_alert_order(client):
     assert order == [r["entry_id"] for r in (third, first, fourth, second)]
 
 
-@pytest.mark.parametrize("body", [{}, {"by": ""}, {"by": "   "}, {"by": None}])
-def test_acknowledge_without_name_is_rejected(client, body):
+def test_acknowledge_without_login_is_rejected(client, db):
     write(client, "I want to die")
     [alert] = open_alerts(client)
-    response = client.post(f"/alerts/{alert['id']}/acknowledge", json=body)
-    assert response.status_code == 422
+    response = TestClient(app).post(f"/alerts/{alert['id']}/acknowledge", json={"by": "Dr. Rao"})
+    assert response.status_code == 401
     assert len(open_alerts(client)) == 1
 
 
 def test_acknowledge_with_name(client, db):
     write(client, "I want to die")
     [alert] = open_alerts(client)
-    response = client.post(f"/alerts/{alert['id']}/acknowledge", json={"by": "Dr. Rao"})
+    response = client.post(f"/alerts/{alert['id']}/acknowledge")
     assert response.status_code == 200
     assert response.json()["status"] == "acknowledged"
     assert response.json()["acknowledged_by"] == "Dr. Rao"
@@ -93,13 +93,13 @@ def test_acknowledge_with_name(client, db):
     assert ("Dr. Rao", f"acknowledged alert {alert['id']}") in audit_rows(db)
 
     # a second person cannot overwrite the first name
-    again = client.post(f"/alerts/{alert['id']}/acknowledge", json={"by": "Someone"})
+    again = client.post(f"/alerts/{alert['id']}/acknowledge")
     assert again.status_code == 409
     assert len(audit_rows(db)) == 2
 
 
 def test_unknown_alert(client):
-    assert client.post("/alerts/99/acknowledge", json={"by": "Dr. Rao"}).status_code == 404
+    assert client.post("/alerts/99/acknowledge").status_code == 404
 
 
 def test_database_refuses_to_close_alert_without_name(client, db):

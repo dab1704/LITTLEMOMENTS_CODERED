@@ -1,0 +1,286 @@
+"""The closed referral loop: alerts, escalation, banner and doctor queue.
+
+open -> acknowledged -> contacted -> booked -> attended -> outcome
+(or dismissed by a doctor, with a written reason)
+"""
+import logging
+from datetime import timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, StringConstraints
+from sqlalchemy import case, select, update
+from sqlalchemy.orm import Session
+
+from backend import config
+from backend.auth import current_staff, require_role
+from backend.checkin.adaptive import tracking_score
+from backend.checkin.epds import MONITOR_AT, REFER_AT
+from backend.db import (Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Notification, Staff,
+                        get_session, now)
+from backend.voice.trigger import DAYS, LOW_CLIPS_NEEDED, voice_trigger
+
+STEPS = ["open", "acknowledged", "contacted", "booked", "attended", "outcome"]
+CLOSED = ("outcome", "dismissed")
+OUTCOMES = Literal["helped", "referred_on", "declined", "lost_to_followup"]
+CAN_ACT = require_role("doctor", "on_call_phc")
+STATEMENT = "Screening flag, not a diagnosis"
+TRACKING_SCORE_MONITOR = 4
+
+log = logging.getLogger("uvicorn.error")
+router = APIRouter()
+Written = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
+
+
+class NoteIn(BaseModel):
+    note: Written
+
+
+class DismissIn(BaseModel):
+    reason: Written
+
+
+class AdvanceIn(BaseModel):
+    note: Written
+    to: str | None = None              # optional: the step you expect to move to
+    outcome: OUTCOMES | None = None    # only for the last step
+
+
+def emergency_help():
+    return {
+        "message": "We're here with you. Please talk to someone now.",
+        "helplines": [
+            {"name": "Tele MANAS", "number": "14416"},
+            {"name": "Emergency", "number": "112"},
+        ],
+    }
+
+
+def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source=""):
+    """Add an alert and write it to the audit log. The caller commits."""
+    alert = Alert(mother_id=mother_id, entry_id=entry_id, epds_id=epds_id, level=level)
+    session.add(alert)
+    session.flush()
+    about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}"
+    what = f"created alert {alert.id} ({level}) for {about}{source}"
+    session.add(AuditLog(who="system", what=what))
+
+
+def stamp(value):
+    return value and value.isoformat() + "Z"
+
+
+def epds_reason(result):
+    """Plain reason shown to the clinician for an EPDS alert."""
+    reasons = [f"EPDS total {result.total}"]
+    if result.item10_points > 0:
+        reasons.append("item 10 (self-harm) above 0")
+    if result.provisional:
+        reasons.append("PROVISIONAL: Kannada team translation, not validated")
+    return "; ".join(reasons)
+
+
+def alert_to_dict(alert, session):
+    result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else None
+    return {
+        "id": alert.id,
+        "mother_id": alert.mother_id,
+        "level": alert.level,
+        "status": alert.status,
+        "entry_id": alert.entry_id,
+        "epds_id": alert.epds_id,
+        "note": result.note if result else None,
+        "why_flagged": epds_reason(result) if result else None,
+        "created_at": stamp(alert.created_at),
+        "acknowledged_by": alert.acknowledged_by,
+        "acknowledged_at": stamp(alert.acknowledged_at),
+        "escalated_at": stamp(alert.escalated_at),
+        "outcome": alert.outcome,
+        "dismissed_by": alert.dismissed_by,
+        "dismiss_reason": alert.dismiss_reason,
+    }
+
+
+def find_alert(session, alert_id):
+    alert = session.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(404, "Alert not found")
+    return alert
+
+
+def change(session, alert, **values):
+    """Change an alert only if nobody else changed its status in the meantime."""
+    done = session.execute(
+        update(Alert).where(Alert.id == alert.id, Alert.status == alert.status).values(**values)
+    )
+    if done.rowcount == 0:
+        raise HTTPException(409, "Alert was changed by someone else. Reload it.")
+
+
+def saved(session, alert):
+    session.commit()
+    session.refresh(alert)
+    return alert_to_dict(alert, session)
+
+
+# --- escalation ---
+
+def escalate_overdue(session):
+    """Mark alerts that stayed "open" too long and notify on-call staff."""
+    cutoff = now() - timedelta(minutes=config.ESCALATE_AFTER_MINUTES)
+    overdue = session.scalars(select(Alert).where(
+        Alert.status == "open", Alert.escalated_at.is_(None), Alert.created_at <= cutoff
+    )).all()
+    on_call = session.scalars(select(Staff).where(Staff.role == "on_call_phc")).all()
+    for alert in overdue:
+        change(session, alert, escalated_at=now())
+        session.add(AuditLog(who="system", what=f"escalated alert {alert.id} ({alert.level})"))
+        session.add_all([Notification(staff_id=s.id, alert_id=alert.id) for s in on_call])
+        log.warning("ESCALATED alert %s (%s). On-call staff notified in app: %s",
+                    alert.id, alert.level, len(on_call))
+    session.commit()
+    return len(overdue)
+
+
+# --- reading ---
+
+def level_order():
+    return case({"EMERGENCY": 0, "REFER": 1}, value=Alert.level, else_=2)
+
+
+@router.get("/alerts", dependencies=[Depends(current_staff)])
+def list_alerts(status: str = "open", session: Session = Depends(get_session)):
+    query = select(Alert).where(Alert.status == status).order_by(level_order(), Alert.id.desc())
+    return [alert_to_dict(alert, session) for alert in session.scalars(query)]
+
+
+@router.get("/alerts/escalated", dependencies=[Depends(current_staff)])
+def list_escalated(session: Session = Depends(get_session)):
+    escalate_overdue(session)
+    query = (select(Alert).where(Alert.status == "open", Alert.escalated_at.is_not(None))
+             .order_by(level_order(), Alert.created_at))
+    return [alert_to_dict(alert, session) for alert in session.scalars(query)]
+
+
+@router.get("/notifications")
+def notifications(staff: Staff = Depends(current_staff), session: Session = Depends(get_session)):
+    rows = session.scalars(select(Notification).where(Notification.staff_id == staff.id)
+                           .order_by(Notification.id.desc()))
+    return [{"id": n.id, "alert_id": n.alert_id, "created_at": stamp(n.created_at)} for n in rows]
+
+
+def why_flagged(alert, session):
+    entry = session.get(DiaryEntry, alert.entry_id) if alert.entry_id else None
+    query = select(EpdsResult).where(EpdsResult.mother_id == alert.mother_id).order_by(EpdsResult.id.desc())
+    result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else session.scalars(query).first()
+    return {
+        "matched_phrases": entry.matched if entry else [],
+        "voice_trigger": voice_trigger(alert.mother_id, session=session),
+        "epds": result and {"total": result.total, "item10_points": result.item10_points,
+                            "level": result.level, "provisional": result.provisional},
+        "tracking_score": tracking_score(alert.mother_id, session=session)["tracking_score"],
+        "statement": STATEMENT,
+    }
+
+
+@router.get("/queue", dependencies=[Depends(current_staff)])
+def queue(session: Session = Depends(get_session)):
+    """Open and in-progress alerts: most serious first, then longest waiting."""
+    escalate_overdue(session)
+    query = (select(Alert).where(Alert.status.not_in(CLOSED))
+             .order_by(level_order(), Alert.created_at, Alert.id))
+    return [{**alert_to_dict(alert, session), "why_flagged": why_flagged(alert, session)}
+            for alert in session.scalars(query)]
+
+
+# --- acting (the name always comes from the token) ---
+
+@router.post("/alerts/{alert_id}/acknowledge")
+def acknowledge(alert_id: int, staff: Staff = Depends(CAN_ACT), session: Session = Depends(get_session)):
+    alert = find_alert(session, alert_id)
+    if alert.status != "open":
+        raise HTTPException(409, "Alert is already acknowledged")
+    change(session, alert, status="acknowledged", acknowledged_by=staff.name, acknowledged_at=now())
+    session.add(AuditLog(who=staff.name, what=f"acknowledged alert {alert_id}"))
+    return saved(session, alert)
+
+
+@router.post("/alerts/{alert_id}/advance")
+def advance(alert_id: int, body: AdvanceIn, staff: Staff = Depends(CAN_ACT),
+            session: Session = Depends(get_session)):
+    alert = find_alert(session, alert_id)
+    if alert.status in CLOSED:
+        raise HTTPException(409, f"Alert is closed ({alert.status})")
+    old, new = alert.status, STEPS[STEPS.index(alert.status) + 1]
+    if body.to and body.to != new:
+        raise HTTPException(409, f"Steps cannot be skipped: the next step is {new}")
+    if (new == "outcome") != (body.outcome is not None):
+        raise HTTPException(422, "outcome is required for the last step, and only there")
+    values = {"status": new}
+    if new == "acknowledged":
+        values.update(acknowledged_by=staff.name, acknowledged_at=now())
+    if new == "outcome":
+        values["outcome"] = body.outcome
+    change(session, alert, **values)
+    result = f" ({body.outcome})" if body.outcome else ""
+    session.add(AuditLog(who=staff.name, what=f"alert {alert_id}: {old} -> {new}{result}. Note: {body.note}"))
+    session.add(AlertNote(alert_id=alert_id, by=staff.name, note=body.note))
+    return saved(session, alert)
+
+
+@router.post("/alerts/{alert_id}/dismiss")
+def dismiss(alert_id: int, body: DismissIn, staff: Staff = Depends(require_role("doctor")),
+            session: Session = Depends(get_session)):
+    alert = find_alert(session, alert_id)
+    if alert.status in CLOSED:
+        raise HTTPException(409, f"Alert is closed ({alert.status})")
+    if alert.level == "EMERGENCY" and not alert.acknowledged_by:
+        raise HTTPException(409, "Acknowledge an EMERGENCY alert before dismissing it")
+    change(session, alert, status="dismissed", dismissed_by=staff.name, dismiss_reason=body.reason,
+           acknowledged_by=alert.acknowledged_by or staff.name,
+           acknowledged_at=alert.acknowledged_at or now())
+    session.add(AuditLog(who=staff.name, what=f"dismissed alert {alert_id}. Reason: {body.reason}"))
+    return saved(session, alert)
+
+
+@router.post("/alerts/{alert_id}/notes")
+def add_note(alert_id: int, body: NoteIn, staff: Staff = Depends(current_staff),
+             session: Session = Depends(get_session)):
+    find_alert(session, alert_id)
+    session.add(AlertNote(alert_id=alert_id, by=staff.name, note=body.note))
+    session.add(AuditLog(who=staff.name, what=f"added a note to alert {alert_id}"))
+    session.commit()
+    return {"alert_id": alert_id, "by": staff.name, "note": body.note}
+
+
+@router.get("/alerts/{alert_id}/notes", dependencies=[Depends(current_staff)])
+def list_notes(alert_id: int, session: Session = Depends(get_session)):
+    find_alert(session, alert_id)
+    rows = session.scalars(select(AlertNote).where(AlertNote.alert_id == alert_id).order_by(AlertNote.id))
+    return [{"by": n.by, "note": n.note, "created_at": stamp(n.created_at)} for n in rows]
+
+
+# --- for the app ---
+
+@router.get("/mother/{mother_id}/banner")
+def banner(mother_id: str, session: Session = Depends(get_session)):
+    """Active until a named person acknowledges. Kept on the server, not in the app."""
+    waiting = session.scalar(select(Alert.id).where(
+        Alert.mother_id == mother_id, Alert.level == "EMERGENCY", Alert.acknowledged_by.is_(None)
+    ).limit(1))
+    if waiting is None:
+        return {"active": False, "message": None, "helplines": []}
+    return {"active": True, **emergency_help()}
+
+
+@router.get("/config/thresholds")
+def thresholds():
+    return {
+        "escalate_after_minutes": config.ESCALATE_AFTER_MINUTES,
+        "demo_mode": config.DEMO_MODE,
+        "epds_refer": REFER_AT,
+        "epds_monitor": MONITOR_AT,
+        "tracking_score_monitor": TRACKING_SCORE_MONITOR,
+        "voice_low_clips": LOW_CLIPS_NEEDED,
+        "voice_days": DAYS,
+    }

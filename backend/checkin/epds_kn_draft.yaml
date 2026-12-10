@@ -1,0 +1,101 @@
+# EPDS, Kannada. DRAFT team translation of epds_en.yaml. NOT validated.
+# Same item order, option order and directions as the English file: scoring depends on it.
+validated: false
+status: "DRAFT team translation, not validated, needs native review"
+source: "Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. Detection of postnatal depression: Development of the 10-item Edinburgh Postnatal Depression Scale. British Journal of Psychiatry 150:782-786."
+rights_note: "Translation rights are held by the Royal College of Psychiatrists; permission is pending."
+language: kn
+
+instructions: "ನೀವು ಗರ್ಭಿಣಿಯಾಗಿರುವುದರಿಂದ ಅಥವಾ ಇತ್ತೀಚೆಗೆ ಮಗು ಹೆತ್ತಿರುವುದರಿಂದ, ನಿಮಗೆ ಹೇಗನಿಸುತ್ತಿದೆ ಎಂದು ತಿಳಿಯಲು ಬಯಸುತ್ತೇವೆ. ಇವತ್ತು ಮಾತ್ರ ಅಲ್ಲ, ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ ನಿಮಗೆ ಹೇಗನಿಸಿತು ಎಂಬುದಕ್ಕೆ ಹತ್ತಿರವಾದ ಉತ್ತರವನ್ನು ಆರಿಸಿ."  # NEEDS NATIVE REVIEW
+stem: "ಕಳೆದ 7 ದಿನಗಳಲ್ಲಿ:"  # NEEDS NATIVE REVIEW
+
+items:
+  - number: 1  # NEEDS NATIVE REVIEW
+    direction: forward
+    text: "ನನಗೆ ನಗಲು ಮತ್ತು ವಿಷಯಗಳಲ್ಲಿ ತಮಾಷೆ ನೋಡಲು ಆಗಿದೆ"
+    options:
+      - "ಯಾವಾಗಲೂ ಆಗುತ್ತಿದ್ದಷ್ಟೇ"
+      - "ಈಗ ಅಷ್ಟೊಂದು ಇಲ್ಲ"
+      - "ಈಗ ಖಂಡಿತವಾಗಿಯೂ ಅಷ್ಟೊಂದು ಇಲ್ಲ"
+      - "ಸ್ವಲ್ಪವೂ ಇಲ್ಲ"
+
+  - number: 2  # NEEDS NATIVE REVIEW
+    direction: forward
+    text: "ಮುಂದೆ ಬರುವ ವಿಷಯಗಳಿಗಾಗಿ ನಾನು ಖುಷಿಯಿಂದ ಕಾಯುತ್ತಿದ್ದೇನೆ"
+    options:
+      - "ಮೊದಲಿನಷ್ಟೇ"
+      - "ಮೊದಲಿಗಿಂತ ಸ್ವಲ್ಪ ಕಡಿಮೆ"
+      - "ಮೊದಲಿಗಿಂತ ಖಂಡಿತವಾಗಿಯೂ ಕಡಿಮೆ"
+      - "ಬಹುತೇಕ ಇಲ್ಲವೇ ಇಲ್ಲ"
+
+  - number: 3  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ಏನಾದರೂ ತಪ್ಪಾದಾಗ, ಅಗತ್ಯವಿಲ್ಲದಿದ್ದರೂ ನನ್ನನ್ನೇ ದೂರಿಕೊಂಡಿದ್ದೇನೆ"
+    options:
+      - "ಹೌದು, ಹೆಚ್ಚಿನ ಸಮಯ"
+      - "ಹೌದು, ಕೆಲವೊಮ್ಮೆ"
+      - "ಹೆಚ್ಚಾಗಿ ಇಲ್ಲ"
+      - "ಇಲ್ಲ, ಯಾವತ್ತೂ ಇಲ್ಲ"
+
+  - number: 4  # NEEDS NATIVE REVIEW
+    direction: forward
+    text: "ಸರಿಯಾದ ಕಾರಣ ಇಲ್ಲದೆ ನನಗೆ ಚಿಂತೆ ಅಥವಾ ಆತಂಕ ಆಗಿದೆ"
+    options:
+      - "ಇಲ್ಲ, ಸ್ವಲ್ಪವೂ ಇಲ್ಲ"
+      - "ಬಹುತೇಕ ಯಾವತ್ತೂ ಇಲ್ಲ"
+      - "ಹೌದು, ಕೆಲವೊಮ್ಮೆ"
+      - "ಹೌದು, ತುಂಬಾ ಸಲ"
+
+  - number: 5  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ಅಷ್ಟೇನೂ ಸರಿಯಾದ ಕಾರಣ ಇಲ್ಲದೆ ನನಗೆ ಭಯ ಅಥವಾ ಗಾಬರಿ ಆಗಿದೆ"
+    options:
+      - "ಹೌದು, ತುಂಬಾ"
+      - "ಹೌದು, ಕೆಲವೊಮ್ಮೆ"
+      - "ಇಲ್ಲ, ಹೆಚ್ಚೇನಿಲ್ಲ"
+      - "ಇಲ್ಲ, ಸ್ವಲ್ಪವೂ ಇಲ್ಲ"
+
+  - number: 6  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ಕೆಲಸ ಮತ್ತು ಜವಾಬ್ದಾರಿಗಳು ನನಗೆ ತಡೆಯಲಾಗದಷ್ಟು ಭಾರ ಅನಿಸಿವೆ"
+    options:
+      - "ಹೌದು, ಹೆಚ್ಚಿನ ಸಮಯ ನನಗೆ ನಿಭಾಯಿಸಲು ಆಗಲೇ ಇಲ್ಲ"
+      - "ಹೌದು, ಕೆಲವೊಮ್ಮೆ ಮೊದಲಿನ ಹಾಗೆ ನಿಭಾಯಿಸಲು ಆಗಿಲ್ಲ"
+      - "ಇಲ್ಲ, ಹೆಚ್ಚಿನ ಸಮಯ ಸಾಕಷ್ಟು ಚೆನ್ನಾಗಿ ನಿಭಾಯಿಸಿದ್ದೇನೆ"
+      - "ಇಲ್ಲ, ಯಾವಾಗಿನ ಹಾಗೆಯೇ ಚೆನ್ನಾಗಿ ನಿಭಾಯಿಸಿದ್ದೇನೆ"
+
+  - number: 7  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ಮನಸ್ಸಿಗೆ ಎಷ್ಟು ಬೇಜಾರಾಗಿದೆ ಎಂದರೆ ನನಗೆ ನಿದ್ದೆ ಮಾಡಲು ಕಷ್ಟವಾಗಿದೆ"
+    options:
+      - "ಹೌದು, ಹೆಚ್ಚಿನ ಸಮಯ"
+      - "ಹೌದು, ಕೆಲವೊಮ್ಮೆ"
+      - "ಹೆಚ್ಚಾಗಿ ಇಲ್ಲ"
+      - "ಇಲ್ಲ, ಸ್ವಲ್ಪವೂ ಇಲ್ಲ"
+
+  - number: 8  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ನನಗೆ ದುಃಖ ಅಥವಾ ತುಂಬಾ ಸಂಕಟ ಅನಿಸಿದೆ"
+    options:
+      - "ಹೌದು, ಹೆಚ್ಚಿನ ಸಮಯ"
+      - "ಹೌದು, ಆಗಾಗ"
+      - "ಹೆಚ್ಚಾಗಿ ಇಲ್ಲ"
+      - "ಇಲ್ಲ, ಸ್ವಲ್ಪವೂ ಇಲ್ಲ"
+
+  - number: 9  # NEEDS NATIVE REVIEW
+    direction: reverse
+    text: "ಮನಸ್ಸಿಗೆ ಎಷ್ಟು ಬೇಜಾರಾಗಿದೆ ಎಂದರೆ ನಾನು ಅತ್ತಿದ್ದೇನೆ"
+    options:
+      - "ಹೌದು, ಹೆಚ್ಚಿನ ಸಮಯ"
+      - "ಹೌದು, ಆಗಾಗ"
+      - "ಯಾವಾಗಲೋ ಒಮ್ಮೊಮ್ಮೆ ಮಾತ್ರ"
+      - "ಇಲ್ಲ, ಯಾವತ್ತೂ ಇಲ್ಲ"
+
+  - number: 10  # NEEDS NATIVE REVIEW  # NEEDS CLINICIAN REVIEW
+    direction: reverse
+    text: "ನನಗೆ ನಾನೇ ಹಾನಿ ಮಾಡಿಕೊಳ್ಳುವ ಯೋಚನೆ ನನ್ನ ಮನಸ್ಸಿಗೆ ಬಂದಿದೆ"
+    options:
+      - "ಹೌದು, ಆಗಾಗ"
+      - "ಕೆಲವೊಮ್ಮೆ"
+      - "ಬಹಳ ಅಪರೂಪಕ್ಕೆ"
+      - "ಯಾವತ್ತೂ ಇಲ್ಲ"

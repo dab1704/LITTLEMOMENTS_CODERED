@@ -6,7 +6,9 @@ from pathlib import Path
 from sqlalchemy import DDL, JSON, CheckConstraint, ForeignKey, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-DEFAULT_URL = f"sqlite:///{Path(__file__).parent / 'mindmom.db'}"
+# demo mode uses its own file, so demo staff never reach the real database
+DB_FILE = "mindmom_demo.db" if os.getenv("MINDMOM_DEMO") == "1" else "mindmom.db"
+DEFAULT_URL = f"sqlite:///{Path(__file__).parent / DB_FILE}"
 
 
 def now():
@@ -56,11 +58,30 @@ class MotherSession(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Staff(Base):
+    __tablename__ = "staff"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    role: Mapped[str]  # nurse / doctor / asha / on_call_phc
+    pin_hash: Mapped[str]  # bcrypt; the PIN itself is never stored
+    failed_logins: Mapped[int] = mapped_column(default=0)
+    locked_until: Mapped[datetime | None]
+
+
+class StaffSession(Base):
+    __tablename__ = "staff_sessions"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class EpdsResult(Base):
     __tablename__ = "epds_results"
     id: Mapped[int] = mapped_column(primary_key=True)
     mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
     answers: Mapped[list] = mapped_column(JSON)
+    lang: Mapped[str]
+    provisional: Mapped[bool]  # True = answered on an unvalidated translation
     total: Mapped[int]
     item10_points: Mapped[int]
     flag: Mapped[bool]
@@ -79,6 +100,7 @@ class Alert(Base):
         ),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
     # an alert comes from a diary entry OR an EPDS result
     entry_id: Mapped[int | None] = mapped_column(ForeignKey("diary_entries.id"))
     epds_id: Mapped[int | None] = mapped_column(ForeignKey("epds_results.id"))
@@ -86,6 +108,29 @@ class Alert(Base):
     status: Mapped[str] = mapped_column(default="open")
     acknowledged_by: Mapped[str | None]
     acknowledged_at: Mapped[datetime | None]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    escalated_at: Mapped[datetime | None]
+    outcome: Mapped[str | None]  # helped / referred_on / declined / lost_to_followup
+    dismissed_by: Mapped[str | None]
+    dismiss_reason: Mapped[str | None]
+
+
+class AlertNote(Base):
+    __tablename__ = "alert_notes"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    alert_id: Mapped[int] = mapped_column(ForeignKey("alerts.id"))
+    by: Mapped[str]
+    note: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class Notification(Base):
+    """In-app notice for on-call staff. No SMS or phone call is sent."""
+    __tablename__ = "notifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
+    alert_id: Mapped[int] = mapped_column(ForeignKey("alerts.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
 
 
 class AuditLog(Base):
@@ -110,7 +155,11 @@ for action in ("UPDATE", "DELETE"):
 
 def make_engine(url=None):
     url = url or os.getenv("MINDMOM_DB", DEFAULT_URL)
-    return create_engine(url, connect_args={"check_same_thread": False})
+    new_engine = create_engine(url, connect_args={"check_same_thread": False})
+    # without this, "INSERT OR REPLACE" could overwrite an audit_log row
+    event.listen(new_engine, "connect",
+                 lambda connection, _: connection.execute("PRAGMA recursive_triggers = ON"))
+    return new_engine
 
 
 engine = make_engine()

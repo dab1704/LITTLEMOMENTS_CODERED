@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.checkin.adaptive import LABEL, TOPICS, covered_topics, next_questions, tracking_score
 from backend.db import Alert, AuditLog, DiaryEntry, create_tables, get_session, make_engine, now
 from backend.main import app
+from helpers import staff_headers
 
 SELF_HARM = "thoughts of self-harm"
 
@@ -40,7 +41,7 @@ def db(tmp_path):
 
 @pytest.fixture
 def client(db):
-    return TestClient(app)
+    return TestClient(app, headers=staff_headers(db))
 
 
 def write(client, text, mother_id="m1"):
@@ -175,7 +176,7 @@ def test_acknowledged_monitor_alert_is_not_repeated_for_same_diary(client, db):
     write(client, CONCERNING)
     check_in(client)
     [alert] = client.get("/alerts").json()
-    client.post(f"/alerts/{alert['id']}/acknowledge", json={"by": "Dr. Rao"})
+    client.post(f"/alerts/{alert['id']}/acknowledge")
     check_in(client)
     assert alerts(db) == [("MONITOR", "acknowledged")]
 
