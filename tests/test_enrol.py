@@ -14,7 +14,8 @@ from backend.main import app
 from helpers import staff_headers
 
 SEEDED = {"DEMO-DAY1": (1, False), "DEMO-DAY7": (7, False), "DEMO-DAY14": (14, False),
-          "DEMO-DAY40": (40, False), "DEMO-LOWSTART": (10, True)}
+          "DEMO-DAY40": (40, False), "DEMO-LOWSTART": (10, True),
+          "DEMO-READMIT": (10, True)}
 
 
 @pytest.fixture
@@ -51,7 +52,7 @@ def test_staff_can_enrol_and_her_token_works(client, db, role):
     response = enrol(client, db, role, low_start=True)
     assert response.status_code == 200
     out = response.json()
-    assert set(out) == {"mother_id", "token", "discharge_date", "low_start", "low_start_reasons"}
+    assert set(out) == {"mother_id", "token", "discharge_date", "low_start", "low_start_reasons", "link_code"}
     assert out["mother_id"].startswith("M-") and len(out["mother_id"]) == 8
     assert out["low_start"] is True and out["discharge_date"] == str(now().date())
     headers = {"Authorization": f"Bearer {out['token']}"}
@@ -134,9 +135,9 @@ def test_seeding_twice_leaves_one_of_each(db, monkeypatch):
             assert mother.low_start is low_start and mother.enrolled_by == "Demo Nurse"
             assert mother.consent_care_team and not mother.consent_training_use
         audits = session.scalars(select(AuditLog.what).where(AuditLog.what.like("enrolled%"))).all()
-        assert sorted(audits) == sorted(f"enrolled mother {m}" for m in [*SEEDED, "DEMO-SILENT"])
+        assert sorted(audits) == sorted(f"enrolled mother {m}" for m in [*SEEDED, "DEMO-SILENT", "DEMO-VOICE"])
         entries = session.execute(text("SELECT mother_id, level, text FROM diary_entries "
-                                       "WHERE mother_id LIKE 'DEMO-D%' OR mother_id = 'DEMO-LOWSTART'")).all()
+                                       "WHERE mother_id LIKE 'DEMO-D%' OR mother_id IN ('DEMO-LOWSTART', 'DEMO-READMIT')")).all()
         assert sorted(e.mother_id for e in entries) == sorted(SEEDED)
         assert all(e.level == "ROUTINE" and e.text.startswith("[DEMO DATA, SYNTHETIC]") for e in entries)
 

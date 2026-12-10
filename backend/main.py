@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, loop, voice_adapter
+from backend import auth, loop, sncu, voice_adapter
 from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
@@ -112,6 +112,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 app.include_router(auth.router)
 app.include_router(loop.router)
+app.include_router(sncu.router)
 
 
 @app.get("/health")
@@ -145,7 +146,7 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
     return response
 
 
-# Her token is shown only in this response. A QR code of the token is planned, not built.
+# Her token and link code are shown only in this response. The app's QR code is just the link code.
 @app.post("/staff/enrol")
 def staff_enrol(
     body: EnrolIn,
@@ -154,9 +155,10 @@ def staff_enrol(
 ):
     try:
         mother_id, token = enrol_mother(session, staff.name, **body.model_dump())
+        link_code = sncu.create_link_code(session, mother_id, staff.name)
     except ValueError as error:
         raise HTTPException(422, str(error))
-    return {"mother_id": mother_id, "token": token, "discharge_date": body.discharge_date,
+    return {"mother_id": mother_id, "token": token, "link_code": link_code, "discharge_date": body.discharge_date,
             "low_start": session.get(Mother, mother_id).low_start,
             "low_start_reasons": low_start_reasons(body)}
 

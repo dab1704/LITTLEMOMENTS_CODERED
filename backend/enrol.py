@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 
 from backend.checkin.mother_session import issue_token
 from backend.db import AuditLog, Mother, now
+from backend.loop import record_bereavement
 
 ID_LETTERS = string.ascii_uppercase + string.digits
 
@@ -66,11 +67,14 @@ def enrol_mother(session, staff_name, discharge_date, low_start, consent_care_te
         raise ValueError("this mother is already enrolled")
 
     # the consent flags are only recorded; nothing uses the last two yet
-    session.add(Mother(
+    mother = Mother(
         id=mother_id, discharge_date=discharge_date, low_start=low_start,
         consent_care_team=True, consent_keep_recordings=consent_keep_recordings,
         consent_training_use=consent_training_use, consented_at=now(), enrolled_by=staff_name, **facts.model_dump(),
-    ))
+    )
+    session.add(mother)
     session.add(AuditLog(who=staff_name, what=f"enrolled mother {mother_id}"))
+    if facts.baby_outcome == "lost":
+        record_bereavement(session, mother, staff_name)
     token = issue_token(mother_id, session)      # this also saves (commits)
     return mother_id, token
