@@ -1,3 +1,5 @@
+> STATUS: PARTLY OUTDATED. Round 2 is now a RECORDED submission (deadline Sat 12 Dec 11:59 pm), not a live demo. Where this file conflicts with docs/CONTEXT_AND_DECISIONS.txt or docs/ARCHITECTURE_FINAL.txt, those win (newest first). Use this file only for the product background, problem and business story. In particular: there is NO trained voice or word classifier (voice is a measurement against her own baseline), and voice can only create a quiet MONITOR alert.
+
 # MindMom — Final Idea (Code Red '26 · Unisys Challenge 10 · Team C1CORE)
 
 **One line:** MindMom starts at the newborn-unit (SNCU) discharge desk and isn't done until a mother who's struggling has actually been seen. It notices change in *her own* voice and words, asks a validated questionnaire at the right moment, and puts safety first — AI never diagnoses.

@@ -93,6 +93,8 @@ Errors: `422` missing or empty `mother_id` or `text`.
 
 ## Voice
 
+POST /voice/v2 is TEMPORARY (returns 503 until Shreyas's v2 module is merged). It will replace /voice after the merge.
+
 `POST /voice` · auth: none · `multipart/form-data`
 
 | Field | Value |

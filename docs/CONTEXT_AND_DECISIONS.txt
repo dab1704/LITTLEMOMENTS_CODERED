@@ -1,0 +1,108 @@
+MINDMOM (BABY & ME) - CONTEXT AND DECISIONS
+Written 11 Dec 2026, 12:30 am IST, for the whole team (Debangshu, Shreyas, Mayank).
+Read this first, then docs/SPEC.md and docs/ARCHITECTURE_FINAL.txt.
+
+======================================================================
+1. WHAT WE ARE BUILDING
+======================================================================
+MindMom is a mobile app (React Native + Expo, JavaScript, not a website) for Code Red '26 Round 2, Unisys Challenge 10: screening support for postpartum depression.
+
+A new mother writes or speaks a short diary and sometimes answers a check-in. A rules-based safety gate reads everything first. A care team (nurse, doctor, ASHA) gets alerts and follows each one until it is closed. It is screening support, NOT a diagnosis tool.
+
+Stack: Python, FastAPI, SQLite/SQLAlchemy, pytest. Frontend: Expo Router, NativeWind, i18next. Repo: https://github.com/dab1704/LITTLEMOMENTS_CODERED (main).
+
+======================================================================
+2. SUBMISSION RULES (CHANGED ON 10-11 DEC)
+======================================================================
+Round 2 is now a RECORDED submission, not a live demo. DEADLINE: Saturday 12 Dec, 11:59 pm.
+Required, all through the Round 2 Google Form:
+- The official Round 2 PPT template, filled in.
+- A 7 to 10 minute video of ALL team members present and visible in ONE Google Meet session. It explains the PPT first, then demonstrates the actual working prototype.
+- Prototype or deployment link (if available) and the GitHub repository link.
+- Every link must be accessible to the evaluators.
+Evaluators look at: product progress, working prototype, technical implementation, future roadmap.
+
+Consequences we accepted:
+- Shreyas works until Friday 11 Dec evening, but MUST be on camera for the recording call on Saturday 12 Dec (planned 8 pm, about 1 hour).
+- Google Meet cannot record on a free Gmail account. Fallback: record the Meet window with OBS or the Windows recorder, everyone's camera on. Test it on Friday and read the Video Submission Guidelines.
+- Deployment is optional. We demo from a laptop and phone unless time is left over.
+- The repo is shown to evaluators, so NO audio, .env, .db, blind CSV or volunteer data may be in the repo or its git history. Audit before submitting.
+
+Plan: Fri 11 Dec by 2 pm Shreyas's voice PR is up. Fri 6 pm Shreyas hands off. Sat 12 Dec 1 pm feature freeze and repo audit. Sat 6 pm dry run. Sat 8 pm record. Sat by 10:30 pm upload (anyone with the link), test the links in a private window, submit.
+Speaking parts: Debangshu = problem, architecture, demo. Mayank = screens and design. Shreyas = voice, honest blind-test numbers, ML roadmap.
+
+======================================================================
+3. WHAT IS BUILT (backend, tested; last full run 843 tests passed)
+======================================================================
+SAFETY GATE (backend/safety/): per-language phrase files (en, hi, kn, te, bn, or) plus regex patterns, whole-word fuzzy typo tolerance on emergency phrases, intent override ("on purpose"), intrusive-thought rule (a scary thought plus reassurance gives REFER; self-harm stays strict). Runs BEFORE any AI. combine() only raises levels.
+  Families added after the blind test: passive death wish, self-harm wish, fear of harming the baby / losing control, unwanted intrusive images and thoughts with reassurance, a vague-distress MONITOR tier, anxious-checking MONITOR, abandonment of the baby, shaking verbs, death thoughts even with "I don't want to die".
+  All non-English phrases are DRAFTS written by Claude Code and need native-speaker review (marked "# DRAFT - needs native speaker review").
+  Known false alarms and gaps are logged in backend/safety/known_misses.md.
+DIARY: /diary runs the gate and creates alerts. EMERGENCY and REFER create alerts. MONITOR creates a quiet alert, deduplicated within 24 hours (repeats are added as notes).
+ADAPTIVE CHECK-IN: ten EPDS topics, asks only about topics the diary has not covered recently, always asks the self-harm topic directly. Tracking score out of 10 ("tracking score, not a validated score"); 4 or more creates a MONITOR alert. A mismatch between answers and diary creates a MONITOR alert. Check-in free text rated MONITOR also creates the deduplicated alert.
+EPDS: official English text (Cox, Holden and Sagovsky 1987, credit must be shown wherever the scale appears). Items 1, 2, 4 score 0 to 3 down the list; items 3 and 5 to 10 are reverse-scored; maximum 30. Total 13 or more = REFER. 10 to 12 = MONITOR. ANY answer above 0 on item 10 = EMERGENCY. Kannada: no validated Kannada text was found online. We have a labelled DRAFT team translation ("validated: false"). The authors of the Kannada validation (Fernandes et al. 2011) have not yet been contacted/answered.
+CLOSED LOOP: alert statuses open > acknowledged > contacted > booked > attended > outcome (declined and lost_to_followup allowed after acknowledged). Roles nurse / doctor / asha / on_call_phc; only doctors and on_call_phc can acknowledge or close. Dismissal needs a doctor and a reason. Audit log is append-only. EMERGENCY unacknowledged for 10 minutes (1 minute in demo mode) goes to on_call_list (an in-app list plus a log line). REFER escalates after 24 hours. MONITOR never escalates. A persistent banner stays until a named human acknowledges. NO real SMS or phone call is sent.
+VOICE (old module, being replaced): pitch spread in semitones with parselmouth, 5 s minimum, baseline from her own first clips, "low" = 25% below baseline, 3 low clips in 7 days. Audio is deleted after the numbers are stored. Voice never reads words.
+FRONTEND: Expo skeleton only (mother: pin, diary, check-in, emergency; staff: login, enrol, queue). All screens are skeletons until Mayank builds them.
+TOOLS: blind test runner (backend/safety/run_blind_test.py, with --input and --tag), demo seed (backend/seed_demo.py, fake data labelled DEMO / SYNTHETIC).
+GIT: several commits (d717dc4, d47dfd1, 2f31e7d, fad1529) were made locally by Debangshu and may not be pushed yet. Debangshu pushes first, then Shreyas and Mayank pull.
+
+======================================================================
+4. WHAT IS NOT BUILT YET (do not claim it)
+======================================================================
+Enrolment, QR link, consent toggles, discharge date, low-start and the grief path (backend, Debangshu, next). days_postpartum helper. The central tier function compute_tier() (demoted: after submission). Missed-days rule. Voice rewire to the new module. Real SMS or paging, contact within 48 hours, owner plus backup. Speech to text. LLM severity scorer and LLM second opinion. Speaker verification. Any trained model. Keepsake page. Idiom guard. Validated Kannada EPDS. Clinician review of anything.
+
+======================================================================
+5. SAFETY TEST RESULTS (be honest about these)
+======================================================================
+Friends wrote 155 sentences in English, Hindi, Hinglish, Kannada, Telugu, Odia and romanised forms (55 EMERGENCY, 50 REFER, 50 ROUTINE). 90 of the 155 (Telugu, Odia, Kannada from three friends) turned out to be one list translated three times, so only about 65 are independent. 30 rows have debatable labels (ambiguous=y). A clinician has not reviewed the labels.
+- RUN 1 (blind, gate untouched): EMERGENCY caught 6 of 55; REFER correct 4 of 50; ROUTINE correct 50 of 50. All 49 missed emergencies came back ROUTINE (silent misses).
+- After we added phrase families (on the 135 rows we studied, NOT blind): EMERGENCY 34 of 47; REFER 24 of 44; ROUTINE 44 of 44. 8 REFER rows still ROUTINE.
+- HELD-OUT 20 rows (run once; these rows were visible in run 1 output so not fully blind): EMERGENCY 5 of 8; REFER 2 of 6; ROUTINE 6 of 6. Eight emergencies is a tiny sample (true rate could be roughly 30% to 85%).
+- Our own 140 test phrases pass 140 of 140, but we tuned until they passed, so that is NOT an accuracy figure. Never quote it without "phrases we wrote ourselves".
+Slide wording agreed: "The safety gate is a first net, not a guarantee. Our blind test caught 6 of 55 emergencies, we fixed the gaps, and a fresh blind test is next."
+The honest answer to "what if the gate misses?": it is one of several nets (the check-in always asks about self-harm directly, EPDS item 10 forces EMERGENCY, voice trigger, care-team follow-up). Nothing is validated on real mothers.
+Voice tool check on five volunteers' acted clips: "sad" pitch spread was lower in 3 of 4 measurable speakers, one flat, one too short to measure. This is a tool check, NOT evidence of depression, and the clips were on different devices.
+
+======================================================================
+6. DECISIONS MADE WITH SHREYAS (the voice channel and ML)
+======================================================================
+D1. The voice question is "Has her voice changed from how it normally sounds?" - never "does she sound depressed". Compare her only to her own baseline, never to other mothers.
+D2. Tier names are ROUTINE / MONITOR / REFER / EMERGENCY (not Green/Amber/Red). The "text channel" is called "rules gate + adaptive check-in + EPDS". We have no trained text model.
+D3. Voice alone can create a QUIET MONITOR only, with persistence. It can never create REFER or EMERGENCY. Reason: if voice could only add confidence to an already-flagged text, the "I'm fine" mother (calm words, flat voice) would get nothing.
+D4. Voice trigger: at least 3 "low" clips within 7 calendar days, at least 5 usable baseline clips, days_postpartum above 14 (blues gate). A low clip has p_voice_concern at or above 0.6. When a text flag exists, voice may add confidence to that alert.
+D5. "Quiet" means: a row in the Watch section and a detail page with per-feature z-scores. No push, no SMS, no timer, no badge count, never shown to family. The mother only sees an optional "do your check-in early" offer.
+D6. Nothing auto-closes. When the voice change stops (7 days with no low clip, or a ROUTINE EPDS) the alert gets a note "voice change no longer present, please review and close" and is marked stale. A human closes it.
+D7. Blues gate is narrow: for days_postpartum 14 or less it caps only the future LLM scorer, and stops voice MONITOR. It never caps the safety gate, EPDS, or the check-in. Safety-gate REFER must work in the first two weeks.
+D8. NO machine learning in this sprint. The GBDT, SHAP, ECAPA speaker verification, 40 features, CUSUM, and on-device ASR are finale items. A trained model needs hundreds of consented mothers with clinician-labelled outcomes and leave-one-mother-out testing. Training on "text model + EPDS agree" labels would be circular.
+D9. Four features: pitch spread (p95 minus p5 of f0), pause share, speech rate (syllable nuclei per second of speech), energy in dB. Pitch via parselmouth (fast; pyin was too slow).
+D10. Gates (failure means ABSTAIN with a reason, never a low score): duration at least 15 s, level-range proxy at least 10 dB (this is NOT a true SNR), enough speech. Speaker verification is not built.
+D11. Baseline: median and MAD of her own usable clips, rolling 6-8 weeks (caller passes the last 56 days), at least 5 clips else abstain. z clipped at plus or minus 5. MAD floor = max(MAD, 10% of |median|, 1e-6). While she has fewer than 5 baseline clips every usable clip counts; after that only clips with p below 0.6 count (so a low period is not absorbed into her normal). The backend STORES every usable clip (low ones too) because the 3-in-7 rule needs them.
+D12. p_voice_concern = sigmoid(raw - 0.6) where raw = 0.25 * (-z_pitch + z_pause - z_rate - z_energy). A mean signed z of about 1.0 gives p of about 0.6. The literal sigmoid with no offset was rejected because about 1 in 5 ordinary clips would count as "low". The offset is an uncalibrated guess until a pilot.
+D13. Code layout: new code in backend/voice/v2/, old voice files untouched until Debangshu rewires /voice and deletes them. Two pure functions: analyse_clip(audio_path, baseline_clips, language=None) and should_voice_monitor(clips, days_postpartum, now=None). They must NOT import db, main, loop, auth or safety. Tests in tests/test_voice_v2.py. The language argument is kept but unused. Naive datetimes from SQLite are treated as UTC.
+D14. Audio format: Debangshu's /voice converts the app's m4a to 16 kHz mono WAV with ffmpeg before calling analyse_clip. The recorder UI (Mayank) must enforce at least 15 s with a visible countdown (20 s target). The old volunteer clips are all under 7 s, so they abstain; fresh 20 s+ clips are needed for testing.
+D15. NO audio goes into git. The repo is shown to evaluators. Test with synthetic signals; keep real clips local and outside the repo.
+D16. Speech to text: finale, server-side spike only. The ASR model named "Shruti" in an earlier diagram is UNVERIFIED (check name, licence, size, languages). It needs its own consent toggle (default off), can only raise a level, audio is deleted right after, the transcript is not stored by default. Do not claim offline on-device ASR.
+D17. Idiom guard: not in this sprint. If added later, only clinician-approved idioms, and the result must be MONITOR, never ROUTINE.
+D18. Claims: say "screening support", "tracking score, not a validated score", "voice change from her own baseline, a pilot signal", "designed to handle shared phones and noisy homes". Do NOT say "detects depression", "diagnoses", "the doctor is paged", "validated Kannada EPDS", "incapable of false alarm", or "survives shared phones".
+
+======================================================================
+7. WHO DOES WHAT NOW
+======================================================================
+SHREYAS (until Fri evening): finish backend/voice/v2/ (code, tests, README, CLI, demo fixture with days_ago and "synthetic": true). PR by Fri 2 pm with: pytest summary line, CLI elapsed time on a 60 s clip (must be 10 s or less), and a gate pass table on fresh 20 s+ clips (test 9 clips, 3 each in kn, hi, en; if Kannada cannot be recorded, test 6 and say so). If the timing or gate check fails, the PR stays draft and he tells Debangshu at once. By Fri 6 pm: hand-off (README, how to call the functions), plus 3 slides and 2 minutes of speaking notes (voice channel, honest numbers, ML roadmap). Must be on camera Sat 8 pm.
+MAYANK: screens in frontend/ in this order: emergency screen (calm, Tele MANAS 14416 and 112 as tap-to-call), diary screen, staff queue, check-in screen (with the EPDS credit line and "tracking score, not a validated score"). Recorder UI with the 15 s minimum. Then fill the official PPT template. Never show tier names, percentages or "flagged" to the mother.
+DEBANGSHU: push to GitHub, merge PRs, enrolment-lite (discharge date, consent flags), voice rewire with ffmpeg, demo seed (including a scripted, synthetic day-40 mother with 5 baseline clips and 3 flat clips in a week, labelled "scripted, synthetic"), repo audit, README with a built-versus-roadmap table, submission.
+
+Rules for everyone: branches only (shreyas/ml, mayank/ui), PRs to main, Debangshu merges. Mayank owns frontend/, Shreyas owns backend/voice/, Debangshu owns everything else. Never commit data/voice/, audio, .env, API keys, *.db, tests/blind_*, tests/heldout_*. Demo data is fake only. Stuck for 30 minutes: message with the exact error text.
+
+======================================================================
+8. OPEN ITEMS AND RISKS
+======================================================================
+- Native-speaker review of all DRAFT Hindi, Kannada, Telugu and Odia safety phrases (a mistake can under-rate risk).
+- Clinician review of the safety phrases, the labels of the 30 ambiguous test rows, and EPDS item 10 wording.
+- Kannada EPDS: email the Fernandes et al. 2011 authors; real wording not yet obtained.
+- Unclear label policy: anxious checking of the baby's safety is MONITOR (not REFER); a self-harm thought with "I have no desire to" stays EMERGENCY. A clinician should confirm.
+- A fresh blind test of 60 or more sentences written by new people is the next honest accuracy number (finale).
+- EPDS schedule (schedule.py, discharge-date based) is kept as is for now; weekly-from-day-14 was NOT adopted.
+- Consent wording for any speech-to-text.
+- Repo visibility: evaluators must be able to open the GitHub link. Make it viewable only after the audit (including git history).
