@@ -26,6 +26,11 @@ class Mother(Base):
     discharge_date: Mapped[date | None]  # set at enrolment; day 0 of the schedule
     low_start: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=now)
+    consent_care_team: Mapped[bool] = mapped_column(default=False)
+    consent_keep_recordings: Mapped[bool] = mapped_column(default=False)  # recorded only, not used yet
+    consent_training_use: Mapped[bool] = mapped_column(default=False)     # recorded only, not used yet
+    consented_at: Mapped[datetime | None]
+    enrolled_by: Mapped[str | None]  # staff name
 
 
 class DiaryEntry(Base):
@@ -178,8 +183,28 @@ def make_engine(url=None):
 engine = make_engine()
 
 
+# columns added after the first databases were made (create_all never adds columns)
+NEW_MOTHER_COLUMNS = {
+    "consent_care_team": "BOOLEAN NOT NULL DEFAULT 0",
+    "consent_keep_recordings": "BOOLEAN NOT NULL DEFAULT 0",
+    "consent_training_use": "BOOLEAN NOT NULL DEFAULT 0",
+    "consented_at": "DATETIME",
+    "enrolled_by": "VARCHAR",
+}
+
+
+def ensure_columns(target):
+    """Add any missing column to an old mothers table. Safe to run again."""
+    with target.begin() as connection:
+        have = {row[1] for row in connection.exec_driver_sql("PRAGMA table_info(mothers)")}
+        for name, kind in NEW_MOTHER_COLUMNS.items():
+            if name not in have:
+                connection.exec_driver_sql(f"ALTER TABLE mothers ADD COLUMN {name} {kind}")
+
+
 def create_tables(target=engine):
     Base.metadata.create_all(target)
+    ensure_columns(target)
 
 
 def get_session():

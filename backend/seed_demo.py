@@ -15,6 +15,7 @@ from backend import config
 from backend.auth import create_staff
 from backend.checkin.mother_session import issue_token
 from backend.db import Alert, AlertNote, Mother, Staff, VoiceMeasure, create_tables, engine, now
+from backend.enrol import enrol_mother
 from backend.loop import raise_voice_alert
 from backend.voice.v2.baseline import baseline_stats, clip_features, compute_z
 from backend.voice.v2.fixtures import load_demo_fixture
@@ -67,6 +68,29 @@ def seed_voice_mother(session):
     session.commit()
 
 
+ENROLLED_MOTHERS = {                 # mother_id: (days since discharge, low start)
+    "DEMO-DAY1": (1, False),
+    "DEMO-DAY7": (7, False),
+    "DEMO-DAY14": (14, False),
+    "DEMO-DAY40": (40, False),
+    "DEMO-LOWSTART": (10, True),
+}
+
+
+def seed_enrolled_mothers(session):
+    """Fake mothers at different days, enrolled the same way a nurse would."""
+    # imported here because main imports a lot
+    from backend.main import DiaryIn, add_diary_entry
+
+    for mother_id, (days, low_start) in ENROLLED_MOTHERS.items():
+        if session.get(Mother, mother_id) is not None:
+            continue                                 # already seeded
+        enrol_mother(session, "Demo Nurse", now().date() - timedelta(days=days), low_start,
+                     consent_care_team=True, mother_id=mother_id)
+        words = f"[{LABEL}] Tired but managing, baby fed well."
+        add_diary_entry(DiaryIn(mother_id=mother_id, text=words), session)
+
+
 def seed(session):
     if not config.DEMO_MODE:
         sys.exit("Refusing to seed: set MINDMOM_DEMO=1 first (demo PINs are public).")
@@ -81,8 +105,9 @@ def seed(session):
             add_diary_entry(DiaryIn(mother_id=mother_id, text=f"[{LABEL}] {words}"), session)
     adaptive_checkin("DEMO-M3", session)     # raises her MONITOR alert
     seed_voice_mother(session)
+    seed_enrolled_mothers(session)
     # demo mode only: a session token for each demo mother (new ones on every run)
-    return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER]}
+    return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER, *ENROLLED_MOTHERS]}
 
 
 if __name__ == "__main__":

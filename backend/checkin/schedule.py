@@ -26,7 +26,7 @@ def should_ask_epds(mother_id, session=None):
     if mother is None:
         return answer(False, "unknown mother")
 
-    # day 0 is discharge; until enrolment exists, fall back to her first use
+    # day 0 is discharge; if she was never enrolled, fall back to her first use
     start = mother.discharge_date or mother.created_at.date()
     day = (now().date() - start).days
     taken = session.scalars(select(EpdsResult.created_at).where(EpdsResult.mother_id == mother_id)).all()
