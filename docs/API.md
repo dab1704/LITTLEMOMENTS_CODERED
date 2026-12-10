@@ -195,8 +195,25 @@ Errors: `401` · `403` (on_call_phc) · `422` `{"detail": "care-team consent is 
  "created_at": "2026-12-10T15:41:44.033714Z",
  "acknowledged_by": "Demo Dr. Rao", "acknowledged_at": "2026-12-10T15:43:07.171134Z",
  "escalated_at": "2026-12-10T15:42:45.782074Z",
- "outcome": null, "dismissed_by": null, "dismiss_reason": null}
+ "outcome": null, "dismissed_by": null, "dismiss_reason": null, "kind": null, "stale": false}
 ```
+
+`kind` is `"voice"`, `"missed_days"` or `null` (diary and EPDS alerts, and rows made before `kind`
+existed). `stale: true` means: the reason for this alert is no longer there, please review it.
+**Nothing auto-closes.** Only a named person closes or dismisses an alert.
+
+**Stale rules** (checked about once a minute, and after each voice clip; not-closed alerts only):
+
+- A `voice` alert becomes stale when she has no low clip in the last 7 calendar days, or her newest
+  EPDS since the alert is `ROUTINE` with no low clip after it. A system note is added. If the voice
+  change fires again, `stale` goes back to `false` with another note.
+- A `missed_days` alert becomes stale when she writes a diary entry after it.
+
+**Missed days:** a mother who gave care-team consent, from day 1 to day 56 after discharge, with no
+diary entry for 3 days or more (counted from discharge if she never wrote) gets one quiet `MONITOR`
+alert of kind `missed_days`, at most one per 7 days. Only diary entries and check-in answers count
+as writing; voice clips and EPDS answers do not. Quiet means: no escalation, no push, no SMS, no
+on-call list, and nothing is shown to her.
 
 `status`: `open` → `acknowledged` → `contacted` → `booked` → `attended` → `outcome`, or `dismissed`.
 Here `why_flagged` is text for EPDS alerts and `null` otherwise. `/queue` sends an object instead.

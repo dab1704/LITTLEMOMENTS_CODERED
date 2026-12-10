@@ -14,7 +14,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import and_, case, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend import config
@@ -23,10 +23,12 @@ from backend.checkin.adaptive import SELF_HARM, tracking_score
 from backend.checkin.epds import MONITOR_AT, REFER_AT
 from backend.checkin.mismatch import NOTE
 from backend.checkin.mother_session import fingerprint
+from backend.checkin.schedule import SILENT_DAYS
 from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Mother, MotherSession, OnCallListItem, Staff,
-                        get_session, now)
+                        VoiceMeasure, get_session, now)
+from backend.db import now as utc_now
 from backend.voice.v2.audio import MIN_DURATION_S
-from backend.voice.v2.baseline import MIN_BASELINE_CLIPS
+from backend.voice.v2.baseline import LOW_P, MIN_BASELINE_CLIPS
 from backend.voice.v2.monitor import BLUES_GATE_DAYS, MIN_LOW_CLIPS, WINDOW_DAYS
 from backend.voice_view import voice_decision, voice_detail
 
@@ -40,6 +42,16 @@ MONITOR_REPEAT_HOURS = 24
 CAN_ACT = require_role("doctor", "on_call_phc")
 STATEMENT = "Screening flag, not a diagnosis"
 TRACKING_SCORE_MONITOR = 4
+MISSED_REASON = f"No diary entry for {SILENT_DAYS} days or more (quiet check, not a diagnosis)"
+MISSED_REPEAT_DAYS = 7
+MISSED_LAST_DAY = 56
+VOICE_STALE_NOTE = "Voice change no longer present, please review and close"
+VOICE_BACK_NOTE = "Voice change present again"
+WRITTEN_NOTE = "She has written again, please review and close"
+# a missed-days alert must never stand in for, or hide, any other alert
+NOT_MISSED = or_(Alert.kind.is_(None), Alert.kind != "missed_days")
+IS_VOICE = or_(Alert.kind == "voice",
+               and_(Alert.kind.is_(None), Alert.entry_id.is_(None), Alert.epds_id.is_(None)))
 
 log = logging.getLogger("uvicorn.error")
 router = APIRouter()
@@ -70,14 +82,15 @@ def emergency_help():
     }
 
 
-def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source=""):
+def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="", kind=None):
     """Add an alert and write it to the audit log. The caller commits."""
-    alert = Alert(mother_id=mother_id, entry_id=entry_id, epds_id=epds_id, level=level)
+    alert = Alert(mother_id=mother_id, entry_id=entry_id, epds_id=epds_id, level=level, kind=kind)
     session.add(alert)
     session.flush()
     about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}" if epds_id else f"mother {mother_id}"
     what = f"created alert {alert.id} ({level}) for {about}{source}"
     session.add(AuditLog(who="system", what=what))
+    return alert
 
 
 def raise_monitor_alert(session, mother_id, entry):
@@ -87,7 +100,7 @@ def raise_monitor_alert(session, mother_id, entry):
     is added to that alert's notes instead.
     """
     recent = session.scalar(select(Alert.id).where(
-        Alert.mother_id == mother_id, Alert.level == "MONITOR", Alert.status == "open",
+        Alert.mother_id == mother_id, Alert.level == "MONITOR", Alert.status == "open", NOT_MISSED,
         Alert.created_at > now() - timedelta(hours=MONITOR_REPEAT_HOURS),
     ).order_by(Alert.id.desc()).limit(1))
     if recent is None:
@@ -100,18 +113,20 @@ def raise_monitor_alert(session, mother_id, entry):
 
 
 def is_voice_alert(alert):
-    """Voice alerts are the only ones with no diary entry and no EPDS result."""
-    return alert.entry_id is None and alert.epds_id is None
+    """Rows made before "kind" existed: voice was the only one with no entry and no EPDS."""
+    if alert.kind is None:
+        return alert.entry_id is None and alert.epds_id is None
+    return alert.kind == "voice"
 
 
 def raise_voice_alert(session, mother_id):
     """Add a MONITOR alert, at most one per mother per week. Never edits others."""
     recent = session.scalar(select(Alert.id).where(
-        Alert.mother_id == mother_id, Alert.entry_id.is_(None), Alert.epds_id.is_(None),
+        Alert.mother_id == mother_id, IS_VOICE,
         Alert.created_at > now() - timedelta(days=VOICE_ALERT_DAYS),
     ).limit(1))
     if recent is None:
-        raise_alert(session, mother_id, "MONITOR", source=" from voice trigger")
+        raise_alert(session, mother_id, "MONITOR", source=" from voice trigger", kind="voice")
 
 
 def raise_mismatch_alert(session, result):
@@ -121,7 +136,7 @@ def raise_mismatch_alert(session, result):
     would not raise her level: the note shows on that alert in the queue.
     """
     unclosed = session.scalar(select(Alert.id).where(
-        Alert.mother_id == result.mother_id, Alert.status.not_in(CLOSED)).limit(1))
+        Alert.mother_id == result.mother_id, Alert.status.not_in(CLOSED), NOT_MISSED).limit(1))
     if unclosed is None:
         raise_alert(session, result.mother_id, "MONITOR", epds_id=result.id, source=" from mismatch")
     else:
@@ -148,6 +163,8 @@ def alert_reason(alert, result, session):
     """The one-line "why" for an alert, or None for a diary text alert."""
     if is_voice_alert(alert):
         return VOICE_REASON
+    if alert.kind == "missed_days":
+        return MISSED_REASON
     if result:
         return epds_reason(result)
     answered = session.scalar(select(AdaptiveAnswer).where(AdaptiveAnswer.entry_id == alert.entry_id))
@@ -176,6 +193,8 @@ def alert_to_dict(alert, session):
         "outcome": alert.outcome,
         "dismissed_by": alert.dismissed_by,
         "dismiss_reason": alert.dismiss_reason,
+        "kind": alert.kind,
+        "stale": alert.stale,
     }
 
 
@@ -221,6 +240,86 @@ def escalate_overdue(session):
                     alert.id, alert.level, len(on_call))
     session.commit()
     return len(overdue)
+
+
+# --- quiet checks: stale notes and missed days. Neither one ever closes an alert ---
+
+def run_safely(session, check, **arguments):
+    """A failed quiet check must not break anything else."""
+    try:
+        check(session, **arguments)
+    except Exception as error:
+        session.rollback()
+        # only the error type: the message could contain her data
+        log.error("%s failed: %s", getattr(check, "__name__", "check"), type(error).__name__)
+
+
+def set_stale(session, alert, stale, when, note):
+    alert.stale, alert.stale_at = stale, when if stale else None
+    session.add(AlertNote(alert_id=alert.id, by="system", note=note))
+    session.add(AuditLog(who="system", what=f"alert {alert.id}: stale = {stale}"))
+
+
+def routine_epds_since(session, alert):
+    """Is her newest EPDS since the alert ROUTINE, with no low clip recorded after it?"""
+    result = session.scalar(select(EpdsResult).where(
+        EpdsResult.mother_id == alert.mother_id, EpdsResult.created_at > alert.created_at,
+    ).order_by(EpdsResult.created_at.desc(), EpdsResult.id.desc()).limit(1))
+    if result is None or result.level != "ROUTINE":
+        return False
+    newer_low = session.scalar(select(VoiceMeasure.id).where(
+        VoiceMeasure.mother_id == alert.mother_id, VoiceMeasure.usable,
+        VoiceMeasure.p_voice_concern >= LOW_P, VoiceMeasure.recorded_at > result.created_at).limit(1))
+    return newer_low is None
+
+
+def refresh_stale_alerts(session, now=None, mother_id=None):
+    """Mark unclosed voice and missed-days alerts that a human should look at again.
+
+    Safe to call again and again: a note is added only when "stale" changes.
+    """
+    when = now or utc_now()
+    query = select(Alert).where(Alert.status.not_in(CLOSED), or_(IS_VOICE, Alert.kind == "missed_days"))
+    if mother_id is not None:
+        query = query.where(Alert.mother_id == mother_id)
+    for alert in session.scalars(query).all():
+        if alert.kind == "missed_days":
+            written = session.scalar(select(DiaryEntry.id).where(
+                DiaryEntry.mother_id == alert.mother_id, DiaryEntry.created_at > alert.created_at).limit(1))
+            if written and not alert.stale:
+                set_stale(session, alert, True, when, WRITTEN_NOTE)
+            continue
+        voice = voice_decision(session, alert.mother_id, when)
+        gone = voice["low_clip_count"] == 0 or routine_epds_since(session, alert)
+        if gone and not alert.stale:
+            set_stale(session, alert, True, when, VOICE_STALE_NOTE)
+        elif alert.stale and voice["fire"] and not gone:
+            set_stale(session, alert, False, when, VOICE_BACK_NOTE)
+    session.commit()
+
+
+def check_missed_days(session, now=None):
+    """One quiet MONITOR alert for a consented mother who has not written for a while."""
+    when = now or utc_now()
+    mothers = session.scalars(select(Mother).where(
+        Mother.consent_care_team, Mother.discharge_date.is_not(None))).all()
+    for mother in mothers:
+        if not 1 <= (when.date() - mother.discharge_date).days <= MISSED_LAST_DAY:
+            continue
+        last = session.scalar(select(func.max(DiaryEntry.created_at)).where(DiaryEntry.mother_id == mother.id))
+        silent = (when.date() - (last.date() if last else mother.discharge_date)).days
+        if silent < SILENT_DAYS:
+            continue
+        # skip if one is still unclosed, or one was made in the last 7 days
+        already = session.scalar(select(Alert.id).where(
+            Alert.mother_id == mother.id, Alert.kind == "missed_days",
+            or_(Alert.status.not_in(CLOSED), Alert.created_at > when - timedelta(days=MISSED_REPEAT_DAYS)),
+        ).limit(1))
+        if already is None:
+            alert = raise_alert(session, mother.id, "MONITOR", source=" from missed days", kind="missed_days")
+            alert.created_at = when
+            session.add(AlertNote(alert_id=alert.id, by="system", note=f"No diary entry for {silent} days"))
+    session.commit()
 
 
 # --- reading ---

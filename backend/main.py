@@ -3,6 +3,7 @@ import asyncio
 import logging
 import shutil
 import tempfile
+import time
 from contextlib import asynccontextmanager, suppress
 from datetime import date
 from pathlib import Path
@@ -12,7 +13,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from backend import auth, loop, voice_adapter
@@ -27,7 +28,7 @@ from backend.checkin.schedule import should_ask_epds
 from backend.db import (AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, Staff, create_tables,
                         engine, get_session)
 from backend.enrol import SncuFacts, enrol_mother, low_start_reasons
-from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert)
+from backend.loop import (CLOSED, NOT_MISSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert)
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
 
@@ -61,9 +62,18 @@ class EnrolIn(SncuFacts):
 ESCALATION_CHECK_SECONDS = 10
 
 
+QUIET_CHECK_SECONDS = 60
+last_quiet_check = None      # time.monotonic() of the last stale / missed-days check
+
+
 def check_escalations():
+    global last_quiet_check
     with Session(engine) as session:
         loop.escalate_overdue(session)
+        if last_quiet_check is None or time.monotonic() - last_quiet_check >= QUIET_CHECK_SECONDS:
+            last_quiet_check = time.monotonic()
+            loop.run_safely(session, loop.refresh_stale_alerts)
+            loop.run_safely(session, loop.check_missed_days)
 
 
 async def escalation_timer():
@@ -200,7 +210,7 @@ def raise_tracking_alert(session, mother_id):
         # alert (it is MONITOR or higher), or this diary entry was already alerted.
         existing = session.scalar(select(Alert.id).where(
             Alert.mother_id == mother_id,
-            or_(Alert.status.not_in(CLOSED), Alert.entry_id == latest),
+            or_(and_(Alert.status.not_in(CLOSED), NOT_MISSED), Alert.entry_id == latest),
         ).limit(1))
         if existing is None:
             raise_alert(session, mother_id, "MONITOR", entry_id=latest, source=" from adaptive check-in")

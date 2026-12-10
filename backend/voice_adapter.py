@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from backend.db import Alert, AlertNote, AuditLog, Mother, VoiceMeasure
 from backend.db import now as utc_now
-from backend.loop import VOICE_ALERT_DAYS, raise_voice_alert
+from backend.loop import IS_VOICE, VOICE_ALERT_DAYS, raise_voice_alert, refresh_stale_alerts, run_safely
 from backend.postpartum import days_postpartum
 from backend.voice_view import measures, row_to_clip
 
@@ -72,7 +72,7 @@ def _clips(session, mother_id, since, usable_only=False):
 def raise_with_note(session, mother_id, latest):
     raise_voice_alert(session, mother_id)      # at most one per week
     alert_id = session.scalar(select(Alert.id).where(
-        Alert.mother_id == mother_id, Alert.entry_id.is_(None), Alert.epds_id.is_(None),
+        Alert.mother_id == mother_id, IS_VOICE,
         Alert.created_at > utc_now() - timedelta(days=VOICE_ALERT_DAYS),
     ).order_by(Alert.id.desc()).limit(1))
     movers = ", ".join(str(m) for m in latest.get("top_movers") or []) or "not given"
@@ -83,7 +83,7 @@ def raise_with_note(session, mother_id, latest):
 def process_voice(session, mother_id, wav_path, now=None):
     """Analyse one wav, store its numbers, maybe ask for an early check-in.
 
-    The caller commits. Returns no level and no score.
+    Saves its own changes. Returns no level and no score.
     """
     when = now or utc_now()
     analyse_clip, should_voice_monitor = _v2()
@@ -109,5 +109,7 @@ def process_voice(session, mother_id, wav_path, now=None):
     latest = returned[-1] if returned else {"abstain_reason": "no result"}
     if fire:
         raise_with_note(session, mother_id, latest)
+    session.commit()      # save the clip first, so a failed stale check cannot lose it
+    run_safely(session, refresh_stale_alerts, now=when, mother_id=mother_id)
     return {"usable": bool(latest.get("usable")), "abstain_reason": latest.get("abstain_reason"),
             "duration_s": latest.get("duration_s") or 0.0, "checkin_early": fire}
