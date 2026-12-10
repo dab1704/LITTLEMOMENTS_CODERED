@@ -1,0 +1,44 @@
+{
+  "appName": "Baby & Me",
+  "home": {
+    "title": "TODO (Kannada): Baby & Me",
+    "mother": "TODO (Kannada): I'm a mother",
+    "staff": "TODO (Kannada): I'm staff",
+    "checking": "TODO (Kannada): Checking server...",
+    "connected": "TODO (Kannada): Server connected",
+    "unreachable": "TODO (Kannada): Server not reachable"
+  },
+  "pin": {
+    "title": "TODO (Kannada): Enter your PIN",
+    "todo": "TODO (Kannada): TODO: PIN and phone unlock",
+    "next": "TODO (Kannada): Continue"
+  },
+  "diary": {
+    "title": "TODO (Kannada): My baby diary",
+    "todo": "TODO (Kannada): TODO: write or record an entry",
+    "checkin": "TODO (Kannada): Check-in",
+    "help": "TODO (Kannada): Get help"
+  },
+  "checkin": {
+    "title": "TODO (Kannada): Check-in",
+    "todo": "TODO (Kannada): TODO: questions"
+  },
+  "emergency": {
+    "title": "TODO (Kannada): Get help now",
+    "todo": "TODO (Kannada): TODO: helplines and message"
+  },
+  "login": {
+    "title": "TODO (Kannada): Staff login",
+    "todo": "TODO (Kannada): TODO: name and PIN",
+    "next": "TODO (Kannada): Continue"
+  },
+  "enrol": {
+    "title": "TODO (Kannada): Enrol",
+    "todo": "TODO (Kannada): TODO: details and QR code"
+  },
+  "queue": {
+    "title": "TODO (Kannada): Queue",
+    "todo": "TODO (Kannada): TODO: list of people to call",
+    "enrol": "TODO (Kannada): Enrol"
+  }
+}

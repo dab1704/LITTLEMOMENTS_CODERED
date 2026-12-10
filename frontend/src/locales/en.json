@@ -1,0 +1,44 @@
+{
+  "appName": "Baby & Me",
+  "home": {
+    "title": "Baby & Me",
+    "mother": "I'm a mother",
+    "staff": "I'm staff",
+    "checking": "Checking server...",
+    "connected": "Server connected",
+    "unreachable": "Server not reachable"
+  },
+  "pin": {
+    "title": "Enter your PIN",
+    "todo": "TODO: PIN and phone unlock",
+    "next": "Continue"
+  },
+  "diary": {
+    "title": "My baby diary",
+    "todo": "TODO: write or record an entry",
+    "checkin": "Check-in",
+    "help": "Get help"
+  },
+  "checkin": {
+    "title": "Check-in",
+    "todo": "TODO: questions"
+  },
+  "emergency": {
+    "title": "Get help now",
+    "todo": "TODO: helplines and message"
+  },
+  "login": {
+    "title": "Staff login",
+    "todo": "TODO: name and PIN",
+    "next": "Continue"
+  },
+  "enrol": {
+    "title": "Enrol",
+    "todo": "TODO: details and QR code"
+  },
+  "queue": {
+    "title": "Queue",
+    "todo": "TODO: list of people to call",
+    "enrol": "Enrol"
+  }
+}
