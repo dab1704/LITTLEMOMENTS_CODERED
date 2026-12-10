@@ -1,0 +1,138 @@
+flowchart TD
+    %% ============================================================
+    %% MINDMOM — FINAL FLOW (Safety First, AI Second)
+    %% Solid green border = LIVE in Round 2 MVP | dashed = finale (24h sprint)
+    %% ============================================================
+
+    %% ---------------- PHASE 0 · ENROLMENT AT SNCU DISCHARGE ----------------
+    subgraph P0["PHASE 0 · ENROLMENT AT SNCU DISCHARGE (nurse, 30 s)"]
+        A0["A0 · SNCU nurse enrols mother<br/>6 facts from discharge summary:<br/>preterm · birth weight · days in SNCU<br/>delivery type · complications · mother's age<br/>+ BABY OUTCOME field (home / readmitted / lost)"]
+        A0b["A0b · Backup: ASHA enrols at day-7 visit<br/>(facts from MCP card)"]
+        A1["A1 · QR / SMS link<br/>links mother's app to HER hospital + RCH ID"]
+        A2["A2 · Consent (read aloud, Kannada)<br/>3 separate toggles, all revocable:<br/>· share with care team · keep recordings · training use<br/>Disclosed: self-harm ALWAYS reaches a human<br/>PIN set · neutral name 'Baby & Me'"]
+        A3["A3 · Risk prior (logistic regression)<br/>trained on public Bangladesh data n=800<br/>external test n=766 · discharge facts only<br/>labelled WEAK PRIOR · can only raise, never lower"]
+        A0 --> A1 --> A2 --> A3
+        A0b --> A1
+    end
+
+    T_OUT{"Baby outcome?"}
+    A3 --> T_OUT
+    GRIEF["GRIEF-SUPPORT PATH<br/>baby prompts PAUSED<br/>gentle check-ins · counsellor offer<br/>safety gate still runs"]
+    T_OUT -->|LOST / READMITTED| GRIEF
+
+    %% ---------------- PHASE 1 · FIRST DAYS & BASELINE ----------------
+    subgraph P1["PHASE 1 · FIRST DAYS AT HOME & PERSONAL BASELINE"]
+        B_HOME["B0 · Diary-only prompts first<br/>'Tell me about your baby today'<br/>NO voice baseline while baby was in SNCU"]
+        B_BASE["B1 · Voice baseline starts AFTER discharge<br/>first 3–5 'talk to your baby for 20 s' clips at home<br/>her OWN normal — a naturally flat voice is fine"]
+        T_LOW{"B2 · Low from day one?<br/>vs general reference range"}
+        EARLY["B3 · Early EPDS on day 7"]
+        B_HOME --> B_BASE --> T_LOW
+        T_LOW -->|YES| EARLY
+    end
+
+    %% ---------------- PHASE 2 · PER-ENTRY PIPELINE (STRICT ORDER) ----------------
+    subgraph P2["PHASE 2 · EVERY ENTRY — SAFETY FIRST, AI SECOND (strict order)"]
+        C0["C0 · New entry<br/>text · voice note · ASHA check-in"]
+        C1{"C1 · SAFETY GATE — runs BEFORE any AI<br/>self-harm / harm-to-baby keyword list<br/>English · Kannada · code-mixed"}
+        C2["C2 · Speech to text<br/>R2: pre-transcribed · Finale: Pratilekha on own server"]
+        C3["C3 · Extract voice numbers on own server<br/>pitch spread (semitones) · voiced fraction · noise check<br/>RAW AUDIO DELETED by default"]
+        C4["C4 · Gemini on DE-IDENTIFIED text only<br/>EPDS themes + exact quotes<br/>word signals: length · baby details · positive/negative · all-or-nothing words<br/>checks: quote must exist in text · bad output → keywords + human review"]
+        C5["C5 · Compare with HER OWN baseline<br/>voice + words · quality gate: noisy/short → 'signal too poor, ignored'"]
+        C6["C6 · Small trained voice+word classifier<br/>n=12 acted clips · NOT clinical · weight only"]
+        C7{"C7 · TRIGGER?<br/>3 low check-ins in ~7 days<br/>OR silence / shrinking entries<br/>OR low-start mother"}
+        C0 --> C1
+        C1 -->|CLEAR| C2 --> C3 --> C4 --> C5 --> C6 --> C7
+    end
+
+    B_BASE -.-> C0
+    GRIEF -.-> C1
+
+    %% ---------------- EMERGENCY ----------------
+    EMERG["EMERGENCY FLOW<br/>her screen: Tele MANAS 14416 · 112<br/>banner stays until a NAMED human acknowledges<br/>2 am: Tele MANAS → on-call PHC MO via ASHA<br/>FAMILY NEVER CONTACTED"]
+    C1 -->|SIGNAL| EMERG
+
+    %% ---------------- PHASE 3 · CHECK-INS ----------------
+    subgraph P3["PHASE 3 · GENTLE CHECK-INS (validated tool decides)"]
+        D1["D1 · Adaptive check-in<br/>asks only EPDS topics her diary hasn't covered<br/>= tracking score (not a validated score)"]
+        D2["D2 · Full validated Kannada EPDS<br/>scheduled day 14 + day 42 · day 7 if low-start · or when triggered<br/>cut-off ≥13"]
+        D3["D3 · Item 10 (self-harm) ALWAYS asked directly"]
+        D4["D4 · Intrusive-thoughts card<br/>ONLY behind PIN · neutral wording · never a pop-up<br/>'Many mothers get sudden scary thoughts…'<br/>one-tap reply"]
+        D1 --> D2 --> D3
+    end
+
+    C7 -->|YES| D1
+    EARLY --> D2
+
+    T_IT{"Her tap"}
+    D4 --> T_IT
+    T_IT -->|rare + no intent| REASSURE["Reassure · noted · no alert"]
+    T_IT -->|unsure / yes to acting / strange beliefs| EMERG
+    D3 -->|any score > 0| EMERG
+
+    %% ---------------- PHASE 4 · RULES DECIDE THE LEVEL ----------------
+    subgraph P4["PHASE 4 · RULES DECIDE (rules.yaml, readable)"]
+        E_TIER["E1 · Level = rules on EPDS + signals<br/>AI and models can only RAISE, never lower<br/>'Answers and diary differ: check gently' note"]
+        ROUT["ROUTINE<br/>keepsake only · nothing sent"]
+        MON["MONITOR<br/>extra check-in in 3 days<br/>3 missed → ASHA task"]
+        REF["REFER (EPDS ≥13 or frequent scary thoughts)<br/>counsellor ack ≤24 h · contact ≤48 h"]
+        E_TIER --> ROUT
+        E_TIER --> MON
+        E_TIER --> REF
+    end
+
+    %% ---------------- PHASE 5 · CLOSED LOOP ----------------
+    subgraph P5["PHASE 5 · CLOSED LOOP — done = she was SEEN"]
+        F1["Referred → Acknowledged → Contacted → Booked → ATTENDED ✓ → outcome<br/>ack timer → backup → clinic lead · dismiss needs a reason<br/>append-only audit log"]
+    end
+    REF --> F1
+    EMERG --> F1
+
+    %% ---------------- CLINICIAN SIDE ----------------
+    subgraph CLIN["DR. RAO'S QUEUE (clinician)"]
+        G1["Ranked: EMERGENCY > REFER > MONITOR > ROUTINE<br/>visible alert threshold"]
+        G2["Why flagged: rule that fired · her quotes<br/>voice + word NUMBERS (never recordings)<br/>EPDS history · missed check-ins · weak prior"]
+        G3["Actions: acknowledge · call · book · attended<br/>FHIR R4 export (validator passes)"]
+        G1 --> G2 --> G3
+    end
+    REF -.->|flag| G1
+    EMERG -.->|page| G1
+    G3 --> F1
+
+    %% ---------------- DATA LAYERS ----------------
+    subgraph DATA["DATA LAYERS (consent at A2 governs all)"]
+        H1["KEEPSAKE — hers, exportable<br/>diary · photos · audio only if she opts in<br/>ZERO clinical data"]
+        H2["CLINICAL — clinician only<br/>scores · levels · quotes · numbers · flags"]
+        H3["TRAINING — de-identified, opt-in only<br/>deletable"]
+    end
+    A2 -.-> H1
+    A2 -.-> H2
+    A2 -.-> H3
+
+    %% ---------------- LATE EDGES ----------------
+    T_OUT -->|HOME| B_HOME
+    C7 -->|NO| E_TIER
+    T_IT -->|all the time| E_TIER
+    D3 -->|score 0| E_TIER
+
+    %% ---------------- STYLING ----------------
+    classDef emerg fill:#ff4444,color:#fff,stroke:#b30000,stroke-width:3px
+    classDef refer fill:#ff9955,color:#000,stroke:#cc6600,stroke-width:2px
+    classDef monitor fill:#ffdd66,color:#000,stroke:#cc9900
+    classDef routine fill:#99ee99,color:#000,stroke:#00aa00
+    classDef clinic fill:#99ccff,color:#000,stroke:#0066cc
+    classDef datac fill:#dddddd,color:#000,stroke:#666
+    classDef grief fill:#e6ddff,color:#000,stroke:#6a4fc4,stroke-width:2px
+    classDef safety fill:#fff0f0,color:#000,stroke:#b30000,stroke-width:3px
+    classDef r2 stroke:#1a7f37,stroke-width:3px
+    classDef finale stroke:#555,stroke-dasharray:6 4
+
+    class EMERG emerg
+    class REF refer
+    class MON monitor
+    class ROUT,REASSURE routine
+    class G1,G2,G3 clinic
+    class H1,H2,H3 datac
+    class GRIEF grief
+    class C1,D3 safety
+    class A0,A1,A2,A3,B_HOME,C0,C4,C5,D2,E_TIER,F1 r2
+    class A0b,C2,C6,D1,D4 finale
