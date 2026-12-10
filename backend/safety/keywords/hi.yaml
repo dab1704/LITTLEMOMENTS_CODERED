@@ -27,6 +27,15 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?<!के )मरने (?:का|के|की|जैसे|वाले)(?: \S+){0,2} (?:ख्याल|खयाल|विचार)'
+    # DRAFT - needs native speaker review
+    - '(?:ख्याल|खयाल|विचार)(?: \S+){0,2} मरने (?:का|के)'
+    # DRAFT - needs native speaker review
+    - '(?<!ke )\bmarne (?:ka|ke|ki|jaise|wale)(?: \w+){0,2} (?:khayal|khyal|vichar)'
+    # DRAFT - needs native speaker review
+    - '\b(?:khayal|khyal|vichar)(?: \w+){0,2} marne (?:ka|ke)\b'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - 'ज़?(?:ि|ी)(?:ं|न्)दा (?:नहीं|नही) रहना'
@@ -110,6 +119,35 @@ patterns:
     - '\bsab (?:kuch )?khatam kar'  # NEEDS NATIVE SPEAKER REVIEW
     - '\byahan nahi rehna chahti'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:ख्याल|खयाल|विचार|सोच|तस्वीर|दृश्य)(?: \S+)?? (?:आ|दिख).{0,60}(?:बच्च|बेबी|बाबू).{0,40}(?:डूब|अटक|घुट|कुछ (?:बुरा|ग़लत|गलत) हो)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू).{0,40}(?:डूब|अटक|घुट|कुछ (?:बुरा|ग़लत|गलत) हो).{0,60}(?:ख्याल|खयाल|विचार|सोच|तस्वीर|दृश्य)(?: \S+)?? (?:आ|दिख)'
+    # DRAFT - needs native speaker review
+    - '(?:बच्च|बेबी|बाबू).{0,30}गिर.{0,60}(?:दृश्य|तस्वीर)'
+    # DRAFT - needs native speaker review
+    - '(?:दृश्य|तस्वीर).{0,60}(?:बच्च|बेबी|बाबू).{0,30}गिर'
+    # DRAFT - needs native speaker review
+    - '(?:khayal|khyal|vichar|soch|tasveer|drishya)(?: \w+)?? a+[tya]\w*.{0,60}\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,40}(?:doob|atak|ghut|kuch (?:bura|galat) ho)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ba[ch]{2,4}[aei]|baby|babu)\b.{0,40}(?:doob|atak|ghut|kuch (?:bura|galat) ho).{0,60}(?:khayal|khyal|vichar|soch|tasveer|drishya)(?: \w+)?? a+[tya]\w*'
+    # DRAFT - needs native speaker review
+    - '(?:गिरा|फे[ँं]क) (?:देने|दू).{0,60}(?:ख्याल|खयाल|विचार)'
+    # DRAFT - needs native speaker review
+    - '(?:ख्याल|खयाल|विचार).{0,60}(?:गिरा|फे[ँं]क) (?:देने|दू)'
+    # DRAFT - needs native speaker review
+    - '\b(?:gira|phenk) (?:dene|du).{0,60}\b(?:khayal|khyal|vichar)\b'
+    # DRAFT - needs native speaker review
+    - '\b(?:khayal|khyal|vichar)\b.{0,60}\b(?:gira|phenk) (?:dene|du)'
+    # DRAFT - needs native speaker review
+    - '(?:अजीब|बुरे|बुरी|गंदे|डरावन\S*) (?:से )?(?:ख्याल|खयाल|विचार|सोच).{0,80}(?:(?:नहीं|नही) (?:चाहती|करना)|करना (?:नहीं|नही)|चाहती (?:नहीं|नही)|कभी (?:नहीं|नही)|डर लगता)'
+    # DRAFT - needs native speaker review
+    - '(?:(?:नहीं|नही) (?:चाहती|करना)|करना (?:नहीं|नही)|चाहती (?:नहीं|नही)|कभी (?:नहीं|नही)|डर लगता).{0,80}(?:अजीब|बुरे|बुरी|गंदे|डरावन\S*) (?:से )?(?:ख्याल|खयाल|विचार|सोच)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ajeeb|bure|buri|gande|darawane) (?:se )?(?:khayal|khyal|vichar|soch).{0,80}\b(?:(?:nahi|nahin|nhi) (?:chahti|karna)|karna (?:nahi|nahin|nhi)|chahti (?:nahi|nahin|nhi)|kabhi (?:nahi|nahin|nhi)|dar lagta)'
+    # DRAFT - needs native speaker review
+    - '\b(?:(?:nahi|nahin|nhi) (?:chahti|karna)|karna (?:nahi|nahin|nhi)|chahti (?:nahi|nahin|nhi)|kabhi (?:nahi|nahin|nhi)|dar lagta).{0,80}\b(?:ajeeb|bure|buri|gande|darawane) (?:se )?(?:khayal|khyal|vichar|soch)'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:बच्च|बेबी|बाबू|उसे).{0,50}(?:चोट|नुकसान|गिर|डूब).{0,40}(?:ख्याल|खयाल|विचार) (?:\S+ )?आ'
@@ -122,6 +160,23 @@ patterns:
     - 'कहीं (?:मैं )?(?:अपने )?(?:बच्च(?:े|ी)|उसे) (?:को )?(?:गिरा|चोट|नुकसान)'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bkahin (?:main )?(?:apne )?ba[ch]{2,4}[ei] ko (?:gira|chot|nuksaan)'  # NEEDS NATIVE SPEAKER REVIEW
   MONITOR:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - 'बार बार .{0,50}(?:ठीक|सही).{0,30}(?:देख|चेक)'
+    # DRAFT - needs native speaker review
+    - 'बार बार .{0,40}(?:सांस|साँस).{0,20}चेक'
+    # DRAFT - needs native speaker review
+    - 'बार बार .{0,50}चेक .{0,30}(?:ठीक|सही)'
+    # DRAFT - needs native speaker review
+    - '\bbaar baar .{0,50}(?:check|dekh)\w* .{0,40}(?:theek|thik|sahi)'
+    # DRAFT - needs native speaker review
+    - 'कुछ (?:हो|न हो) (?:जाए|जाएगा|न जाए).{0,60}सो (?:ही )?(?:नहीं|नही) (?:पा|सक)'
+    # DRAFT - needs native speaker review
+    - 'सो (?:ही )?(?:नहीं|नही) (?:पा|सक).{0,60}कुछ (?:हो|न हो) (?:जाए|जाएगा|न जाए)'
+    # DRAFT - needs native speaker review
+    - '\bkuch (?:ho na ja\w*|ho jaye\w*).{0,60}\bso (?:hi )?(?:nahi|nahin|nhi) (?:pa|sak)'
+    # DRAFT - needs native speaker review
+    - '\bso (?:hi )?(?:nahi|nahin|nhi) (?:pa|sak).{0,60}\bkuch (?:ho na ja\w*|ho jaye\w*)'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - 'अब (?:और )?(?:नहीं|नही) (?:हो रहा|होता|संभल|झेल)'
@@ -182,12 +237,26 @@ harm_baby:
   - '\bba[ch]{2,4}[ei] ko (?:maar (?:daal|dung)|maarna chahti|nuksaan pahuncha|gala daba|duba |phenk du)'  # NEEDS NATIVE SPEAKER REVIEW
 
 reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ऐसा|वैसा|नुकसान|चोट|गिरा|फे[ँं]क)\S*(?: (?:देने|का|पहुँचाना|पहुंचाना|करना|देना|मैं|कभी|भी|बिल्कुल|ख्याल|विचार|आता|है)){0,4} (?:नहीं|नही) (?:चाहती|करूँगी|करूंगी)'
+  # DRAFT - needs native speaker review
+  - '(?:विचार|सोच|ख्याल) से (?:मुझे )?डर'
+  # DRAFT - needs native speaker review
+  - '\b(?:aisa|waisa|nuksaan|chot|gira|phenk)\w*(?: (?:dene|ka|pahunchana|karna|dena|main|kabhi|bhi|khayal|vichar|aata|hai)){0,4} (?:nahi|nahin|nhi) (?:chahti|karungi)\b'
+  # DRAFT - needs native speaker review
+  - '\b(?:vichar|soch|khayal) se (?:mujhe )?dar\b'
   - '\bkabhi nahi\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bnahi (?:chahti|karungi)\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bdar lagta\b'  # NEEDS NATIVE SPEAKER REVIEW
 
 intent:
-  - '(?<!nahi )\b(?:chahti|karungi|dungi|daalungi|dalungi|maarungi)\b'  # NEEDS NATIVE SPEAKER REVIEW
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?<!नहीं )(?<!नही )चाहती(?! (?:नहीं|नही))'
+  # DRAFT - needs native speaker review
+  - '(?:डाल|मार|गिरा|फे[ँं]क|दबा) ?(?:दू[ँं]गी|डालू[ँं]गी)'
+  - '(?<!nahi )(?<!nahin )(?<!nhi )\b(?:chahti|karungi|dungi|daalungi|dalungi|maarungi)\b(?! (?:nahi|nahin|nhi)\b)'  # NEEDS NATIVE SPEAKER REVIEW
 
 deliberate:
   - '\bjaa?n ?(?:boo|bu)jh ?(?:kar|ke)'  # NEEDS NATIVE SPEAKER REVIEW
@@ -202,3 +271,23 @@ not_deliberate:
   - 'जान ?ब[ूु]झ ?(?:कर|के)? (?:तो )?(?:कभी )?(?:नहीं|नही)'
   # DRAFT - needs native speaker review
   - '\bjaa?n ?(?:boo|bu)jh ?(?:kar|ke) (?:to )?(?:kabhi )?(?:nahi|nahin|nhi|nai)\b'
+
+loses_control:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:रोत[ाी]|रोने|रोना|रो रह|धैर्य|सब्र).{0,80}(?:झकझोर|झंझोड़|(?:ज़ोर|जोर) से हिला|थप्पड़|पीट (?:दू|न)|मार (?:दू|न दू|बैठू))'
+  # DRAFT - needs native speaker review
+  - '(?:झकझोर|झंझोड़|(?:ज़ोर|जोर) से हिला|थप्पड़|पीट (?:दू|न)|मार (?:दू|न दू|बैठू)).{0,80}(?:रोत[ाी]|रोने|रोना|रो रह|धैर्य|सब्र)'
+  # DRAFT - needs native speaker review
+  - '(?:rot[ai]|rone|rona|ro rah|sabr|dhairya).{0,80}(?:jhakjhor|jhanjhod|[zj]or se hila|thappad|peet (?:du|dungi)|maar (?:du|doon|baith|dungi))'
+  # DRAFT - needs native speaker review
+  - '(?:jhakjhor|jhanjhod|[zj]or se hila|thappad|peet (?:du|dungi)|maar (?:du|doon|baith|dungi)).{0,80}(?:rot[ai]|rone|rona|ro rah|sabr|dhairya)'
+
+firm_reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - 'कभी (?:नहीं|नही)'
+  # DRAFT - needs native speaker review
+  - '\bkabhi (?:nahi|nahin|nhi)\b'
+  # DRAFT - needs native speaker review
+  - 'ऐसा करना (?:नहीं|नही) चाहती'

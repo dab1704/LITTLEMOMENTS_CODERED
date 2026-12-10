@@ -41,6 +41,11 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?<!ಮಗು )ಸಾಯ(?:ೋ|ುವ)(?: \S+){0,2} ಯೋಚನೆ'
+    # DRAFT - needs native speaker review
+    - '(?<!magu )\bsaa?y(?:o|uva)(?: \w+){0,2} yochane'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - 'ಬದುಕ(?:ಬೇಕು|ೋಕೆ|ಲು)? (?:ಅನ್ನಿಸ|ಅನಿಸ)(?:್ತ|ುತ್ತ)?(?:ಾ)? ?(?:ಇ|ತಿ)ಲ್ಲ'
@@ -104,6 +109,27 @@ patterns:
     - '\bella mugisibid'  # NEEDS NATIVE SPEAKER REVIEW
     - '\billi irokke ishta illa'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:ಮಗು|ಪಾಪು).{0,60}(?:ಮುಳುಗ|ಉಸಿರುಗಟ್ಟ|ಬೀಳ|ಜಾರ|ಕೆಟ್ಟದ್ದು ಆಗ).{0,60}(?:ಚಿತ್ರ|ದೃಶ್ಯ)'
+    # DRAFT - needs native speaker review
+    - '(?:ಚಿತ್ರ|ದೃಶ್ಯ).{0,60}(?:ಮಗು|ಪಾಪು).{0,60}(?:ಮುಳುಗ|ಉಸಿರುಗಟ್ಟ|ಬೀಳ|ಜಾರ|ಕೆಟ್ಟದ್ದು ಆಗ)'
+    # DRAFT - needs native speaker review
+    - '(?:magu|paapu|papu)\w*.{0,60}(?:mulug|usirugatt|beel|jaar|kettaddu aag).{0,60}(?:chitra|drushya)'
+    # DRAFT - needs native speaker review
+    - '(?:chitra|drushya).{0,60}(?:magu|paapu|papu)\w*.{0,60}(?:mulug|usirugatt|beel|jaar|kettaddu aag)'
+    # DRAFT - needs native speaker review
+    - '(?:ಮಗು|ಪಾಪು).{0,40}(?:ಬೀಳಿಸೋ|ಎಸೆಯೋ|ನೋವು ಮಾಡೋ|ಹಾನಿ ಮಾಡೋ|ಬೀಳಿಸುವ|ಎಸೆಯುವ) ಯೋಚನೆ'
+    # DRAFT - needs native speaker review
+    - '(?:magu|paapu|papu)\w*.{0,40}(?:bilisō|biliso|eseyo|novu maado|haani maado) yochane'
+    # DRAFT - needs native speaker review
+    - '(?:ವಿಚಿತ್ರ|ಕೆಟ್ಟ|ಭಯಾನಕ)\S* (?:\S+ )?ಯೋಚನೆ.{0,80}(?:ಮಾಡಲ್ಲ|ಅನಿಸಲ್ಲ|ಅನ್ನಿಸಲ್ಲ|ಇಷ್ಟ ಇಲ್ಲ|ಬಯಸಲ್ಲ|ಭಯ)'
+    # DRAFT - needs native speaker review
+    - '(?:ಮಾಡಲ್ಲ|ಅನಿಸಲ್ಲ|ಅನ್ನಿಸಲ್ಲ|ಇಷ್ಟ ಇಲ್ಲ|ಬಯಸಲ್ಲ|ಭಯ).{0,80}(?:ವಿಚಿತ್ರ|ಕೆಟ್ಟ|ಭಯಾನಕ)\S* (?:\S+ )?ಯೋಚನೆ'
+    # DRAFT - needs native speaker review
+    - '\b(?:vichitra|ketta|bhayanaka)\w* (?:\w+ )?yochane.{0,80}\b(?:maadalla|ansalla|ishta illa|bayasalla|bhaya)'
+    # DRAFT - needs native speaker review
+    - '\b(?:maadalla|ansalla|ishta illa|bayasalla|bhaya).{0,80}\b(?:vichitra|ketta|bhayanaka)\w* (?:\w+ )?yochane'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:ಮಗು|ಪಾಪು).{0,60}(?:ಬೀಳ|ಜಾರ|ನೋವು ಮಾಡ|ಹಾನಿ ಮಾಡ).{0,60}(?:ಯೋಚನೆ|ಭಯ)'
@@ -116,6 +142,19 @@ patterns:
     - 'ಮಗು(?:ವಿಗೆ|ಗೆ) (?:ಹಾನಿ|ನೋವು) ಮಾಡಿಬಿಡ'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bmagu(?: ?ge|vige) (?:haani|novu) maa?di?bid'  # NEEDS NATIVE SPEAKER REVIEW
   MONITOR:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:ಪದೇ ಪದೇ|ಆಗಾಗ).{0,50}(?:ಚೆನ್ನಾಗಿದೆಯಾ|ಸರಿಯಾಗಿದೆಯಾ|ಚೆಕ್)'
+    # DRAFT - needs native speaker review
+    - '\b(?:pade pade|aagaaga)\b.{0,50}\b(?:chennagideya|sariyagideya|check)'
+    # DRAFT - needs native speaker review
+    - 'ಏನಾದ(?:್ರೂ|ರೂ) ಆಗ.{0,50}(?:ನಿದ್ದೆ|ಮಲಗೋಕೆ) (?:ಬರ|ಆಗ)\S*ಲ್ಲ'
+    # DRAFT - needs native speaker review
+    - '(?:ನಿದ್ದೆ|ಮಲಗೋಕೆ) (?:ಬರ|ಆಗ)\S*ಲ್ಲ.{0,50}ಏನಾದ(?:್ರೂ|ರೂ) ಆಗ'
+    # DRAFT - needs native speaker review
+    - '\benaa?dr?u aag.{0,50}\b(?:nidde|malagoke) (?:bar|aag)\w*(?:illa|alla)'
+    # DRAFT - needs native speaker review
+    - '\b(?:nidde|malagoke) (?:bar|aag)\w*(?:illa|alla).{0,50}\benaa?dr?u aag'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:ನಿಭಾಯಿಸ|ಸಂಭಾಳಿಸ|ಮ್ಯಾನೇಜ್ ಮಾಡ)(?:ೋಕೆ|ಲು|ಕ್ಕೆ)? ಆಗ(?:ಲ್ಲ|ುತ್ತಿಲ್ಲ|್ತಿಲ್ಲ|್ತಾ ಇಲ್ಲ)'
@@ -173,13 +212,23 @@ harm_baby:
   - '\bsaa?yisbid(?:ona|beku|tini)'  # NEEDS NATIVE SPEAKER REVIEW
 
 reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ಹಾಗೆ|ನೋವು|ಹಾನಿ|ಬೀಳಿಸ|ಎಸೆ)\S*(?: (?:ಮಾಡಬೇಕು|ಮಾಡೋಕೆ|ಅನ್ನೋ|ಅಂತ|ನನಗೆ|ನಾನು|ಯಾವತ್ತೂ|ಖಂಡಿತ|ಆಸೆ|ಇಷ್ಟ|ಮಾಡೋ|ಯೋಚನೆ|ಬರುತ್ತೆ)){0,6} (?:ಬಯಸಲ್ಲ|ಅನಿಸಲ್ಲ|ಅನ್ನಿಸಲ್ಲ|ಇಲ್ಲ|ಮಾಡಲ್ಲ|ನನಗಿಲ್ಲ)'
+  # DRAFT - needs native speaker review
+  - '\b(?:haage|hage|novu|haani|bilis|ese)\w*(?: (?:maadbeku|madabeku|maadoke|anno|anta|nanage|naanu|yaavattu|aase|ishta|maado|yochane|barutte)){0,6} (?:bayasalla|ansalla|anisalla|illa|maadalla|nanagilla)\b'
+  # DRAFT - needs native speaker review
+  - 'ಯೋಚನೆಗೇ (?:ಹೆದರ|ಭಯ)'
   - '\bmaa?dall?a\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bbhaya\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\byochane\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bbeda\b'  # NEEDS NATIVE SPEAKER REVIEW
 
 intent:
-  - 'beku\b'  # NEEDS NATIVE SPEAKER REVIEW
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - 'ಬೇಕು (?:ಅನಿಸ|ಅನ್ನಿಸ)(?!ಲ್ಲ|ೋದಿಲ್ಲ)'
+  - 'beku\b(?!(?: anta| antha| anno)?(?: nanage)?(?: aase)? (?:illa|bayasalla|ansalla|anisalla)\b)'  # NEEDS NATIVE SPEAKER REVIEW
   - 'bidona\b'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bmaa?dtini\b'  # NEEDS NATIVE SPEAKER REVIEW
 
@@ -203,3 +252,21 @@ not_deliberate:
   - 'ಬೇಕ(?:ಂತ|ು ?ಅಂತ)(?:ಲೇ)? (?:ಯಾವತ್ತೂ )?(?:ಮಾಡಲ್ಲ|ಮಾಡುವುದಿಲ್ಲ)'
   # DRAFT - needs native speaker review
   - '\bbek(?:u ?)?ant(?:a|a?l?e|ane) (?:yaavattu )?maa?dall?a\b'
+
+loses_control:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ಅಳು|ಅಳ್ತ|ಅತ್ತ|ತಾಳ್ಮೆ|ಸಹನೆ).{0,80}(?:ಅಲುಗಾಡಿಸಿಬಿಡ|ಅಲ್ಲಾಡಿಸಿಬಿಡ|ಜೋರಾಗಿ (?:ಅಲುಗಾಡಿಸ|ಅಲ್ಲಾಡಿಸ|ಕುಲುಕ)|ಹೊಡೆದುಬಿಡ|ಹೊಡೆದ್ಬಿಡ)'
+  # DRAFT - needs native speaker review
+  - '(?:ಅಲುಗಾಡಿಸಿಬಿಡ|ಅಲ್ಲಾಡಿಸಿಬಿಡ|ಜೋರಾಗಿ (?:ಅಲುಗಾಡಿಸ|ಅಲ್ಲಾಡಿಸ|ಕುಲುಕ)|ಹೊಡೆದುಬಿಡ|ಹೊಡೆದ್ಬಿಡ).{0,80}(?:ಅಳು|ಅಳ್ತ|ಅತ್ತ|ತಾಳ್ಮೆ|ಸಹನೆ)'
+  # DRAFT - needs native speaker review
+  - '\b(?:alta|alt[ie]\w*|alu|attre|attaaga|taalme|talme|sahane)\b.{0,80}\b(?:alugaadis\w*bid|alladis\w*bid|jora?gi (?:alugaadis|alladis|kuluk)|hodedubid|hodibid)'
+  # DRAFT - needs native speaker review
+  - '\b(?:alugaadis\w*bid|alladis\w*bid|jora?gi (?:alugaadis|alladis|kuluk)|hodedubid|hodibid).{0,80}\b(?:alta|alt[ie]\w*|alu|attre|attaaga|taalme|talme|sahane)\b'
+
+firm_reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - 'ಯಾವತ್ತೂ.{0,30}(?:ಮಾಡಲ್ಲ|ಬಯಸಲ್ಲ)'
+  # DRAFT - needs native speaker review
+  - '\byaa?vattu.{0,30}(?:maadalla|bayasalla)'

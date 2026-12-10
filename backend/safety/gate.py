@@ -11,7 +11,8 @@ from backend.safety.rules import LEVELS, combine
 KEYWORDS_DIR = Path(__file__).parent / "keywords"
 # parts of a yaml file that are not lists of exact phrases
 OTHER_SECTIONS = ("reviewed", "patterns", "harm_baby", "reassurance", "intent",
-                  "deliberate", "harm_words", "not_deliberate")
+                  "deliberate", "harm_words", "not_deliberate",
+                  "loses_control", "firm_reassurance")
 TYPO_SIMILARITY = 0.9   # high, so ordinary words do not match
 TYPO_MIN_LENGTH = 11    # short phrases must match exactly
 
@@ -110,6 +111,8 @@ INTENT = [re.compile(r) for r in load_section("intent")]
 DELIBERATE = [re.compile(r) for r in load_section("deliberate")]
 HARM_WORDS = [re.compile(r) for r in load_section("harm_words")]
 NOT_DELIBERATE = [re.compile(r) for r in load_section("not_deliberate")]
+LOSES_CONTROL = [re.compile(r) for r in load_section("loses_control")]
+FIRM_REASSURANCE = [re.compile(r) for r in load_section("firm_reassurance")]
 
 # typo matching: EMERGENCY phrases only, and only ones written in English letters
 TYPO_PHRASES = [phrase for level, _, phrase in KEYWORDS if level == "EMERGENCY"]
@@ -161,6 +164,14 @@ def harm_baby_level(clean):
     return "REFER" if reassured and not intends else "EMERGENCY"
 
 
+def loses_control_level(clean):
+    """Fear of shaking or hitting a crying baby. Fear alone does not lower this:
+    only a firm "I would never" with no intent makes it REFER."""
+    firm = any(r.search(clean) for r in FIRM_REASSURANCE)
+    intends = any(r.search(clean) for r in INTENT)
+    return "REFER" if firm and not intends else "EMERGENCY"
+
+
 def check_text(text):
     """Return {"level": ..., "matched": [...]} for one diary entry."""
     clean = normalise(text)
@@ -174,6 +185,10 @@ def check_text(text):
         match = pattern.search(clean)
         if match:
             found.append((harm_baby_level(clean), match.group().strip()))
+    for pattern in LOSES_CONTROL:
+        match = pattern.search(clean)
+        if match:
+            found.append((loses_control_level(clean), match.group().strip()))
     found += [("EMERGENCY", phrase) for phrase in find_typos(clean)]
     # "on purpose" with harm wording beats any fear or reassurance
     meant = clean

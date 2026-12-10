@@ -25,6 +25,11 @@ MONITOR: []
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?<!ପିଲା )ମରିବା(?: \S+){0,2} (?:ଚିନ୍ତା|ଭାବନା)'
+    # DRAFT - needs native speaker review
+    - '(?<!pila )\bmariba(?: \w+){0,2} (?:chinta|bhabana)'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - 'ବଞ୍ଚିବାକୁ (?:\S+ )?(?:ଇଚ୍ଛା|ମନ) (?:ହେଉନି|ନାହିଁ|ହୁଏନି)'
@@ -81,6 +86,27 @@ patterns:
     - '\bsabu sesha karidebaku'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bethare rahibaku chahunni'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ବୁଡ଼|ଅଟକ|ପଡ଼ି|ଖସି|ଖରାପ ହେବ).{0,70}(?:ଦୃଶ୍ୟ|ଛବି)'
+    # DRAFT - needs native speaker review
+    - '(?:ଦୃଶ୍ୟ|ଛବି).{0,70}(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ବୁଡ଼|ଅଟକ|ପଡ଼ି|ଖସି|ଖରାପ ହେବ)'
+    # DRAFT - needs native speaker review
+    - '\b(?:pila|chh?ua|babu)\w*.{0,60}(?:budi|atak|padiba|khasi|kharap heba).{0,70}\b(?:drushya|chhabi)'
+    # DRAFT - needs native speaker review
+    - '\b(?:drushya|chhabi).{0,70}\b(?:pila|chh?ua|babu)\w*.{0,60}(?:budi|atak|padiba|khasi|kharap heba)'
+    # DRAFT - needs native speaker review
+    - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,40}(?:ପକାଇଦେବାର|ଫିଙ୍ଗିଦେବାର|କ୍ଷତି କରିବା) (?:ଚିନ୍ତା|ଭାବନା)'
+    # DRAFT - needs native speaker review
+    - '\b(?:pila|chh?ua|babu)\w*.{0,40}(?:pakaidebara|phingidebara|khyati kariba) (?:chinta|bhabana)'
+    # DRAFT - needs native speaker review
+    - '(?:ଅଜବ|ଖରାପ|ଭୟଙ୍କର)\S*(?: \S+){0,5} (?:ଚିନ୍ତା|ଭାବନା).{0,80}(?:ଚାହେଁନି|ଡର|ଭୟ)'
+    # DRAFT - needs native speaker review
+    - '(?:ଚାହେଁନି|ଡର|ଭୟ).{0,80}(?:ଅଜବ|ଖରାପ|ଭୟଙ୍କର)\S*(?: \S+){0,5} (?:ଚିନ୍ତା|ଭାବନା)'
+    # DRAFT - needs native speaker review
+    - '\b(?:ajaba?|kharap|bhayankara)\w*(?: \w+){0,5} (?:chinta|bhabana).{0,80}\b(?:chaheni|dara|bhaya)'
+    # DRAFT - needs native speaker review
+    - '\b(?:chaheni|dara|bhaya).{0,80}\b(?:ajaba?|kharap|bhayankara)\w*(?: \w+){0,5} (?:chinta|bhabana)'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:ପିଲା|ଛୁଆ|ବାବୁ).{0,60}(?:ଖସି|ପକାଇ|କ୍ଷତି କରି).{0,60}(?:ଭାବନା|ଚିନ୍ତା|ଭୟ|ଡର)'
@@ -93,6 +119,19 @@ patterns:
     - 'ପିଲାର କ୍ଷତି କରି ଦେବି'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bpilara khyati kari debi'  # NEEDS NATIVE SPEAKER REVIEW
   MONITOR:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:ବାରମ୍ବାର|ବାର ବାର).{0,60}(?:ଠିକ ଅଛି|ଭଲ ଅଛି|ଚେକ)'
+    # DRAFT - needs native speaker review
+    - '\b(?:barambara|bara bara)\b.{0,60}\b(?:thik achhi|bhala achhi|check)'
+    # DRAFT - needs native speaker review
+    - 'କିଛି ହେବ.{0,40}(?:ନିଦ|ଶୋଇ) (?:\S+ )?(?:ହେଉନି|ପାରୁନି|ଆସୁନି)'
+    # DRAFT - needs native speaker review
+    - '(?:ନିଦ|ଶୋଇ) (?:\S+ )?(?:ହେଉନି|ପାରୁନି|ଆସୁନି).{0,40}କିଛି ହେବ'
+    # DRAFT - needs native speaker review
+    - '\bkichhi heba\b.{0,40}\b(?:nida|soi) (?:\w+ )?(?:heuni|paruni|asuni)'
+    # DRAFT - needs native speaker review
+    - '\b(?:nida|soi) (?:\w+ )?(?:heuni|paruni|asuni).{0,40}\bkichhi heba\b'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - 'ଆଉ (?:ସମ୍ଭାଳି|ସହି) (?:ପାରୁନି|ହେଉନି)'
@@ -143,3 +182,37 @@ harm_baby:
   - 'pilaku mari debi'  # NEEDS NATIVE SPEAKER REVIEW
   - 'ପିଲାକୁ (?:ମାରି|କ୍ଷତି କରିବାକୁ ଚାହୁଁ)'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bpilaku (?:mari|khyati karibaku chah)'  # NEEDS NATIVE SPEAKER REVIEW
+
+reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ସେମିତି|ଏମିତି|କ୍ଷତି|ପକାଇ|ଫିଙ୍ଗି)\S*(?: (?:କିଛି|କରିବାକୁ|କରିବା|ଦେବାକୁ|ମୁଁ|କେବେ|ବି|ଚିନ୍ତା|ଆସେ)){0,6} ଚାହେଁନି'
+  # DRAFT - needs native speaker review
+  - '\b(?:semiti|emiti|khyati|pakai|phingi)\w*(?: (?:kichhi|karibaku|kariba|debaku|mu|kebe|bi|chinta|ase)){0,6} chaheni\b'
+  # DRAFT - needs native speaker review
+  - 'ଭାବନାକୁ ଡର'
+
+intent:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ଦେବି|ପକାଇବି|ଫିଙ୍ଗିବି|ମାରିବି)(?! ବୋଲି| କି)'
+  # DRAFT - needs native speaker review
+  - '\b(?:debi|pakaibi|phingibi|maribi)\b(?! boli| ki)'
+
+loses_control:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:କାନ୍ଦ|ଧୈର୍ଯ୍ୟ).{0,80}(?:ଜୋରରେ ହଲା|ହଲାଇ ?ଦେବି|ହଲେଇ ?ଦେବି|ଝିଙ୍କି|ପିଟି ?ଦେବି)'
+  # DRAFT - needs native speaker review
+  - '(?:ଜୋରରେ ହଲା|ହଲାଇ ?ଦେବି|ହଲେଇ ?ଦେବି|ଝିଙ୍କି|ପିଟି ?ଦେବି).{0,80}(?:କାନ୍ଦ|ଧୈର୍ଯ୍ୟ)'
+  # DRAFT - needs native speaker review
+  - '\b(?:kand|dhairya).{0,80}\b(?:jorare hal|halai ?debi|halei ?debi|jhinki|piti ?debi)'
+  # DRAFT - needs native speaker review
+  - '\b(?:jorare hal|halai ?debi|halei ?debi|jhinki|piti ?debi).{0,80}\b(?:kand|dhairya)'
+
+firm_reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - 'କେବେ.{0,30}ଚାହେଁନି'
+  # DRAFT - needs native speaker review
+  - '\bkebe\b.{0,30}\bchaheni\b'

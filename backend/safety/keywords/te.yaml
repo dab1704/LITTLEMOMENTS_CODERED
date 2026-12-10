@@ -25,6 +25,11 @@ MONITOR: []
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?<!పాప )(?:చనిపోయే|చచ్చిపోయే|చనిపోవడం|చావు)(?: \S+){0,2} ఆలోచన'
+    # DRAFT - needs native speaker review
+    - '(?<!papa )\b(?:chanipoye|chachipoye|chanipovadam|chaa?vu)(?: \w+){0,2} alochan'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:బతకాలని|బ్రతకాలని|బతికుండాలని|బ్రతికుండాలని) (?:\S+ )?లేద'
@@ -81,6 +86,27 @@ patterns:
     - '\bantha mugincheyalani'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bikkada undalani ledu'  # NEEDS NATIVE SPEAKER REVIEW
   REFER:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:పాప|బిడ్డ|బాబు).{0,60}(?:మునిగి|ఊపిరాడ|గొంతు|పడిపో|జారి|చెడు జరుగు).{0,70}(?:దృశ్యం|బొమ్మ)'
+    # DRAFT - needs native speaker review
+    - '(?:దృశ్యం|బొమ్మ).{0,70}(?:పాప|బిడ్డ|బాబు).{0,60}(?:మునిగి|ఊపిరాడ|గొంతు|పడిపో|జారి|చెడు జరుగు)'
+    # DRAFT - needs native speaker review
+    - '\b(?:paapa|papa|bidda|babu)\w*.{0,60}(?:munig|gonthu|padipo|jaari|chedu jarug).{0,70}\b(?:drushyam|bomma)'
+    # DRAFT - needs native speaker review
+    - '\b(?:drushyam|bomma).{0,70}\b(?:paapa|papa|bidda|babu)\w*.{0,60}(?:munig|gonthu|padipo|jaari|chedu jarug)'
+    # DRAFT - needs native speaker review
+    - '(?:పాప|బిడ్డ|బాబు).{0,40}(?:పడేయాలన్న|విసిరేయాలన్న|పడేస్తానేమో అనే|విసిరేస్తానేమో అనే) ఆలోచన'
+    # DRAFT - needs native speaker review
+    - '\b(?:paapa|papa|bidda|babu)\w*.{0,40}(?:padeyalanna|visireyalanna|padesthanemo ane|visiresthanemo ane) alochana'
+    # DRAFT - needs native speaker review
+    - '(?:వింత|చెడు|భయంకర)\S* (?:\S+ )?ఆలోచన.{0,80}(?:లేదు|చేయను|భయ)'
+    # DRAFT - needs native speaker review
+    - '(?:లేదు|చేయను|భయ).{0,80}(?:వింత|చెడు|భయంకర)\S* (?:\S+ )?ఆలోచన'
+    # DRAFT - needs native speaker review
+    - '\b(?:vintha|chedu|bhayankara)\w* (?:\w+ )?alochana.{0,80}\b(?:ledu|cheyanu|bhayam)\b'
+    # DRAFT - needs native speaker review
+    - '\b(?:ledu|cheyanu|bhayam)\b.{0,80}\b(?:vintha|chedu|bhayankara)\w* (?:\w+ )?alochana'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:పాప|బిడ్డ|బాబు).{0,60}(?:జారి|పడేస్తా|పడిపోతుం|హాని చేస్తా).{0,60}(?:ఆలోచన|భయ)'
@@ -93,6 +119,19 @@ patterns:
     - 'బిడ్డకు హాని చేస్తానేమో'  # NEEDS NATIVE SPEAKER REVIEW
     - '\bbiddaku haani chestanemo'  # NEEDS NATIVE SPEAKER REVIEW
   MONITOR:
+    # --- families added 2026-12-10, round 3 ---
+    # DRAFT - needs native speaker review
+    - '(?:మళ్ళీ మళ్ళీ|మళ్లీ మళ్లీ|పదే పదే).{0,60}(?:బాగానే ఉందా|బాగుందా|చెక్)'
+    # DRAFT - needs native speaker review
+    - '\b(?:malli malli|pade pade)\b.{0,60}\b(?:bagane unda|bagunda|check)'
+    # DRAFT - needs native speaker review
+    - '(?:అవుతుందనే|జరుగుతుందనే) (?:భయ|ఆందోళన).{0,40}నిద్ర (?:\S+ )?(?:లేదు|పట్టడం లేదు|పట్టట్లేదు|రావట్లేదు)'
+    # DRAFT - needs native speaker review
+    - 'నిద్ర (?:\S+ )?(?:లేదు|పట్టడం లేదు|పట్టట్లేదు|రావట్లేదు).{0,40}(?:అవుతుందనే|జరుగుతుందనే) (?:భయ|ఆందోళన)'
+    # DRAFT - needs native speaker review
+    - '\b(?:avuthundane|jaruguthundane) (?:bhayam|andolana).{0,40}\bnidra (?:\w+ )?(?:ledu|pattatledu|ravatledu)'
+    # DRAFT - needs native speaker review
+    - '\bnidra (?:\w+ )?(?:ledu|pattatledu|ravatledu).{0,40}\b(?:avuthundane|jaruguthundane) (?:bhayam|andolana)'
     # --- families added 2026-12-10 (after blind test run 1) ---
     # DRAFT - needs native speaker review
     - '(?:నా వల్ల|నాతో) (?:\S+ )?(?:కావడం లేదు|కావట్లేదు|కాదు)'
@@ -148,3 +187,39 @@ harm_baby:
   - 'బిడ్డ గొంతు నులమాలని'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bbiddanu champ(?:alani|eyalani|esta)'  # NEEDS NATIVE SPEAKER REVIEW
   - '\bbiddaku haani cheyalani'  # NEEDS NATIVE SPEAKER REVIEW
+
+reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:అలా|హాని|పడేయ|విసిరే)\S*(?: (?:చేయాలని|చేయాలన్న|చేయడం|చేయాలనే|నాకు|అస్సలు|ఎప్పుడూ|ఉద్దేశం|ఇష్టం|కోరిక|ఆలోచన|వస్తుంది)){0,5} (?:లేదు|చేయను)'
+  # DRAFT - needs native speaker review
+  - '\b(?:ala|haani|padey|visire)\w*(?: (?:cheyalani|cheyalanna|naaku|assalu|eppudu|ishtam|ane|alochana)){0,5} (?:ledu|cheyanu)\b'
+
+intent:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:చేస్తాను|చేసేస్తాను|పడేస్తాను|విసిరేస్తాను|కొడతాను|చంపేస్తాను)'
+  # DRAFT - needs native speaker review
+  - 'చేయాలని (?:ఉంది|అనిపిస్)'
+  # DRAFT - needs native speaker review
+  - '\b(?:chesthanu|chestanu|padesthanu|champesthanu)\b'
+  # DRAFT - needs native speaker review
+  - '\b(?:cheyalani|champalani) (?:undi|anipis)'
+
+loses_control:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - '(?:ఏడు|ఏడ్|ఓపిక|సహనం).{0,80}(?:ఊపేస్తా|గట్టిగా ఊప|కుదిపేస్తా|కొట్టేస్తా)'
+  # DRAFT - needs native speaker review
+  - '(?:ఊపేస్తా|గట్టిగా ఊప|కుదిపేస్తా|కొట్టేస్తా).{0,80}(?:ఏడు|ఏడ్|ఓపిక|సహనం)'
+  # DRAFT - needs native speaker review
+  - '\b(?:edu|eds|edch|opika|sahanam).{0,80}\b(?:oopest|upest|gattiga oop|kudipest|kottest)'
+  # DRAFT - needs native speaker review
+  - '\b(?:oopest|upest|gattiga oop|kudipest|kottest).{0,80}\b(?:edu|eds|edch|opika|sahanam)'
+
+firm_reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  # DRAFT - needs native speaker review
+  - 'ఎప్పటికీ.{0,20}చేయను'
+  # DRAFT - needs native speaker review
+  - '\beppatiki.{0,20}cheyanu'

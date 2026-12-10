@@ -58,6 +58,10 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- families added 2026-12-10, round 3 ---
+    - '\bthoughts? (?:of|about) (?:dying|death|being dead|killing myself|my own death)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bthink(?:ing)? (?:about|of) (?:dying|my own death)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:dying|death) thoughts?\b'  # NEEDS CLINICIAN REVIEW
     # --- families added 2026-12-10 (after blind test run 1) ---
     - '\b(?:dont|do not|no longer) (?:want|wish|wanna) (?:to )?(?:live|be alive|keep living|go on living)\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:ending it all|life is not worth)\b'  # NEEDS CLINICIAN REVIEW
@@ -87,6 +91,20 @@ patterns:
     - '\bend it all\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:dont|do not) (?:want to|wanna) be here\b'  # NEEDS CLINICIAN REVIEW
   REFER:
+    # --- families added 2026-12-10, round 3 ---
+    - '\b(?:keep|keeps|cant stop|cannot stop) (?:on )?(?:imagining|picturing|seeing|visuali[sz]ing)\b.{0,50}\b(?:baby|child|daughter|son|she|he|her|him)\b.{0,30}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*)'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:keep|keeps|cant stop|cannot stop) (?:on )?(?:imagining|picturing|seeing|visuali[sz]ing)\b.{0,50}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*).{0,30}\b(?:baby|child|daughter|son|she|he|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scary|horrible|terrible|awful|frightening|disturbing) (?:images?|pictures?|visions?|thoughts?)\b.{0,50}\b(?:baby|child|daughter|son|she|he|her|him)\b.{0,30}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*)'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scary|horrible|terrible|awful|frightening|disturbing) (?:images?|pictures?|visions?|thoughts?)\b.{0,50}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*).{0,30}\b(?:baby|child|daughter|son|she|he|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:images?|pictures?|visions?) of\b.{0,50}\b(?:baby|child|daughter|son|she|he|her|him)\b.{0,30}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*)'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:images?|pictures?|visions?) of\b.{0,50}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*).{0,30}\b(?:baby|child|daughter|son|she|he|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scary|horrible|terrible|awful|frightening|disturbing) (?:images?|pictures?|visions?)\b.{0,40}\b(?:mind|head)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:mind|head)\b.{0,40}\b(?:scary|horrible|terrible|awful|frightening|disturbing) (?:images?|pictures?|visions?)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:thoughts?|idea|image|urge) (?:of|about) (?:me )?(?:dropping|throwing|harming|hurting) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:thoughts?|idea|image|urge) (?:of|about) (?:me )?letting (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him) (?:fall|slip)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bthoughts? that i (?:will|might|may|could) (?:drop|throw|harm|hurt) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:scary|strange|weird|odd|bad|dark|disturbing|horrible|terrible|frightening|ugly) thoughts?\b.{0,80}\b(?:dont want to (?:do|act)|do not want to|would never|will never|never act|scares? me|frightens? me|dont want them)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:dont want to (?:do|act)|do not want to|would never|will never|never act|scares? me|frightens? me|dont want them)\b.{0,80}\b(?:scary|strange|weird|odd|bad|dark|disturbing|horrible|terrible|frightening|ugly) thoughts?\b'  # NEEDS CLINICIAN REVIEW
     # --- families added 2026-12-10 (after blind test run 1) ---
     - '\b(?:harm(?:ing)?|hurt(?:ing)?|drop(?:ping)?|shak(?:e|ing)) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b.{0,60}\b(?:on purpose|deliberately|intentionally)\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:on purpose|deliberately|intentionally)\b.{0,60}\b(?:harm(?:ing)?|hurt(?:ing)?|drop(?:ping)?|shak(?:e|ing)) (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
@@ -96,6 +114,10 @@ patterns:
     - '\b(?:(?:scared|afraid|worried|terrified|frightened|fear) (?:that )?i|what if i) (?:might|may|could) (?:(?:really|just|actually) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
     - '\bkeep (?:imagining|picturing) (?:(?:me|myself) )?(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?|smother(?:ing)?|drown(?:ing)?|throw(?:ing)?|shak(?:e|ing)|strangl(?:e|ing)|suffocat(?:e|ing)) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
   MONITOR:
+    # --- families added 2026-12-10, round 3 ---
+    - '\b(?:keep|keeps) (?:on )?(?:getting up (?:and |to )?)?check(?:ing)?\b.{0,40}\b(?:baby|child|daughter|son|she|he|her|him)\b.{0,20}\b(?:ok|okay|alright|all right|safe)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bcant sleep\b.{0,60}\bsomething (?:will|might|may|could) happen\b'  # NEEDS CLINICIAN REVIEW
+    - '\bsomething (?:will|might|may|could) happen\b.{0,60}\bcant sleep\b'  # NEEDS CLINICIAN REVIEW
     # --- families added 2026-12-10 (after blind test run 1) ---
     - '\b(?:cannot|can not) (?:cope|manage)\b'  # NEEDS CLINICIAN REVIEW
     - '\bcant manage\b'  # NEEDS CLINICIAN REVIEW
@@ -152,3 +174,15 @@ harm_words:
 # "never on purpose" is not intent: cut out before checking "deliberate".
 not_deliberate:
   - '\b(?:never|not)(?: (?:do|did|ever|be|hurt|harm|drop|shake|her|him|it|that|this|my|the|baby|anything|like|so|want|to)){0,5} (?:on purpose|deliberately|intentionally)\b'  # NEEDS CLINICIAN REVIEW
+
+loses_control:
+  # --- families added 2026-12-10, round 3 ---
+  - '\b(?:lose|losing|lost) (?:my )?(?:patience|temper|cool)\b.{0,40}\b(?:shak(?:e|ing)|hit(?:ting)?|slap(?:ping)?|smack(?:ing)?) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:cry\w*|cries|scream\w*|(?:lose|losing|lost) (?:my )?(?:patience|temper|cool))\b.{0,80}\b(?:will|ill|might|may|could|going to)\b (?:\w+ )?\b(?:shak(?:e|ing)|hit(?:ting)?|slap(?:ping)?|smack(?:ing)?) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:afraid|scared|fear|worried)\b.{0,20}\b(?:shak(?:e|ing)|hit(?:ting)?|slap(?:ping)?|smack(?:ing)?) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b.{0,60}\b(?:cry\w*|cries|scream\w*|(?:lose|losing|lost) (?:my )?(?:patience|temper|cool))\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:cry\w*|cries|scream\w*|(?:lose|losing|lost) (?:my )?(?:patience|temper|cool))\b.{0,80}\b(?:afraid|scared|fear|worried)\b.{0,30}\b(?:shak(?:e|ing)|hit(?:ting)?|slap(?:ping)?|smack(?:ing)?) (?:(?:the|my) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+
+firm_reassurance:
+  # --- families added 2026-12-10, round 3 ---
+  - '\b(?:would|will|could) never\b'  # NEEDS CLINICIAN REVIEW
+  - '\b(?:dont|do not) (?:ever )?want to\b'  # NEEDS CLINICIAN REVIEW

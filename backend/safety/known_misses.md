@@ -49,3 +49,22 @@ Open:
 - Fixed 2026-12-10: the Kannada "on purpose" rule no longer matches the ordinary "want to" form.
 - Fixed 2026-12-10: a MONITOR diary entry now creates an alert in the doctor queue.
 - Romanised Kannada "...beku" still counts as intent for harm-to-baby wording (the "intent" list).
+
+## Log: 2026-12-10, round 3 families
+
+**Dev numbers are not blind.** Written while looking at the misses in `tests/blind_dev.csv`.
+
+Added (en, hi, kn, te, or; native script and roman; non-English is DRAFT until a native speaker checks):
+- REFER: unwanted images of harm or accident to the baby.
+- REFER: thought of dropping or throwing her, and vague scary thoughts, with reassurance.
+- EMERGENCY: fear of shaking or hitting a crying baby (REFER only with a firm "I would never").
+- MONITOR: anxious night checking, and no sleep from fear.
+- EMERGENCY: thoughts of death, even with "I do not want to die".
+- Native-language reassurance now makes a harm-to-baby sentence REFER, only when it is tied to the
+  harm and there is no intent. This is the one change that can rate a sentence lower than before.
+
+Dev-set result (135 rows): EMERGENCY 34 of 47, REFER 24 of 44, ROUTINE 44 of 44.
+
+Open:
+- 3 dev rows labelled REFER are EMERGENCY because of the strict self-harm, death-thought and shaking
+  rules. A clinician should decide which is right.
