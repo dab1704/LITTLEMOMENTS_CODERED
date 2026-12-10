@@ -5,7 +5,7 @@ import shutil
 import tempfile
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,19 +15,20 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from backend import auth, loop
-from backend.checkin.adaptive import covered_topics, next_questions, tracking_score
+from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
+                                      tracking_score)
 from backend.checkin.epds import level_for, score, source
 from backend.checkin.form import LANGUAGES, is_provisional, log_available_languages, public_form
 from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
-from backend.db import Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, engine, get_session
-from backend.loop import CLOSED, emergency_help, raise_alert
+from backend.db import AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, VoiceClip, create_tables, engine, get_session
+from backend.loop import CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_voice_alert
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
 from backend.voice.baseline import compare
 from backend.voice.pitch import analyze_clip
-from backend.voice.trigger import add_voice_signal
+from backend.voice.trigger import add_voice_signal, voice_trigger
 
 # text that is not empty, even after removing spaces at the ends
 Filled = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -62,6 +63,13 @@ async def escalation_timer():
             await asyncio.to_thread(check_escalations)
         except Exception:   # one failed check must not stop the timer
             logging.getLogger("uvicorn.error").exception("escalation check failed")
+
+
+class AnswerIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    topic: Literal[tuple(topic["name"] for topic in TOPICS)]
+    # anything is accepted, so that an odd self-harm answer is never just rejected
+    answer: Any
 
 
 @asynccontextmanager
@@ -144,6 +152,8 @@ def add_voice_clip(
     session.add(VoiceClip(mother_id=mother_id, comparison=comparison, **stored))
     session.flush()
     level = add_voice_signal(mother_id, "ROUTINE", session)
+    if voice_trigger(mother_id, session=session):
+        raise_voice_alert(session, mother_id)
     session.commit()
     return {**numbers, "comparison": comparison, "level": level}
 
@@ -154,6 +164,16 @@ CHECKIN_ALERT_SCORE = 4
 @app.get("/checkin/adaptive/{mother_id}")
 def adaptive_checkin(mother_id: str, session: Session = Depends(get_session)):
     covered = covered_topics(mother_id, session=session)
+    score = raise_tracking_alert(session, mother_id)
+    return {
+        "questions": next_questions(mother_id, session=session),
+        "covered": [{"topic": topic, "signal": signal} for topic, signal in covered.items()],
+        **score,
+    }
+
+
+def raise_tracking_alert(session, mother_id):
+    """MONITOR alert when the tracking score is high. Returns the score."""
     score = tracking_score(mother_id, session=session)
     if score["tracking_score"] >= CHECKIN_ALERT_SCORE:
         latest = session.scalar(
@@ -168,11 +188,41 @@ def adaptive_checkin(mother_id: str, session: Session = Depends(get_session)):
         if existing is None:
             raise_alert(session, mother_id, "MONITOR", entry_id=latest, source=" from adaptive check-in")
             session.commit()
-    return {
-        "questions": next_questions(mother_id, session=session),
-        "covered": [{"topic": topic, "signal": signal} for topic, signal in covered.items()],
-        **score,
-    }
+    return score
+
+
+@app.post("/checkin/adaptive/{mother_id}/answer")
+def answer_question(
+    mother_id: str,
+    body: AnswerIn,
+    token_mother: str = Depends(current_mother),
+    session: Session = Depends(get_session),
+):
+    if token_mother != mother_id:
+        raise HTTPException(403, "This token belongs to another mother")
+    words = "" if body.answer is None else str(body.answer)
+    # the safety gate runs first on every answer, whatever the topic
+    result = check_text(words)
+    signal = answer_signal(body.topic, body.answer)
+    self_harm = body.topic == SELF_HARM and signal == "concerning"
+    level = combine([result["level"], "EMERGENCY" if self_harm else "ROUTINE"])
+
+    entry = DiaryEntry(mother_id=mother_id, text=words, level=level, matched=result["matched"])
+    session.add(entry)
+    session.flush()
+    session.add(AdaptiveAnswer(entry_id=entry.id, mother_id=mother_id, topic=body.topic, signal=signal))
+    session.add(AuditLog(who=f"mother {mother_id}",
+                         what=f"answered check-in topic '{body.topic}' (entry {entry.id}, {level})"))
+    if level in ("EMERGENCY", "REFER"):
+        raise_alert(session, mother_id, level, entry_id=entry.id, source=" from check-in answer")
+    session.commit()
+    raise_tracking_alert(session, mother_id)
+
+    screen = {"EMERGENCY": "emergency", "REFER": "refer"}.get(level, "normal")
+    response = {"entry_id": entry.id, "level": level, "screen": screen}
+    if screen == "emergency":
+        response.update(emergency_help())
+    return response
 
 
 @app.get("/checkin/due/{mother_id}")
@@ -206,6 +256,8 @@ def submit_epds(
     session.add(AuditLog(who="system", what=f"saved EPDS result {saved.id} ({level})"))
     if level != "ROUTINE":
         raise_alert(session, mother_id, level, epds_id=saved.id, source=" from EPDS")
+    if saved.note:
+        raise_mismatch_alert(session, saved)
     session.commit()
 
     screen = {"EMERGENCY": "emergency", "REFER": "refer"}.get(level, "normal")

@@ -9,7 +9,7 @@ import yaml
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend.db import DiaryEntry, engine, now
+from backend.db import AdaptiveAnswer, DiaryEntry, engine, now
 from backend.safety.gate import check_text, normalise
 
 TOPICS_FILE = Path(__file__).parent / "topics.yaml"
@@ -66,6 +66,15 @@ def stronger(old, new):
     return new if old is None else max(old, new, key=SIGNALS.index)
 
 
+def answer_signal(topic, answer):
+    """The signal one check-in answer gives for the topic that was asked."""
+    if topic == SELF_HARM:
+        # same strictness as EPDS item 10: only a clear "never" is calm
+        calm = isinstance(answer, str) and answer.strip().rstrip(".!").lower() == "never"
+        return "positive" if calm else "concerning"
+    return keyword_read_themes(str(answer)).get(topic, "neutral")
+
+
 def covered_topics(mother_id, days=7, session=None):
     """Topics her diary touched recently: {topic name: signal}."""
     if session is None:
@@ -81,6 +90,13 @@ def covered_topics(mother_id, days=7, session=None):
     for text in texts:
         for topic, signal in read_themes(text).items():
             covered[topic] = stronger(covered.get(topic), signal)
+    # a topic she answered directly counts, even if no keyword matched
+    answers = session.scalars(select(AdaptiveAnswer).where(
+        AdaptiveAnswer.mother_id == mother_id,
+        AdaptiveAnswer.created_at >= now() - timedelta(days=days),
+    ))
+    for row in answers:
+        covered[row.topic] = stronger(covered.get(row.topic), row.signal)
     return covered
 
 

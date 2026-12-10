@@ -4,7 +4,7 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 
 ## Read this first
 
-- **Staff endpoints and `POST /checkin/epds` check who is calling. All other mother endpoints are open.**
+- **Staff endpoints, the banner and `POST /checkin/epds` check who is calling. All other mother endpoints are open.**
   Do not use real patient data yet.
 - **`level`** is one of `ROUTINE`, `MONITOR`, `REFER`, `EMERGENCY` (lowest to highest).
 - **When `screen` is `"emergency"`**, show `message` and `helplines` at once.
@@ -27,15 +27,15 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 | `GET /alerts` | staff | built |
 | `GET /alerts/escalated` | staff | built |
 | `GET /queue` | staff | built |
-| `GET /notifications` | staff | built |
+| `GET /on_call_list` | staff | built |
 | `POST /alerts/{alert_id}/acknowledge` | doctor, on_call_phc | built |
 | `POST /alerts/{alert_id}/advance` | doctor, on_call_phc | built |
 | `POST /alerts/{alert_id}/dismiss` | doctor | built |
 | `GET /alerts/{alert_id}/notes` | staff | built |
 | `POST /alerts/{alert_id}/notes` | staff | built |
-| `GET /mother/{mother_id}/banner` | none | built |
+| `GET /mother/{mother_id}/banner` | her session, or staff | built |
 | `GET /config/thresholds` | none | built |
-| `POST /checkin/answer` | mother session | PLANNED |
+| `POST /checkin/adaptive/{mother_id}/answer` | her own session | built |
 
 ## Mother session
 
@@ -47,6 +47,9 @@ For testing, run this and copy the printed token:
 ```
 
 Tokens do not expire yet.
+
+**Demo mode** (`MINDMOM_DEMO=1`): `python -m backend.seed_demo` prints a session token for each demo
+mother. **Outside demo mode nothing gives a mother a token yet** (enrolment is PLANNED).
 
 ---
 
@@ -149,17 +152,19 @@ Request: no body. Response: a list of alert objects. An unknown `status` returns
 
 `GET /alerts/escalated` · auth: staff
 
-Alerts still `open` after the threshold. Request: no body. Response: a list of alert objects with `escalated_at` set.
+EMERGENCY alerts still `open` after `escalate_after_minutes`, and REFER alerts after
+`escalate_refer_hours`. MONITOR alerts never escalate. Request: no body. Response: a list of alert objects with `escalated_at` set.
 
-## Notifications
+## On-call list
 
-`GET /notifications` · auth: staff (only your own; on-call staff receive escalations)
+`GET /on_call_list` · auth: staff (only your own; on-call staff receive escalations)
 
 ```json
 [{"id": 3, "alert_id": 3, "created_at": "2026-12-10T15:42:45.789879Z"}]
 ```
 
-**In-app only. No SMS or phone call is sent**, so the app has to poll this.
+**This is an in-app list plus a server log line. It is NOT a real SMS or phone call.**
+Nobody is told unless their app asks for this list, so do not describe it as paging a doctor.
 
 ## Queue
 
@@ -169,12 +174,19 @@ Every alert not yet closed (`outcome` or `dismissed`). EMERGENCY, then REFER, th
 Each item is an alert object whose `why_flagged` is:
 
 ```json
-{"matched_phrases": ["want to die"], "voice_trigger": false, "epds": null,
+{"reason": null, "matched_phrases": ["want to die"], "voice_trigger": false, "epds": null,
  "tracking_score": 1, "statement": "Screening flag, not a diagnosis"}
 ```
 
 `epds` is `null` or `{"total": 14, "item10_points": 0, "level": "REFER", "provisional": false}`.
-**Always show `statement`.**
+**Always show `statement`.** `reason` is the EPDS or voice text, `null` for diary alerts.
+
+A voice trigger creates a MONITOR alert (no `entry_id`, no `epds_id`), at most one per mother per
+7 days, with `why_flagged` "Voice change vs her own baseline (trigger, not a diagnosis)".
+
+`mismatch` is `null` or "Answers and diary differ: check gently". After an EPDS, a mismatch creates a
+MONITOR alert with that text as `why_flagged`, unless she already has an unclosed alert, which then
+shows it in `mismatch`.
 
 ## Acknowledge
 
@@ -195,6 +207,9 @@ Errors: `403` · `404` `{"detail": "Alert not found"}` · `409` `{"detail": "Ale
 Response: the alert object. `note` is required. `to` is optional but recommended: it stops a double tap
 moving two steps. For the last step (`attended` → `outcome`) also send `outcome`:
 `helped`, `referred_on`, `declined` or `lost_to_followup`.
+
+`declined` and `lost_to_followup` may be sent from `acknowledged`, `contacted`, `booked` or `attended`
+and close the alert at once. `helped` and `referred_on` need `attended`. From `open` you get `409`.
 
 Errors: `403` · `404` · `409` `{"detail": "Steps cannot be skipped: the next step is contacted"}` or alert closed ·
 `422` empty note, or `outcome` missing or sent too early.
@@ -229,7 +244,9 @@ Errors: `404` · `422` empty note.
 
 ## Emergency banner
 
-`GET /mother/{mother_id}/banner` · auth: none
+`GET /mother/{mother_id}/banner` · auth: **her own mother session token, or any staff token**
+
+The app must keep her token after it is closed, or the banner cannot be shown.
 
 Request: no body. Ask on every app start and while the app is open.
 
@@ -242,18 +259,21 @@ Request: no body. Ask on every app start and while the app is open.
 {"active": false, "message": null, "helplines": []}
 ```
 
-Active while any EMERGENCY alert of hers has no named acknowledgement. Errors: none.
+Active while any EMERGENCY alert of hers has no named acknowledgement.
+
+Errors: `401` no valid token · `403` `{"detail": "This token belongs to another mother"}`.
 
 ## Thresholds
 
 `GET /config/thresholds` · auth: none. **Show these on the staff screen.**
 
 ```json
-{"escalate_after_minutes": 1, "demo_mode": true, "epds_refer": 13, "epds_monitor": 10,
+{"escalate_after_minutes": 1, "escalate_refer_hours": 24, "demo_mode": true, "epds_refer": 13, "epds_monitor": 10,
  "tracking_score_monitor": 4, "voice_low_clips": 3, "voice_days": 7}
 ```
 
-`escalate_after_minutes` is 10 normally, 1 in demo mode. Errors: none.
+`escalate_after_minutes` (EMERGENCY) is 10 normally, 1 in demo mode. `escalate_refer_hours` (REFER)
+is 24 by default. MONITOR never escalates. Errors: none.
 
 ## Adaptive check-in questions
 
@@ -270,10 +290,31 @@ Request: no body. A score of 4 or more also creates a MONITOR alert.
  "label": "tracking score, not a validated score"}
 ```
 
-(Lists are shortened here.) **Do not show the `direct: true` question until `POST /checkin/answer` exists:**
-there is nowhere safe to send the answer.
+(Lists are shortened here.) Send each answer to the endpoint below.
 
 Errors: none. An unknown mother gets all 10 questions.
+
+## Answer a check-in question
+
+`POST /checkin/adaptive/{mother_id}/answer` · auth: **her own mother session token**
+
+```json
+{"topic": "thoughts of self-harm", "answer": "sometimes"}
+```
+
+```json
+{"entry_id": 5, "level": "EMERGENCY", "screen": "emergency",
+ "message": "We're here with you. Please talk to someone now.",
+ "helplines": [{"name": "Tele MANAS", "number": "14416"}, {"name": "Emergency", "number": "112"}]}
+```
+
+- `topic` is the `topic` string from the question. `answer` is her words, or the button she tapped.
+- **Self-harm:** only `"never"` (any capitals) is calm. Anything else, including `"no"`, `""` or `null`,
+  is `EMERGENCY`: alert, banner and helplines. **Offer a button that sends exactly `never`.**
+- Every answer goes through the safety gate. Other topics count toward the tracking score;
+  at 4 or more a MONITOR alert is created.
+
+Errors: `401` no mother session · `403` another mother's token · `422` unknown `topic` or missing field.
 
 ## EPDS due
 
@@ -337,23 +378,3 @@ Errors: `401` `{"detail": "Mother session required"}` · `422` fewer or more tha
 a value outside 0 to 3, a missing or unknown `lang`, or any extra field such as `mother_id`.
 
 `provisional` is `true` for the Kannada draft: the total is computed but not validated. Item 10 works the same.
-
----
-
-# PLANNED (not built)
-
-These return `404` today. The shapes below are **proposals** and may change.
-
-## Answer a check-in question (PLANNED)
-
-`POST /checkin/answer` · auth: mother session. For self-harm, anything but a clear "no" must be `EMERGENCY`.
-
-```json
-{"topic": "thoughts of self-harm", "answer": "yes"}
-```
-
-```json
-{"level": "EMERGENCY", "screen": "emergency", "message": "...", "helplines": []}
-```
-
-Errors: `401` · `422`.

@@ -103,7 +103,7 @@ def test_old_token_stops_working(client, db, doctor):
 
 
 @pytest.mark.parametrize("method, path", [
-    ("get", "/alerts"), ("get", "/alerts/escalated"), ("get", "/queue"), ("get", "/notifications"),
+    ("get", "/alerts"), ("get", "/alerts/escalated"), ("get", "/queue"), ("get", "/on_call_list"),
     ("post", "/alerts/1/acknowledge"), ("post", "/alerts/1/advance"), ("post", "/alerts/1/dismiss"),
     ("get", "/alerts/1/notes"), ("post", "/alerts/1/notes"),
 ])
@@ -204,9 +204,9 @@ def test_escalation_after_the_threshold(client, db, doctor, monkeypatch):
     age_alerts(db, 11)
     [alert] = client.get("/alerts/escalated", headers=doctor).json()
     assert alert["escalated_at"]
-    [note] = client.get("/notifications", headers=on_call).json()
+    [note] = client.get("/on_call_list", headers=on_call).json()
     assert note["alert_id"] == alert["id"]
-    assert client.get("/notifications", headers=doctor).json() == []
+    assert client.get("/on_call_list", headers=doctor).json() == []
     with Session(db) as session:
         assert escalate_overdue(session) == 0       # only once
 
@@ -232,11 +232,12 @@ def test_demo_mode_escalates_after_one_minute():
 # --- banner ---
 
 def test_banner_stays_until_a_named_human_acknowledges(client, db, doctor):
+    client.headers.update(staff_headers(db, "nurse", "Nurse Banner"))
     assert client.get("/mother/m1/banner").json()["active"] is False
     emergency(client)
     write(client, "She slept well.")       # more app use does not clear it
     for _ in range(2):                     # closing and reopening the app
-        banner = TestClient(app).get("/mother/m1/banner").json()
+        banner = TestClient(app, headers=doctor).get("/mother/m1/banner").json()
         assert banner["active"] is True and banner["message"]
         assert [h["number"] for h in banner["helplines"]] == ["14416", "112"]
     assert client.get("/mother/m2/banner").json()["active"] is False
@@ -245,6 +246,7 @@ def test_banner_stays_until_a_named_human_acknowledges(client, db, doctor):
 
 
 def test_second_emergency_keeps_banner_active(client, doctor):
+    client.headers.update(doctor)
     emergency(client)
     emergency(client)
     client.post("/alerts/1/acknowledge", headers=doctor)

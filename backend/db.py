@@ -51,6 +51,17 @@ class VoiceClip(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class AdaptiveAnswer(Base):
+    """Which check-in topic a diary entry answered, and the signal it gave."""
+    __tablename__ = "adaptive_answers"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    entry_id: Mapped[int] = mapped_column(ForeignKey("diary_entries.id"))
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    topic: Mapped[str]
+    signal: Mapped[str]  # positive / neutral / concerning
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class MotherSession(Base):
     __tablename__ = "mother_sessions"
     token_hash: Mapped[str] = mapped_column(primary_key=True)
@@ -124,9 +135,9 @@ class AlertNote(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
-class Notification(Base):
-    """In-app notice for on-call staff. No SMS or phone call is sent."""
-    __tablename__ = "notifications"
+class OnCallListItem(Base):
+    """An in-app list for on-call staff. NOT a real SMS or phone call."""
+    __tablename__ = "on_call_list"
     id: Mapped[int] = mapped_column(primary_key=True)
     staff_id: Mapped[int] = mapped_column(ForeignKey("staff.id"))
     alert_id: Mapped[int] = mapped_column(ForeignKey("alerts.id"))

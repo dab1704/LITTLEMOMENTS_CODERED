@@ -2,27 +2,37 @@
 
 open -> acknowledged -> contacted -> booked -> attended -> outcome
 (or dismissed by a doctor, with a written reason)
+"declined" and "lost_to_followup" can close it from any step after "open".
+
+Escalating adds the alert to the on-call staff's on_call_list (shown in the app)
+and writes a log line. It does NOT send an SMS or make a phone call.
 """
 import logging
 from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, StringConstraints
-from sqlalchemy import case, select, update
+from sqlalchemy import and_, case, or_, select, update
 from sqlalchemy.orm import Session
 
 from backend import config
-from backend.auth import current_staff, require_role
-from backend.checkin.adaptive import tracking_score
+from backend.auth import bearer, current_staff, require_role
+from backend.checkin.adaptive import SELF_HARM, tracking_score
 from backend.checkin.epds import MONITOR_AT, REFER_AT
-from backend.db import (Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Notification, Staff,
+from backend.checkin.mismatch import NOTE
+from backend.checkin.mother_session import fingerprint
+from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, MotherSession, OnCallListItem, Staff,
                         get_session, now)
 from backend.voice.trigger import DAYS, LOW_CLIPS_NEEDED, voice_trigger
 
 STEPS = ["open", "acknowledged", "contacted", "booked", "attended", "outcome"]
 CLOSED = ("outcome", "dismissed")
 OUTCOMES = Literal["helped", "referred_on", "declined", "lost_to_followup"]
+EARLY_OUTCOMES = ("declined", "lost_to_followup")
+VOICE_REASON = "Voice change vs her own baseline (trigger, not a diagnosis)"
+VOICE_ALERT_DAYS = 7
 CAN_ACT = require_role("doctor", "on_call_phc")
 STATEMENT = "Screening flag, not a diagnosis"
 TRACKING_SCORE_MONITOR = 4
@@ -43,7 +53,7 @@ class DismissIn(BaseModel):
 class AdvanceIn(BaseModel):
     note: Written
     to: str | None = None              # optional: the step you expect to move to
-    outcome: OUTCOMES | None = None    # only for the last step
+    outcome: OUTCOMES | None = None    # for the last step, or an early decline / loss
 
 
 def emergency_help():
@@ -61,9 +71,39 @@ def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="
     alert = Alert(mother_id=mother_id, entry_id=entry_id, epds_id=epds_id, level=level)
     session.add(alert)
     session.flush()
-    about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}"
+    about = f"entry {entry_id}" if entry_id else f"EPDS result {epds_id}" if epds_id else f"mother {mother_id}"
     what = f"created alert {alert.id} ({level}) for {about}{source}"
     session.add(AuditLog(who="system", what=what))
+
+
+def is_voice_alert(alert):
+    """Voice alerts are the only ones with no diary entry and no EPDS result."""
+    return alert.entry_id is None and alert.epds_id is None
+
+
+def raise_voice_alert(session, mother_id):
+    """Add a MONITOR alert, at most one per mother per week. Never edits others."""
+    recent = session.scalar(select(Alert.id).where(
+        Alert.mother_id == mother_id, Alert.entry_id.is_(None), Alert.epds_id.is_(None),
+        Alert.created_at > now() - timedelta(days=VOICE_ALERT_DAYS),
+    ).limit(1))
+    if recent is None:
+        raise_alert(session, mother_id, "MONITOR", source=" from voice trigger")
+
+
+def raise_mismatch_alert(session, result):
+    """MONITOR alert for "answers and diary differ". Never edits an alert.
+
+    If she already has an unclosed alert it is MONITOR or higher, so a new one
+    would not raise her level: the note shows on that alert in the queue.
+    """
+    unclosed = session.scalar(select(Alert.id).where(
+        Alert.mother_id == result.mother_id, Alert.status.not_in(CLOSED)).limit(1))
+    if unclosed is None:
+        raise_alert(session, result.mother_id, "MONITOR", epds_id=result.id, source=" from mismatch")
+    else:
+        what = f"mismatch noted for EPDS result {result.id}; alert {unclosed} already open"
+        session.add(AuditLog(who="system", what=what))
 
 
 def stamp(value):
@@ -72,12 +112,27 @@ def stamp(value):
 
 def epds_reason(result):
     """Plain reason shown to the clinician for an EPDS alert."""
-    reasons = [f"EPDS total {result.total}"]
+    # a ROUTINE result only ever has an alert because of a mismatch
+    reasons = [NOTE if result.level == "ROUTINE" else f"EPDS total {result.total}"]
     if result.item10_points > 0:
         reasons.append("item 10 (self-harm) above 0")
     if result.provisional:
         reasons.append("PROVISIONAL: Kannada team translation, not validated")
     return "; ".join(reasons)
+
+
+def alert_reason(alert, result, session):
+    """The one-line "why" for an alert, or None for a diary text alert."""
+    if is_voice_alert(alert):
+        return VOICE_REASON
+    if result:
+        return epds_reason(result)
+    answered = session.scalar(select(AdaptiveAnswer).where(AdaptiveAnswer.entry_id == alert.entry_id))
+    if answered is None:
+        return None
+    if answered.topic == SELF_HARM and answered.signal == "concerning":
+        return "Check-in answer on self-harm was not a clear 'never'"
+    return f"Check-in answer about {answered.topic}"
 
 
 def alert_to_dict(alert, session):
@@ -90,7 +145,7 @@ def alert_to_dict(alert, session):
         "entry_id": alert.entry_id,
         "epds_id": alert.epds_id,
         "note": result.note if result else None,
-        "why_flagged": epds_reason(result) if result else None,
+        "why_flagged": alert_reason(alert, result, session),
         "created_at": stamp(alert.created_at),
         "acknowledged_by": alert.acknowledged_by,
         "acknowledged_at": stamp(alert.acknowledged_at),
@@ -126,17 +181,20 @@ def saved(session, alert):
 # --- escalation ---
 
 def escalate_overdue(session):
-    """Mark alerts that stayed "open" too long and notify on-call staff."""
-    cutoff = now() - timedelta(minutes=config.ESCALATE_AFTER_MINUTES)
+    """Add alerts that stayed "open" too long to the on-call staff's on_call_list."""
+    emergency_cutoff = now() - timedelta(minutes=config.ESCALATE_AFTER_MINUTES)
+    refer_cutoff = now() - timedelta(hours=config.ESCALATE_REFER_HOURS)
     overdue = session.scalars(select(Alert).where(
-        Alert.status == "open", Alert.escalated_at.is_(None), Alert.created_at <= cutoff
+        Alert.status == "open", Alert.escalated_at.is_(None),
+        or_(and_(Alert.level == "EMERGENCY", Alert.created_at <= emergency_cutoff),
+            and_(Alert.level == "REFER", Alert.created_at <= refer_cutoff)),
     )).all()
     on_call = session.scalars(select(Staff).where(Staff.role == "on_call_phc")).all()
     for alert in overdue:
         change(session, alert, escalated_at=now())
         session.add(AuditLog(who="system", what=f"escalated alert {alert.id} ({alert.level})"))
-        session.add_all([Notification(staff_id=s.id, alert_id=alert.id) for s in on_call])
-        log.warning("ESCALATED alert %s (%s). On-call staff notified in app: %s",
+        session.add_all([OnCallListItem(staff_id=s.id, alert_id=alert.id) for s in on_call])
+        log.warning("ESCALATED alert %s (%s). Added to on_call_list for %s staff. No SMS or call sent.",
                     alert.id, alert.level, len(on_call))
     session.commit()
     return len(overdue)
@@ -162,10 +220,11 @@ def list_escalated(session: Session = Depends(get_session)):
     return [alert_to_dict(alert, session) for alert in session.scalars(query)]
 
 
-@router.get("/notifications")
-def notifications(staff: Staff = Depends(current_staff), session: Session = Depends(get_session)):
-    rows = session.scalars(select(Notification).where(Notification.staff_id == staff.id)
-                           .order_by(Notification.id.desc()))
+@router.get("/on_call_list")
+def on_call_list(staff: Staff = Depends(current_staff), session: Session = Depends(get_session)):
+    """In-app list only: nothing here has been sent by SMS or phone."""
+    rows = session.scalars(select(OnCallListItem).where(OnCallListItem.staff_id == staff.id)
+                           .order_by(OnCallListItem.id.desc()))
     return [{"id": n.id, "alert_id": n.alert_id, "created_at": stamp(n.created_at)} for n in rows]
 
 
@@ -174,11 +233,13 @@ def why_flagged(alert, session):
     query = select(EpdsResult).where(EpdsResult.mother_id == alert.mother_id).order_by(EpdsResult.id.desc())
     result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else session.scalars(query).first()
     return {
+        "reason": alert_to_dict(alert, session)["why_flagged"],
         "matched_phrases": entry.matched if entry else [],
         "voice_trigger": voice_trigger(alert.mother_id, session=session),
         "epds": result and {"total": result.total, "item10_points": result.item10_points,
                             "level": result.level, "provisional": result.provisional},
         "tracking_score": tracking_score(alert.mother_id, session=session)["tracking_score"],
+        "mismatch": result.note if result else None,
         "statement": STATEMENT,
     }
 
@@ -212,10 +273,16 @@ def advance(alert_id: int, body: AdvanceIn, staff: Staff = Depends(CAN_ACT),
     if alert.status in CLOSED:
         raise HTTPException(409, f"Alert is closed ({alert.status})")
     old, new = alert.status, STEPS[STEPS.index(alert.status) + 1]
-    if body.to and body.to != new:
+    if body.outcome not in EARLY_OUTCOMES and body.to and body.to != new:
         raise HTTPException(409, f"Steps cannot be skipped: the next step is {new}")
-    if (new == "outcome") != (body.outcome is not None):
-        raise HTTPException(422, "outcome is required for the last step, and only there")
+    if body.outcome in EARLY_OUTCOMES:
+        if old == "open":
+            raise HTTPException(409, "Acknowledge the alert first")
+        new = "outcome"                # she may decline or be lost at any later step
+        if body.to and body.to != new:
+            raise HTTPException(409, "This outcome closes the alert")
+    elif (new == "outcome") != (body.outcome is not None):
+        raise HTTPException(422, "helped and referred_on need an attended visit; the last step needs an outcome")
     values = {"status": new}
     if new == "acknowledged":
         values.update(acknowledged_by=staff.name, acknowledged_at=now())
@@ -262,7 +329,21 @@ def list_notes(alert_id: int, session: Session = Depends(get_session)):
 
 # --- for the app ---
 
-@router.get("/mother/{mother_id}/banner")
+def her_or_staff(
+    mother_id: str,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    session: Session = Depends(get_session),
+):
+    """Allow her own session token or any staff token. Reject everything else."""
+    mother = credentials and session.get(MotherSession, fingerprint(credentials.credentials))
+    if mother:
+        if mother.mother_id != mother_id:
+            raise HTTPException(403, "This token belongs to another mother")
+        return
+    current_staff(credentials, session)      # raises 401 if not a valid staff token
+
+
+@router.get("/mother/{mother_id}/banner", dependencies=[Depends(her_or_staff)])
 def banner(mother_id: str, session: Session = Depends(get_session)):
     """Active until a named person acknowledges. Kept on the server, not in the app."""
     waiting = session.scalar(select(Alert.id).where(
@@ -276,7 +357,8 @@ def banner(mother_id: str, session: Session = Depends(get_session)):
 @router.get("/config/thresholds")
 def thresholds():
     return {
-        "escalate_after_minutes": config.ESCALATE_AFTER_MINUTES,
+        "escalate_after_minutes": config.ESCALATE_AFTER_MINUTES,    # EMERGENCY only
+        "escalate_refer_hours": config.ESCALATE_REFER_HOURS,
         "demo_mode": config.DEMO_MODE,
         "epds_refer": REFER_AT,
         "epds_monitor": MONITOR_AT,

@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from backend import config
 from backend.auth import create_staff
+from backend.checkin.mother_session import issue_token
 from backend.db import Mother, Staff, create_tables, engine
 
 LABEL = "DEMO DATA, SYNTHETIC"
@@ -42,13 +43,17 @@ def seed(session):
         if session.get(Mother, mother_id) is None:
             add_diary_entry(DiaryIn(mother_id=mother_id, text=f"[{LABEL}] {words}"), session)
     adaptive_checkin("DEMO-M3", session)     # raises her MONITOR alert
+    # demo mode only: a session token for each demo mother (new ones on every run)
+    return {mother_id: issue_token(mother_id, session) for mother_id in DEMO_MOTHERS}
 
 
 if __name__ == "__main__":
     create_tables()
     with Session(engine) as session:
-        seed(session)
+        tokens = seed(session)
     print(f"--- {LABEL} ---")
     for name, role, pin in DEMO_STAFF:
         print(f"{role:12} name: {name:18} PIN: {pin}")
-    print("Demo mothers:", ", ".join(DEMO_MOTHERS))
+    print("Demo mother session tokens (Authorization: Bearer <token>):")
+    for mother_id, token in tokens.items():
+        print(f"  {mother_id}: {token}")
