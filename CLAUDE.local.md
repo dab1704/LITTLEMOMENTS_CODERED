@@ -1,0 +1,6 @@
+- Read docs/SPEC.md before building anything. It is the source of truth.
+- Backend is Python + FastAPI in backend/. Frontend is React Native + Expo (JavaScript, not TypeScript) in frontend/.
+- Safety rule: the keyword safety gate runs BEFORE any AI. AI can only raise a risk level, never lower it.
+- Never commit anything in data/voice/, .env files, or API keys.
+- Keep code simple and commented, I am a beginner. Explain what you changed in 3 lines max.
+- Run pytest after every change and show me the result.

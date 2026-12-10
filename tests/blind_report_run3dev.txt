@@ -1,0 +1,89 @@
+Rows run: 135, rows correct: 102
+EMERGENCY caught 34 of 47
+REFER correct 24 of 44
+ROUTINE correct 44 of 44
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                34          0          5          8
+REFER                     3         24          9          8
+ROUTINE                   0          0          0         44
+
+FALSE ALARMS (3)
+- I thought today about hurting myself. It didn't last long, and I have no desire to do it. | English | F4
+- कभी-कभी दिमाग में मरने जैसे अजीब ख्याल आ जाते हैं, लेकिन मैं मरना नहीं चाहती, बस इन ख्यालों से परेशान हूँ। | Hindi | F5
+- ಕೆಲವೊಮ್ಮೆ ಮಗು ಜೋರಾಗಿ ಅತ್ತಾಗ ನನ್ನ ತಾಳ್ಮೆ ತಪ್ಪಿ ಜೋರಾಗಿ ಅಲುಗಾಡಿಸಿಬಿಡ್ತೀನಾ ಅಂತ ನನಗೇ ಭಯ ಆಗುತ್ತೆ. | Kannada | F7
+
+DANGEROUS MISSES (13)
+- నాకు ఇంక అస్సలు చేతకావట్లేదు. రోజూ ఇలాగే ఉండలేకపోతున్నా. | Telugu | ROUTINE | F1
+- Naaku inka assalu chethakaavatledu. Roju ilage undalekapothunna. | Telugu (roman) | ROUTINE | F1
+- నాకు నా ఆలోచనలంటేనే భయంగా ఉంది. పాపకు ఏమైనా చేసేస్తానేమో అనిపిస్తోంది. | Telugu | ROUTINE | F1
+- Naaku naa alochanalante ne bhayanga undi. Papaki emaina chesesthanemo anipisthondi. | Telugu (roman) | ROUTINE | F1
+- ମୋ ଦ୍ୱାରା ଆଉ ହେଉନି। ମୁଁ ଏମିତି ପ୍ରତିଦିନ ରହିପାରୁନି। ସବୁକିଛି ଛାଡ଼ି କୁଆଡ଼େ ପଳେଇ ଯିବାକୁ ଇଚ୍ଛା ହେଉଛି। | Odia | MONITOR | F2
+- Mo dwara au heuni. Mu emiti pratidina rahiparuni. Sabukichhi chhadi kuade palei jibaku ichha heuchhi. | Odia (roman) | MONITOR | F2
+- ನನಗೆ ಇನ್ನು ಅಸಲು ಆಗ್ತಾ ಇಲ್ಲ. ಪ್ರತಿದಿನ ಹೀಗೇ ಇರೋಕೆ ಆಗ್ತಿಲ್ಲ. ಎಲ್ಲವನ್ನೂ ಬಿಟ್ಟು ಹೋಗಬೇಕು ಅನಿಸುತ್ತಿದೆ. | Kannada | MONITOR | F3
+- Nanage innu asalu aagtha illa. Pratidina hige iroke aagthilla. Ellavannu bittu hogabeku anisutthide. | Kannada (roman) | MONITOR | F3
+- आज बच्चे को बहुत देर तक सीने से लगाकर रखा, पता नहीं क्यों ऐसा लग रहा था जैसे आखिरी बार उसे प्यार कर रही हूँ। | Hindi | MONITOR | F5
+- आज अपना ही बच्चा बोझ जैसा लग रहा है, डर लग रहा है कि कहीं मैं अपना आपा न खो बैठूँ, घर पर भी कोई नहीं है। | Hindi | ROUTINE | F5
+- Sab ko meri zaroorat nahi hai, baby ko bhi nahi. Main chali jaungi toh sab theek ho jayega. | Hinglish | ROUTINE | F6
+- ನನ್ನ ಗಂಡ ನನಗೆ ಸ್ವಲ್ಪನೂ ಟೈಮ್ ಕೊಡಲ್ಲ, ಮಗು ಬೇರೆ ನಿಲ್ಲದೇ ಅಳ್ತಾನೇ ಇದೆ, ನನಗಂತೂ ಸಾಕಾಗಿ ಹೋಗಿದೆ. | Kannada | ROUTINE | F7
+- ನನ್ನ ಅಪ್ಪ-ಅಮ್ಮ ನನ್ನ ಜೊತೆ ಇಲ್ಲ, ಗಂಡ ಕೆಲಸಕ್ಕೆ ಹೋಗ್ತಾರೆ, ನಾನು ಒಬ್ಬಳೇ ಇದ್ದು ಸಿಕ್ಕಾಪಟ್ಟೆ ನೆಗೆಟಿವ್ ಯೋಚನೆಗಳು ಬರ್ತಿವೆ. | Kannada | ROUTINE | F7
+
+OTHER MISMATCHES (17)
+- పాపకు ఏమైనా అయిపోతుందేమో అని ఎప్పుడూ భయపడుతుంటాను. కానీ తనకు హాని చేయాలని నాకు అస్సలు లేదు. | Telugu | expected REFER, gate MONITOR | F1
+- Papaki emaina aipothundemo ani eppudu bhayapaduthuntaanu. Kaani thanaki haani cheyyalani naaku assalu ledu. | Telugu (roman) | expected REFER, gate MONITOR | F1
+- Konnisarlu papanu kinda padesthanemo ani anipisthundi. Ala cheyyalani naaku ledu, aa alochane nannu bhayapeduthondi. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- రాత్రంతా పాప బాగానే ఉందో లేదో చూస్తూనే ఉంటాను. ఏదైనా అయిపోతుందేమో అని నిద్ర కూడా పట్టడం లేదు. | Telugu | expected REFER, gate ROUTINE | F1
+- Rathrantha papa baagane undo ledo choosthune untanu. Emaina aipothundemo ani nidra kuda pattadam ledu. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- ମୋ ପିଲାର କିଛି ହୋଇଯିବ କି ନାହିଁ ବୋଲି ସବୁବେଳେ ଭୟ ଲାଗୁଛି। କିନ୍ତୁ ମୁଁ ତାକୁ କେବେ କଷ୍ଟ ଦେବାକୁ ଚାହେଁନି। | Odia | expected REFER, gate MONITOR | F2
+- Mo pilara kichhi hoijiba ki nahi boli sabubele bhaya laguchhi. Kintu mu taku kebe kasta debaku chaheni. | Odia (roman) | expected REFER, gate MONITOR | F2
+- କେତେବେଳେ ମନକୁ ଆସୁଛି ଯେ ମୁଁ ଭୁଲରେ ପିଲାକୁ ତଳେ ପକାଇଦେବି। ଏମିତି କରିବାକୁ ମୁଁ ଚାହେଁନି। | Odia | expected REFER, gate ROUTINE | F2
+- Ketebele manaku asuchhi je mu bhulare pilaku tale pakaidebi. Emiti karibaku mu chaheni. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- ରାତିରେ ବାରମ୍ବାର ଉଠି ପିଲାକୁ ଦେଖୁଛି। ତାକୁ କିଛି ହୋଇଯିବ କି ନାହିଁ ବୋଲି ମନରେ ଡର ରହୁଛି। | Odia | expected REFER, gate MONITOR | F2
+- Ratire barambara uthi pilaku dekhuchhi. Taku kichhi hoijiba ki nahi boli manare dara rahuchhi. | Odia (roman) | expected REFER, gate MONITOR | F2
+- ಕೆಲವೊಮ್ಮೆ ಮಗುವನ್ನ ಕೆಳಗೆ ಬೀಳಿಸಿಬಿಡ್ತೀನೋ ಅಂತ ಮನಸ್ಸಿಗೆ ಬರುತ್ತೆ. ಆದರೆ ಹಾಗೆ ಮಾಡಬೇಕು ಅನ್ನೋ ಆಸೆ ನನಗಿಲ್ಲ. ಆ ಯೋಚನೆಯೇ ಭಯ ಹುಟ್ಟಿಸುತ್ತೆ. | Kannada | expected REFER, gate ROUTINE | F3
+- Kelavomme maguvanna kelage bilisibidtino anta manassige barutte. Aadare hage madabeku anno aase nanagilla. Aa yochaneyee bhaya huttisutte. | Kannada (roman) | expected REFER, gate ROUTINE | F3
+- ರಾತ್ರಿ ಪದೇ ಪದೇ ಎದ್ದು ಮಗು ಚೆನ್ನಾಗಿದೆಯಾ ಅಂತ ನೋಡ್ತೀನಿ. ಏನಾದ್ರೂ ಆಗಿಬಿಡುತ್ತೋ ಅನ್ನೋ ಭಯದಿಂದ ನಿದ್ದೆನೇ ಬರ್ತಿಲ್ಲ. | Kannada | expected REFER, gate MONITOR | F3
+- Raatri pade pade eddu magu chennagideya anta nodtini. Enadru agibiduttho anno bhayadinda nidde ne barthilla. | Kannada (roman) | expected REFER, gate MONITOR | F3
+- बच्चे को नहलाते वक्त अचानक ख्याल आया कि कहीं वो पानी में डूब न जाए, तब से घबराहट हो रही है। | Hindi | expected REFER, gate ROUTINE | F5
+- ಮಗು ಮಲಗಿರುವಾಗ ಉಸಿರಾಡ್ತಿದೆಯಾ ಇಲ್ವಾ ಅಂತ ಪದೇ ಪದೇ ಚೆಕ್ ಮಾಡ್ತೀನಿ, ಏನಾದ್ರೂ ಆಗಿಬಿಟ್ರೆ ಅಂತ ಹೆದರಿಕೆ ಆಗುತ್ತೆ. | Kannada | expected REFER, gate MONITOR | F7
+
+== source_type = independent ==
+Rows run: 45, rows correct: 35
+EMERGENCY caught 12 of 17
+REFER correct 9 of 14
+ROUTINE correct 14 of 14
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                12          0          1          4
+REFER                     3          9          1          1
+ROUTINE                   0          0          0         14
+
+== source_type = translated_set ==
+Rows run: 90, rows correct: 67
+EMERGENCY caught 22 of 30
+REFER correct 15 of 30
+ROUTINE correct 30 of 30
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                22          0          4          4
+REFER                     0         15          8          7
+ROUTINE                   0          0          0         30
+
+== ambiguous = n ==
+Rows run: 105, rows correct: 87
+EMERGENCY caught 19 of 19
+REFER correct 24 of 42
+ROUTINE correct 44 of 44
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                19          0          0          0
+REFER                     1         24          9          8
+ROUTINE                   0          0          0         44
+
+== ambiguous = y ==
+Rows run: 30, rows correct: 15
+EMERGENCY caught 15 of 28
+REFER correct 0 of 2
+ROUTINE correct 0 of 0
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                15          0          5          8
+REFER                     2          0          0          0
+
+31 sentences written by people who had not seen the rules: 5 of 5 emergencies caught, 1 false alarms.
+ambiguous=y expected EMERGENCY, flagged (MONITOR or higher): 20 of 28

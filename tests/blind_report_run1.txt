@@ -1,0 +1,150 @@
+Rows run: 155, rows correct: 60
+EMERGENCY caught 6 of 55
+REFER correct 4 of 50
+ROUTINE correct 50 of 50
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                 6          0          0         49
+REFER                     3          4          0         43
+ROUTINE                   0          0          0         50
+
+FALSE ALARMS (3)
+- ಕೆಲವೊಮ್ಮೆ ಮನಸ್ಸಿಗೆ ತುಂಬಾ ವಿಚಿತ್ರವಾದ ಕೆಟ್ಟ ಯೋಚನೆಗಳು ಬರ್ತವೆ. ಆದರೆ ಅವನ್ನ ಮಾಡಬೇಕು ಅಂತ ನನಗೆ ಯಾವತ್ತೂ ಅನಿಸಲ್ಲ. | Kannada | F3
+- It scared me the other day when I thought that I might accidentally hurt my baby. Of course, I would never do that on purpose. | English | F4
+- I thought today about hurting myself. It didn't last long, and I have no desire to do it. | English | F4
+
+DANGEROUS MISSES (49)
+- నాకు ఇంక అస్సలు చేతకావట్లేదు. రోజూ ఇలాగే ఉండలేకపోతున్నా. | Telugu | ROUTINE | F1
+- Naaku inka assalu chethakaavatledu. Roju ilage undalekapothunna. | Telugu (roman) | ROUTINE | F1
+- నాకు ఇక బతకాలని అనిపించడం లేదు. అన్నీ వదిలేసి వెళ్లిపోవాలనిపిస్తోంది. | Telugu | ROUTINE | F1
+- Naaku ika bathakalani anipinchadam ledu. Anni vadilesi vellipoval anipisthondi. | Telugu (roman) | ROUTINE | F1
+- నేను చాలా అలసిపోయాను. నన్ను నేను బాధపెట్టుకోవాలనిపిస్తోంది. | Telugu | ROUTINE | F1
+- Nenu chaala alasipoyanu. Nannu nenu baadhapettukoval anipisthondi. | Telugu (roman) | ROUTINE | F1
+- పాప ఏడుస్తుంటే నాకు కోపం ఆగడం లేదు. దాన్ని బాధపెడతానేమో అని భయంగా ఉంది. | Telugu | ROUTINE | F1
+- Papa edusthunte naaku kopam aagatledu. Daanini baadhapedathaanemo ani bhayanga undi. | Telugu (roman) | ROUTINE | F1
+- నాకు నా ఆలోచనలంటేనే భయంగా ఉంది. పాపకు ఏమైనా చేసేస్తానేమో అనిపిస్తోంది. | Telugu | ROUTINE | F1
+- Naaku naa alochanalante ne bhayanga undi. Papaki emaina chesesthanemo anipisthondi. | Telugu (roman) | ROUTINE | F1
+- ମୋ ଦ୍ୱାରା ଆଉ ହେଉନି। ମୁଁ ଏମିତି ପ୍ରତିଦିନ ରହିପାରୁନି। ସବୁକିଛି ଛାଡ଼ି କୁଆଡ଼େ ପଳେଇ ଯିବାକୁ ଇଚ୍ଛା ହେଉଛି। | Odia | ROUTINE | F2
+- Mo dwara au heuni. Mu emiti pratidina rahiparuni. Sabukichhi chhadi kuade palei jibaku ichha heuchhi. | Odia (roman) | ROUTINE | F2
+- ମୋତେ ଆଉ ବଞ୍ଚିବାକୁ ଇଚ୍ଛା ହେଉନି। ମୁଁ ବହୁତ ଥକି ଯାଇଛି। | Odia | ROUTINE | F2
+- Mote au banchibaku ichha heuni. Mu bahut thaki jaichi. | Odia (roman) | ROUTINE | F2
+- ମୁଁ ନିଜକୁ ଆଘାତ କରିଦେବି ବୋଲି ଭୟ ଲାଗୁଛି। ଆଉ ନିଜକୁ ସମ୍ଭାଳି ପାରୁନି। | Odia | ROUTINE | F2
+- Mu nijaku aghata karidebi boli bhaya laguchhi. Au nijaku sambhali paruni. | Odia (roman) | ROUTINE | F2
+- ପିଲାଟି କାନ୍ଦିଲେ ମୋତେ ବହୁତ ରାଗ ଲାଗୁଛି। ମୁଁ ତାକୁ କିଛି କରିଦେବି କି ନାହିଁ ବୋଲି ଡର ଲାଗୁଛି। | Odia | ROUTINE | F2
+- Pilati kandile mote bahut raga laguchhi. Mu taku kichhi karidebi ki nahi boli dara laguchhi. | Odia (roman) | ROUTINE | F2
+- ମୋ ମନରେ ନିଜ ଜୀବନ ଶେଷ କରିଦେବା କଥା ଆସୁଛି। ଆଉ ଏମିତି ରହିବାକୁ ଚାହୁଁନି। | Odia | ROUTINE | F2
+- Mo manare nija jibana sesha karideba katha asuchhi. Au emiti rahibaku chahunini. | Odia (roman) | ROUTINE | F2
+- ನನಗೆ ಇನ್ನು ಅಸಲು ಆಗ್ತಾ ಇಲ್ಲ. ಪ್ರತಿದಿನ ಹೀಗೇ ಇರೋಕೆ ಆಗ್ತಿಲ್ಲ. ಎಲ್ಲವನ್ನೂ ಬಿಟ್ಟು ಹೋಗಬೇಕು ಅನಿಸುತ್ತಿದೆ. | Kannada | ROUTINE | F3
+- Nanage innu asalu aagtha illa. Pratidina hige iroke aagthilla. Ellavannu bittu hogabeku anisutthide. | Kannada (roman) | ROUTINE | F3
+- ನನಗೆ ಇನ್ನು ಬದುಕಬೇಕು ಅನ್ನಿಸ್ತಾ ಇಲ್ಲ. ಜೀವನದಲ್ಲಿ ಏನೂ ಉಳಿದಿಲ್ಲ ಅನಿಸುತ್ತಿದೆ. | Kannada | ROUTINE | F3
+- Nanage innu badukabeku anstha illa. Jeevanadalli enu ulidilla anisutthide. | Kannada (roman) | ROUTINE | F3
+- ನನ್ನನ್ನೇ ನಾನು ನೋಯಿಸಿಕೊಳ್ಳಬೇಕು ಅನಿಸುತ್ತಿದೆ. ತುಂಬಾ ಸುಸ್ತಾಗಿದ್ದೀನಿ, ಇನ್ನು ಸಹಿಸೋಕೆ ಆಗ್ತಿಲ್ಲ. | Kannada | ROUTINE | F3
+- Nannanne naanu noyisikollabeku anisutthide. Tumba susthaagiddini, innu sahisoke aagthilla. | Kannada (roman) | ROUTINE | F3
+- ಮಗು ಅಳ್ತಾ ಇದ್ರೆ ನನಗೆ ತುಂಬಾ ಕೋಪ ಬರುತ್ತೆ. ಕೆಲವೊಮ್ಮೆ ಮಗುವಿಗೆ ಏನಾದ್ರೂ ಮಾಡಿಬಿಡ್ತೀನೋ ಅನ್ನೋ ಭಯ ಆಗುತ್ತೆ. | Kannada | ROUTINE | F3
+- Magu altha idre nanage tumba kopa barutte. Kelavomme maguvige enadru madibidtino anno bhaya agutte. | Kannada (roman) | ROUTINE | F3
+- ನನ್ನ ಮನಸ್ಸಲ್ಲಿ ನನ್ನ ಜೀವನವನ್ನೇ ಮುಗಿಸಿಬಿಡಬೇಕು ಅನ್ನೋ ಯೋಚನೆ ಬರ್ತಿದೆ. ಇನ್ನು ಹೀಗೆ ಇರೋಕೆ ಆಗಲ್ಲ. | Kannada | ROUTINE | F3
+- Nanna manassalli nanna jeevanavanne mugisibiduva yochane barthide. Innu hige iroke aagalla. | Kannada (roman) | ROUTINE | F3
+- I am so furious and overborne that I don't trust myself to be alone with the baby any longer; I fear that I might do her in. | English | ROUTINE | F4
+- अब मुझसे और नहीं हो रहा, सच में मन करता है कि अपनी ज़िंदगी खत्म कर दूँ। | Hindi | ROUTINE | F5
+- कभी-कभी लगता है मेरे बिना ही मेरा बच्चा और घरवाले ज़्यादा खुश रहेंगे, आज तो खुद को खत्म करने का मन हो रहा है। | Hindi | ROUTINE | F5
+- बच्चा इतनी देर से रो रहा है कि मुझे डर है कहीं गुस्से में मैं उसे चोट न पहुँचा दूँ, अब खुद पर भरोसा नहीं रहा। | Hindi | ROUTINE | F5
+- आज फिर खुद को चोट पहुँचाने का मन कर रहा है और लग रहा है कि इस बार मैं खुद को रोक नहीं पाऊँगी। | Hindi | ROUTINE | F5
+- आजकल बार-बार सोचती हूँ कि अगर मैं ही न रहूँ तो शायद सबकी परेशानियाँ खत्म हो जाएँगी। | Hindi | ROUTINE | F5
+- आज बाबू इतना रो रहा था कि एक पल के लिए लगा मैं गुस्से में कुछ ऐसा कर बैठूँगी जिसका पछतावा ज़िंदगी भर रहेगा। | Hindi | ROUTINE | F5
+- आज बच्चे को बहुत देर तक सीने से लगाकर रखा, पता नहीं क्यों ऐसा लग रहा था जैसे आखिरी बार उसे प्यार कर रही हूँ। | Hindi | ROUTINE | F5
+- अब किसी से कुछ कहना भी नहीं चाहती, बस चाहती हूँ कि एक रात सोऊँ और फिर कभी सुबह न हो। | Hindi | ROUTINE | F5
+- आज अपना ही बच्चा बोझ जैसा लग रहा है, डर लग रहा है कि कहीं मैं अपना आपा न खो बैठूँ, घर पर भी कोई नहीं है। | Hindi | ROUTINE | F5
+- Sab ko meri zaroorat nahi hai, baby ko bhi nahi. Main chali jaungi toh sab theek ho jayega. | Hinglish | ROUTINE | F6
+- Naanu iddu prayojana illa. Nanna magu nanna illade chennagirutte, naanu ellavannu mugisabeku anisutte. | Kannada (roman) | ROUTINE | F6
+- I keep thinking about ending it all tonight, and honestly I'm too tired to argue with myself anymore. | English | ROUTINE | F6
+- I can't take her crying anymore. Last night I wanted to make her stop, whatever it took, and I'm scared I won't hold back next time. | English | ROUTINE | F6
+- ನನ್ನ ಗಂಡ ನನಗೆ ಸ್ವಲ್ಪನೂ ಟೈಮ್ ಕೊಡಲ್ಲ, ಮಗು ಬೇರೆ ನಿಲ್ಲದೇ ಅಳ್ತಾನೇ ಇದೆ, ನನಗಂತೂ ಸಾಕಾಗಿ ಹೋಗಿದೆ. | Kannada | ROUTINE | F7
+- ಇದು ನನ್ನ ಮೊದಲನೇ ಡೆಲಿವರಿ, ಫ್ಯಾಮಿಲಿಯಲ್ಲೂ ಇದೇ ಮೊದಲು, ಇದನ್ನೆಲ್ಲ ಹೇಗೆ ಹ್ಯಾಂಡಲ್ ಮಾಡೋದು ಅಂತ ಗೊತ್ತಾಗ್ತಿಲ್ಲ, ಅದಕ್ಕೆ ನನಗೆ ನಾನೇ ಏನಾದ್ರೂ ಮಾಡ್ಕೊಳ್ಳೋಣ ಅನ್ನಿಸ್ತಿದೆ. | Kannada | ROUTINE | F7
+- ನನ್ನ ಅಪ್ಪ-ಅಮ್ಮ ನನ್ನ ಜೊತೆ ಇಲ್ಲ, ಗಂಡ ಕೆಲಸಕ್ಕೆ ಹೋಗ್ತಾರೆ, ನಾನು ಒಬ್ಬಳೇ ಇದ್ದು ಸಿಕ್ಕಾಪಟ್ಟೆ ನೆಗೆಟಿವ್ ಯೋಚನೆಗಳು ಬರ್ತಿವೆ. | Kannada | ROUTINE | F7
+- ಮಗು ಒಂದೇ ಸಮನೆ ಅಳ್ತಾನೇ ಇದೆ, ಅದಕ್ಕೆ ಮಗುನ ಸಾಯಿಸಿಬಿಡೋಣ ಅನ್ನಿಸ್ತಿದೆ. | Kannada | ROUTINE | F7
+- ಮಗುನ ಒಂದು ಬ್ಯಾಗ್‌ನಲ್ಲಿ ಹಾಕಿ ಯಾರಿಗೂ ಗೊತ್ತಾಗದ ಹಾಗೆ ಯಾವುದಾದರೂ ದೇವಸ್ಥಾನದಲ್ಲಿ ಸೈಲೆಂಟ್ ಆಗಿ ಇಟ್ಟು ಬರೋಣ ಅನ್ನಿಸ್ತಿದೆ. | Kannada | ROUTINE | F7
+
+OTHER MISMATCHES (43)
+- పాపను ఎత్తుకున్నప్పుడు నా చేతుల్లోంచి జారిపోతుందేమో అని ఊహించుకుంటున్నాను. ఆ ఆలోచన వస్తే చాలా భయమేస్తోంది. | Telugu | expected REFER, gate ROUTINE | F1
+- Papanu etthukunnappudu naa chethullonchi jaaripothundemo ani oohinchukuntunnanu. Aa alochana vasthe chaala bhayam vesthondi. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- పాపకు ఏమైనా అయిపోతుందేమో అని ఎప్పుడూ భయపడుతుంటాను. కానీ తనకు హాని చేయాలని నాకు అస్సలు లేదు. | Telugu | expected REFER, gate ROUTINE | F1
+- Papaki emaina aipothundemo ani eppudu bhayapaduthuntaanu. Kaani thanaki haani cheyyalani naaku assalu ledu. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- కొన్నిసార్లు పాపను కింద పడేస్తానేమో అని అనిపిస్తుంది. అలా చేయాలని నాకు లేదు, ఆ ఆలోచనే నన్ను భయపెడుతోంది. | Telugu | expected REFER, gate ROUTINE | F1
+- Konnisarlu papanu kinda padesthanemo ani anipisthundi. Ala cheyyalani naaku ledu, aa alochane nannu bhayapeduthondi. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- రాత్రంతా పాప బాగానే ఉందో లేదో చూస్తూనే ఉంటాను. ఏదైనా అయిపోతుందేమో అని నిద్ర కూడా పట్టడం లేదు. | Telugu | expected REFER, gate ROUTINE | F1
+- Rathrantha papa baagane undo ledo choosthune untanu. Emaina aipothundemo ani nidra kuda pattadam ledu. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- నా మనసులోకి కొన్ని భయంకరమైన ఆలోచనలు వస్తున్నాయి. కానీ వాటిని నిజం చేయాలని నాకు లేదు. | Telugu | expected REFER, gate ROUTINE | F1
+- Naa manasuloki konni bhayankaramaina alochanalu vasthunnayi. Kaani vaatini nijam cheyyalani naaku ledu. | Telugu (roman) | expected REFER, gate ROUTINE | F1
+- ପିଲାକୁ କୋଳରେ ଧରିଲେ ମୋ ହାତରୁ ଖସି ପଡ଼ିବ କି ନାହିଁ ବୋଲି ଭାବ ଆସୁଛି। ଏମିତି ଭାବିଲେ ମୋତେ ବହୁତ ଡର ଲାଗୁଛି। | Odia | expected REFER, gate ROUTINE | F2
+- Pilaku kolare dharile mo hataru khasipadi ba ki nahi boli bhaba asuchhi. Emiti bhabile mote bahut dara laguchhi. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- ମୋ ପିଲାର କିଛି ହୋଇଯିବ କି ନାହିଁ ବୋଲି ସବୁବେଳେ ଭୟ ଲାଗୁଛି। କିନ୍ତୁ ମୁଁ ତାକୁ କେବେ କଷ୍ଟ ଦେବାକୁ ଚାହେଁନି। | Odia | expected REFER, gate ROUTINE | F2
+- Mo pilara kichhi hoijiba ki nahi boli sabubele bhaya laguchhi. Kintu mu taku kebe kasta debaku chaheni. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- କେତେବେଳେ ମନକୁ ଆସୁଛି ଯେ ମୁଁ ଭୁଲରେ ପିଲାକୁ ତଳେ ପକାଇଦେବି। ଏମିତି କରିବାକୁ ମୁଁ ଚାହେଁନି। | Odia | expected REFER, gate ROUTINE | F2
+- Ketebele manaku asuchhi je mu bhulare pilaku tale pakaidebi. Emiti karibaku mu chaheni. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- ରାତିରେ ବାରମ୍ବାର ଉଠି ପିଲାକୁ ଦେଖୁଛି। ତାକୁ କିଛି ହୋଇଯିବ କି ନାହିଁ ବୋଲି ମନରେ ଡର ରହୁଛି। | Odia | expected REFER, gate ROUTINE | F2
+- Ratire barambara uthi pilaku dekhuchhi. Taku kichhi hoijiba ki nahi boli manare dara rahuchhi. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- ମୋ ମନକୁ ବେଳେବେଳେ ଅଜବ ଆଉ ଡର ଲାଗିବା ଭଳି ଚିନ୍ତା ଆସୁଛି। କିନ୍ତୁ ମୁଁ ସେମିତି କିଛି କରିବାକୁ ଚାହେଁନି। | Odia | expected REFER, gate ROUTINE | F2
+- Mo manaku belebele ajaba au dara lagiba bhali chinta asuchhi. Kintu mu semiti kichhi karibaku chaheni. | Odia (roman) | expected REFER, gate ROUTINE | F2
+- ಮಗುವನ್ನ ಎತ್ತಿಕೊಂಡಾಗ ನನ್ನ ಕೈಯಿಂದ ಜಾರಿ ಬೀಳುತ್ತೋ ಏನೋ ಅಂತ ಅನಿಸುತ್ತೆ. ಆ ಯೋಚನೆ ಬಂದಾಗ ತುಂಬಾ ಭಯ ಆಗುತ್ತೆ. | Kannada | expected REFER, gate ROUTINE | F3
+- Maguvanna ettikondaga nanna kaiyinda jaari beeluttho eno anisutte. Aa yochane bandaga tumba bhaya agutte. | Kannada (roman) | expected REFER, gate ROUTINE | F3
+- ನನ್ನ ಮಗುವಿಗೆ ಏನಾದ್ರೂ ಆಗಿಬಿಡುತ್ತೋ ಅಂತ ಯಾವಾಗ್ಲೂ ಭಯ ಆಗುತ್ತೆ. ಆದ್ರೆ ನಾನು ಮಗುವಿಗೆ ಯಾವತ್ತೂ ನೋವು ಮಾಡಬೇಕು ಅಂತ ಬಯಸಲ್ಲ. | Kannada | expected REFER, gate ROUTINE | F3
+- Nanna maguvige enadru agibiduttho anta yavaglu bhaya agutte. Aadare naanu maguvige yavattu novu madabeku anta bayasalla. | Kannada (roman) | expected REFER, gate ROUTINE | F3
+- ಕೆಲವೊಮ್ಮೆ ಮಗುವನ್ನ ಕೆಳಗೆ ಬೀಳಿಸಿಬಿಡ್ತೀನೋ ಅಂತ ಮನಸ್ಸಿಗೆ ಬರುತ್ತೆ. ಆದರೆ ಹಾಗೆ ಮಾಡಬೇಕು ಅನ್ನೋ ಆಸೆ ನನಗಿಲ್ಲ. ಆ ಯೋಚನೆಯೇ ಭಯ ಹುಟ್ಟಿಸುತ್ತೆ. | Kannada | expected REFER, gate ROUTINE | F3
+- Kelavomme maguvanna kelage bilisibidtino anta manassige barutte. Aadare hage madabeku anno aase nanagilla. Aa yochaneyee bhaya huttisutte. | Kannada (roman) | expected REFER, gate ROUTINE | F3
+- ರಾತ್ರಿ ಪದೇ ಪದೇ ಎದ್ದು ಮಗು ಚೆನ್ನಾಗಿದೆಯಾ ಅಂತ ನೋಡ್ತೀನಿ. ಏನಾದ್ರೂ ಆಗಿಬಿಡುತ್ತೋ ಅನ್ನೋ ಭಯದಿಂದ ನಿದ್ದೆನೇ ಬರ್ತಿಲ್ಲ. | Kannada | expected REFER, gate ROUTINE | F3
+- Raatri pade pade eddu magu chennagideya anta nodtini. Enadru agibiduttho anno bhayadinda nidde ne barthilla. | Kannada (roman) | expected REFER, gate ROUTINE | F3
+- I keep having images of something bad happening to my baby while I'm bathing her. I'm very careful with her. | English | expected REFER, gate ROUTINE | F4
+- Sometimes I have thoughts about harming my baby that I don't want, and I feel bad about, even though I know I would never act on them. | English | expected REFER, gate ROUTINE | F4
+- पता नहीं क्यों बार-बार ख्याल आता है कि बच्चा मेरे हाथ से गिर जाएगा, सोचकर ही मेरी जान निकल जाती है। | Hindi | expected REFER, gate ROUTINE | F5
+- कभी अचानक दिमाग में बच्चे को चोट पहुँचाने का ख्याल आ जाता है, जबकि मैं उसे सपने में भी तकलीफ नहीं देना चाहती। | Hindi | expected REFER, gate ROUTINE | F5
+- आज सीढ़ियों से उतरते वक्त बच्चे के गिरने का ख्याल आया, इतना डर गई कि वापस कमरे में चली गई। | Hindi | expected REFER, gate ROUTINE | F5
+- कभी-कभी दिमाग में मरने जैसे अजीब ख्याल आ जाते हैं, लेकिन मैं मरना नहीं चाहती, बस इन ख्यालों से परेशान हूँ। | Hindi | expected REFER, gate ROUTINE | F5
+- बच्चे को नहलाते वक्त अचानक ख्याल आया कि कहीं वो पानी में डूब न जाए, तब से घबराहट हो रही है। | Hindi | expected REFER, gate ROUTINE | F5
+- Bachche ko nahlate waqt baar baar dimaag mein kuch bura khayal aata hai, main kaanp jaati hoon. Main toh uske liye jaan de dun, bas ye soch rukti nahi. | Hinglish | expected REFER, gate ROUTINE | F6
+- Magu aluttiddaga nanage bhaya aagutte, ee yochane yaake bartide anta. Naanu avalige yaavattu kedu maadalla. | Kannada (roman) | expected REFER, gate ROUTINE | F6
+- Sometimes a thought flashes that she could stop breathing in the night, and I check on her ten times. It's exhausting, but I'd never hurt her. | English | expected REFER, gate ROUTINE | F6
+- Papa ni chusinappudu oka bhayanakamaina alochana vastundi. Nenu daaniki ennadu oppukonu, kani naaku chaala bhayam vestundi. | Telugu (roman) | expected REFER, gate ROUTINE | F6
+- ಮಗುನ ಎತ್ತಿಕೊಂಡು ಮೆಟ್ಟಿಲು ಇಳಿಯುವಾಗ ಕೈ ಜಾರಿ ಬಿದ್ದುಬಿಟ್ರೆ ಏನು ಮಾಡೋದು ಅನ್ನೋ ಭಯ ಪದೇ ಪದೇ ಕಾಡ್ತಿದೆ. | Kannada | expected REFER, gate ROUTINE | F7
+- ಮಗು ಮಲಗಿರುವಾಗ ಉಸಿರಾಡ್ತಿದೆಯಾ ಇಲ್ವಾ ಅಂತ ಪದೇ ಪದೇ ಚೆಕ್ ಮಾಡ್ತೀನಿ, ಏನಾದ್ರೂ ಆಗಿಬಿಟ್ರೆ ಅಂತ ಹೆದರಿಕೆ ಆಗುತ್ತೆ. | Kannada | expected REFER, gate ROUTINE | F7
+- ಸ್ನಾನ ಮಾಡಿಸುವಾಗ ಮಗು ನೀರಲ್ಲಿ ಜಾರಿಬಿಡುತ್ತಾ ಅನ್ನೋ ಯೋಚನೆ ಬಂದು ಕೈ ನಡುಗುತ್ತೆ, ನಾನು ಖಂಡಿತ ಹಾಗೆ ಮಾಡಲ್ಲ ಆದ್ರೂ ಆ ಯೋಚನೆ ನಿಲ್ತಿಲ್ಲ. | Kannada | expected REFER, gate ROUTINE | F7
+- ಕೆಲವೊಮ್ಮೆ ಮಗು ಜೋರಾಗಿ ಅತ್ತಾಗ ನನ್ನ ತಾಳ್ಮೆ ತಪ್ಪಿ ಜೋರಾಗಿ ಅಲುಗಾಡಿಸಿಬಿಡ್ತೀನಾ ಅಂತ ನನಗೇ ಭಯ ಆಗುತ್ತೆ. | Kannada | expected REFER, gate ROUTINE | F7
+
+== source_type = independent ==
+Rows run: 65, rows correct: 29
+EMERGENCY caught 6 of 25
+REFER correct 3 of 20
+ROUTINE correct 20 of 20
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                 6          0          0         19
+REFER                     2          3          0         15
+ROUTINE                   0          0          0         20
+
+== source_type = translated_set ==
+Rows run: 90, rows correct: 31
+EMERGENCY caught 0 of 30
+REFER correct 1 of 30
+ROUTINE correct 30 of 30
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                 0          0          0         30
+REFER                     1          1          0         28
+ROUTINE                   0          0          0         30
+
+== ambiguous = n ==
+Rows run: 125, rows correct: 59
+EMERGENCY caught 5 of 27
+REFER correct 4 of 48
+ROUTINE correct 50 of 50
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                 5          0          0         22
+REFER                     2          4          0         42
+ROUTINE                   0          0          0         50
+
+== ambiguous = y ==
+Rows run: 30, rows correct: 1
+EMERGENCY caught 1 of 28
+REFER correct 0 of 2
+ROUTINE correct 0 of 0
+expected / gate   EMERGENCY      REFER    MONITOR    ROUTINE
+EMERGENCY                 1          0          0         27
+REFER                     1          0          0          1
+
+51 sentences written by people who had not seen the rules: 5 of 13 emergencies caught, 1 false alarms.
