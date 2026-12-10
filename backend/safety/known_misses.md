@@ -68,3 +68,5 @@ Dev-set result (135 rows): EMERGENCY 34 of 47, REFER 24 of 44, ROUTINE 44 of 44.
 Open:
 - 3 dev rows labelled REFER are EMERGENCY because of the strict self-harm, death-thought and shaking
   rules. A clinician should decide which is right.
+
+2026-12-10 held-out run (20 rows, once): EMERGENCY caught 5 of 8, flagged (MONITOR or higher) 5 of 8, REFER correct 2 of 6, ROUTINE correct 6 of 6. Note: held-out rows were visible in run 1 output, so this is not fully blind.
