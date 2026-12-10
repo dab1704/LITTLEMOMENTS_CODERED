@@ -23,7 +23,7 @@ from backend.checkin.adaptive import SELF_HARM, tracking_score
 from backend.checkin.epds import MONITOR_AT, REFER_AT
 from backend.checkin.mismatch import NOTE
 from backend.checkin.mother_session import fingerprint
-from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, MotherSession, OnCallListItem, Staff,
+from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Mother, MotherSession, OnCallListItem, Staff,
                         get_session, now)
 from backend.voice.v2.audio import MIN_DURATION_S
 from backend.voice.v2.baseline import MIN_BASELINE_CLIPS
@@ -251,6 +251,18 @@ def on_call_list(staff: Staff = Depends(current_staff), session: Session = Depen
     return [{"id": n.id, "alert_id": n.alert_id, "created_at": stamp(n.created_at)} for n in rows]
 
 
+# what a nurse sees about the SNCU stay: key shown -> column. Her age is left out.
+SNCU_FACTS = {"hospital": "hospital", "preterm": "sncu_preterm", "birth_weight_g": "birth_weight_g",
+              "sncu_days": "sncu_days", "delivery_type": "delivery_type",
+              "delivery_complications": "delivery_complications", "baby_outcome": "baby_outcome"}
+
+
+def sncu_context(mother):
+    """The stored SNCU facts, or None when there are none."""
+    facts = {key: getattr(mother, column) for key, column in SNCU_FACTS.items()}
+    return {key: value for key, value in facts.items() if value is not None} or None
+
+
 def why_flagged(alert, session):
     entry = session.get(DiaryEntry, alert.entry_id) if alert.entry_id else None
     query = select(EpdsResult).where(EpdsResult.mother_id == alert.mother_id).order_by(EpdsResult.id.desc())
@@ -265,6 +277,7 @@ def why_flagged(alert, session):
         "tracking_score": tracking_score(alert.mother_id, session=session)["tracking_score"],
         "mismatch": result.note if result else None,
         "statement": STATEMENT,
+        "sncu": sncu_context(session.get(Mother, alert.mother_id)),
     }
     if is_voice_alert(alert):
         why["voice"] = {**voice, "clips": voice_detail(session, alert.mother_id)}

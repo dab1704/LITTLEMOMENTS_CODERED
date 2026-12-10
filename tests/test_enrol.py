@@ -51,7 +51,7 @@ def test_staff_can_enrol_and_her_token_works(client, db, role):
     response = enrol(client, db, role, low_start=True)
     assert response.status_code == 200
     out = response.json()
-    assert set(out) == {"mother_id", "token", "discharge_date", "low_start"}
+    assert set(out) == {"mother_id", "token", "discharge_date", "low_start", "low_start_reasons"}
     assert out["mother_id"].startswith("M-") and len(out["mother_id"]) == 8
     assert out["low_start"] is True and out["discharge_date"] == str(now().date())
     headers = {"Authorization": f"Bearer {out['token']}"}

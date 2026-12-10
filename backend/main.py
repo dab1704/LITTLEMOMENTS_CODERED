@@ -26,7 +26,7 @@ from backend.checkin.mother_session import current_mother
 from backend.checkin.schedule import should_ask_epds
 from backend.db import (AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, Staff, create_tables,
                         engine, get_session)
-from backend.enrol import enrol_mother
+from backend.enrol import SncuFacts, enrol_mother, low_start_reasons
 from backend.loop import (CLOSED, emergency_help, raise_alert, raise_mismatch_alert, raise_monitor_alert)
 from backend.safety.gate import check_text
 from backend.safety.rules import combine
@@ -48,11 +48,10 @@ class EpdsIn(BaseModel):
     answers: Annotated[list[Annotated[int, Field(strict=True, ge=0, le=3)]], Field(min_length=10, max_length=10)]
 
 
-class EnrolIn(BaseModel):
-    # extra fields are refused, so no name or phone number can be sent
-    model_config = ConfigDict(extra="forbid")
+class EnrolIn(SncuFacts):
+    # extra fields are refused (from SncuFacts), so no name or phone number can be sent
     discharge_date: date
-    low_start: bool = False
+    low_start: bool | None = None      # left out = decided by the low-start rule
     # required: it defaults to False only so a missing value gets our own message
     consent_care_team: StrictBool = False
     consent_keep_recordings: StrictBool = False
@@ -147,8 +146,9 @@ def staff_enrol(
         mother_id, token = enrol_mother(session, staff.name, **body.model_dump())
     except ValueError as error:
         raise HTTPException(422, str(error))
-    return {"mother_id": mother_id, "token": token,
-            "discharge_date": body.discharge_date, "low_start": body.low_start}
+    return {"mother_id": mother_id, "token": token, "discharge_date": body.discharge_date,
+            "low_start": session.get(Mother, mother_id).low_start,
+            "low_start_reasons": low_start_reasons(body)}
 
 
 @app.post("/voice")

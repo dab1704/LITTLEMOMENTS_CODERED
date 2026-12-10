@@ -145,14 +145,37 @@ All staff endpoints can also return `401` `{"detail": "Staff login required"}` a
 
 ```json
 {"discharge_date": "2026-12-10", "low_start": false, "consent_care_team": true,
- "consent_keep_recordings": false, "consent_training_use": false}
+ "consent_keep_recordings": false, "consent_training_use": false,
+ "hospital": "Demo SNCU (synthetic)", "sncu_preterm": true, "birth_weight_g": 1200, "sncu_days": 18,
+ "delivery_type": "caesarean", "delivery_complications": true, "mother_age": 26, "baby_outcome": "home"}
 ```
 
-`discharge_date` and `consent_care_team` are required; the others default to `false`.
+`discharge_date` and `consent_care_team` are required; the consent flags default to `false`.
+
+Optional SNCU discharge facts:
+
+| Field | Allowed |
+|---|---|
+| `hospital` | text, 1 to 80 characters (a hospital name only, never a person's details) |
+| `sncu_preterm`, `delivery_complications` | `true` / `false` |
+| `birth_weight_g` | 300 to 6000 |
+| `sncu_days` | 0 to 365 |
+| `mother_age` | 12 to 60 |
+| `delivery_type` | `vaginal`, `caesarean`, `assisted` |
+| `baby_outcome` | `home`, `readmitted`, `lost` |
+
+**Low-start rule** (team rule, not validated, needs clinician review): if `low_start` is sent, it
+wins. If it is left out, `low_start` is `true` when ANY of these hold: `sncu_preterm` is true;
+`birth_weight_g` below 1500; `sncu_days` 7 or more; `baby_outcome` is `readmitted` or `lost`.
+`low_start_reasons` lists the rules that matched, even when `low_start` was sent explicitly.
+
+**The bereavement path is on the roadmap, not built; baby_outcome is only stored.** It creates no
+alert and changes no wording in the app.
 No other field is accepted: **no name, phone, address or photo is stored.**
 
 ```json
-{"mother_id": "M-7QK2ZD", "token": "<token>", "discharge_date": "2026-12-10", "low_start": false}
+{"mother_id": "M-7QK2ZD", "token": "<token>", "discharge_date": "2026-12-10", "low_start": true,
+ "low_start_reasons": ["preterm", "birth weight below 1500 g", "7 or more days in SNCU"]}
 ```
 
 The token is shown **only in this response**; give it to her app. A QR code of the token is
@@ -212,8 +235,13 @@ Each item is an alert object whose `why_flagged` is:
 
 ```json
 {"reason": null, "matched_phrases": ["want to die"], "voice_trigger": false, "epds": null,
- "tracking_score": 1, "mismatch": null, "statement": "Screening flag, not a diagnosis"}
+ "tracking_score": 1, "mismatch": null, "statement": "Screening flag, not a diagnosis", "sncu": null}
 ```
+
+`sncu` is `null`, or the stored SNCU discharge facts, for example
+`{"hospital": "Demo SNCU (synthetic)", "preterm": true, "birth_weight_g": 1200, "sncu_days": 18,
+"delivery_type": "caesarean", "delivery_complications": true, "baby_outcome": "home"}`.
+Only facts that were recorded appear. Her age is never shown here.
 
 A voice alert also has a `voice` key:
 

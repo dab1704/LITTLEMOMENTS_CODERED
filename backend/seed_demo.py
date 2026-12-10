@@ -68,12 +68,19 @@ def seed_voice_mother(session):
     session.commit()
 
 
-ENROLLED_MOTHERS = {                 # mother_id: (days since discharge, low start)
-    "DEMO-DAY1": (1, False),
-    "DEMO-DAY7": (7, False),
-    "DEMO-DAY14": (14, False),
-    "DEMO-DAY40": (40, False),
-    "DEMO-LOWSTART": (10, True),
+def facts(preterm, weight, days, delivery, complications, age):
+    """Invented SNCU discharge facts for a demo mother."""
+    return {"hospital": "Demo SNCU (synthetic)", "sncu_preterm": preterm, "birth_weight_g": weight,
+            "sncu_days": days, "delivery_type": delivery, "delivery_complications": complications,
+            "mother_age": age, "baby_outcome": "home"}
+
+
+ENROLLED_MOTHERS = {                 # mother_id: (days since discharge, synthetic facts)
+    "DEMO-DAY1": (1, facts(False, 2900, 2, "vaginal", False, 24)),
+    "DEMO-DAY7": (7, facts(False, 2600, 3, "assisted", False, 29)),
+    "DEMO-DAY14": (14, facts(False, 3100, 1, "vaginal", False, 22)),
+    "DEMO-DAY40": (40, facts(False, 2400, 5, "caesarean", True, 31)),
+    "DEMO-LOWSTART": (10, facts(True, 1200, 18, "caesarean", True, 26)),   # low start by the rule
 }
 
 
@@ -82,11 +89,11 @@ def seed_enrolled_mothers(session):
     # imported here because main imports a lot
     from backend.main import DiaryIn, add_diary_entry
 
-    for mother_id, (days, low_start) in ENROLLED_MOTHERS.items():
+    for mother_id, (days, sncu) in ENROLLED_MOTHERS.items():
         if session.get(Mother, mother_id) is not None:
             continue                                 # already seeded
-        enrol_mother(session, "Demo Nurse", now().date() - timedelta(days=days), low_start,
-                     consent_care_team=True, mother_id=mother_id)
+        enrol_mother(session, "Demo Nurse", now().date() - timedelta(days=days), low_start=None,
+                     consent_care_team=True, mother_id=mother_id, **sncu)
         words = f"[{LABEL}] Tired but managing, baby fed well."
         add_diary_entry(DiaryIn(mother_id=mother_id, text=words), session)
 

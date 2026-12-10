@@ -31,6 +31,15 @@ class Mother(Base):
     consent_training_use: Mapped[bool] = mapped_column(default=False)     # recorded only, not used yet
     consented_at: Mapped[datetime | None]
     enrolled_by: Mapped[str | None]  # staff name
+    # SNCU discharge facts, all optional
+    hospital: Mapped[str | None]
+    sncu_preterm: Mapped[bool | None]
+    birth_weight_g: Mapped[int | None]
+    sncu_days: Mapped[int | None]
+    delivery_type: Mapped[str | None]  # vaginal / caesarean / assisted
+    delivery_complications: Mapped[bool | None]
+    mother_age: Mapped[int | None]
+    baby_outcome: Mapped[str | None]  # home / readmitted / lost (only stored)
 
 
 class DiaryEntry(Base):
@@ -190,6 +199,14 @@ NEW_MOTHER_COLUMNS = {
     "consent_training_use": "BOOLEAN NOT NULL DEFAULT 0",
     "consented_at": "DATETIME",
     "enrolled_by": "VARCHAR",
+    "hospital": "VARCHAR",
+    "sncu_preterm": "BOOLEAN",
+    "birth_weight_g": "INTEGER",
+    "sncu_days": "INTEGER",
+    "delivery_type": "VARCHAR",
+    "delivery_complications": "BOOLEAN",
+    "mother_age": "INTEGER",
+    "baby_outcome": "VARCHAR",
 }
 
 
