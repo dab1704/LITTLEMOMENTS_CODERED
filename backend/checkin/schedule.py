@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.checkin.adaptive import tracking_score
 from backend.db import DiaryEntry, EpdsResult, Mother, engine, now
-from backend.voice.trigger import voice_trigger
+from backend.voice_view import voice_decision
 
 TRACKING_SCORE_DUE = 4
 SILENT_DAYS = 3
@@ -39,7 +39,7 @@ def should_ask_epds(mother_id, session=None):
 
     if any(now() - when < timedelta(days=REPEAT_AFTER_DAYS) for when in taken):
         return answer(False, f"already answered in the last {REPEAT_AFTER_DAYS} days")
-    if voice_trigger(mother_id, session=session):
+    if voice_decision(session, mother_id)["fire"]:
         return answer(True, "voice trigger: several low check-ins this week")
     if tracking_score(mother_id, session=session)["tracking_score"] >= TRACKING_SCORE_DUE:
         return answer(True, f"tracking score is {TRACKING_SCORE_DUE} or more")

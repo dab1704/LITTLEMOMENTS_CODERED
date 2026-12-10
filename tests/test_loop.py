@@ -304,5 +304,5 @@ def test_seed_creates_labelled_demo_data_once(client, db, monkeypatch):
         assert sorted(s.role for s in staff) == ["asha", "doctor", "nurse", "on_call_phc"]
         assert all(s.name.startswith("Demo ") for s in staff)
         assert [a.level for a in session.scalars(select(Alert).order_by(Alert.id))] == [
-            "EMERGENCY", "REFER", "MONITOR"]
+            "EMERGENCY", "REFER", "MONITOR", "MONITOR"]    # the last one is DEMO-VOICE
     assert "DEMO DATA, SYNTHETIC" in backend.seed_demo.LABEL

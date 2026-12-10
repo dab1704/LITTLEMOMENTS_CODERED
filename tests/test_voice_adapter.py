@@ -7,12 +7,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from backend import voice_adapter
+from backend import postpartum, voice_adapter
 from backend.db import (Alert, AlertNote, Mother, VoiceMeasure, create_tables, get_session,
                         make_engine, now)
 from backend.main import app
 from backend.postpartum import days_postpartum
-from test_voice import make_wav
+from helpers import make_wav
 
 ALLOWED_KEYS = {"usable", "abstain_reason", "duration_s", "checkin_early"}
 
@@ -139,7 +139,8 @@ def test_fire_must_be_a_clear_yes_or_no():
         voice_adapter._fire((False, "not enough clips"))     # a tuple would look "true"
 
 
-def test_days_postpartum_uses_discharge_then_created_at(caplog):
+def test_days_postpartum_uses_discharge_then_created_at(caplog, monkeypatch):
+    monkeypatch.setattr(postpartum, "_warned", False)     # another test may have logged it
     today = date(2026, 12, 20)
     assert days_postpartum(Mother(id="a", discharge_date=date(2026, 12, 1)), today) == 19
     fallback = Mother(id="b", created_at=now().replace(year=2026, month=12, day=10))
@@ -147,11 +148,11 @@ def test_days_postpartum_uses_discharge_then_created_at(caplog):
     assert sum("created_at" in r.message for r in caplog.records) == 1
 
 
-# --- POST /voice/v2 ---
+# --- POST /voice ---
 
 def send(client, path):
     with open(path, "rb") as f:
-        return client.post("/voice/v2", data={"mother_id": "m1"}, files={"audio": (path.name, f)})
+        return client.post("/voice", data={"mother_id": "m1"}, files={"audio": (path.name, f)})
 
 
 def uploads_in(tmp_path, monkeypatch):

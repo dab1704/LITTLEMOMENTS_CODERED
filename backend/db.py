@@ -38,19 +38,6 @@ class DiaryEntry(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
-class VoiceClip(Base):
-    """Only NUMBERS about a voice clip. The audio itself is never stored."""
-    __tablename__ = "voice_clips"
-    id: Mapped[int] = mapped_column(primary_key=True)
-    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
-    duration_s: Mapped[float]
-    voiced_fraction: Mapped[float]
-    pitch_spread_semitones: Mapped[float | None]
-    ok: Mapped[bool]
-    comparison: Mapped[str | None]  # building_baseline / normal / low
-    created_at: Mapped[datetime] = mapped_column(default=now)
-
-
 class VoiceMeasure(Base):
     """Voice v2 numbers for one clip. No audio and no file path is stored."""
     __tablename__ = "voice_measures"

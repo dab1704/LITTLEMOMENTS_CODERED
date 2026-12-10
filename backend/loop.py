@@ -25,13 +25,16 @@ from backend.checkin.mismatch import NOTE
 from backend.checkin.mother_session import fingerprint
 from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, MotherSession, OnCallListItem, Staff,
                         get_session, now)
-from backend.voice.trigger import DAYS, LOW_CLIPS_NEEDED, voice_trigger
+from backend.voice.v2.audio import MIN_DURATION_S
+from backend.voice.v2.baseline import MIN_BASELINE_CLIPS
+from backend.voice.v2.monitor import BLUES_GATE_DAYS, MIN_LOW_CLIPS, WINDOW_DAYS
+from backend.voice_view import voice_decision, voice_detail
 
 STEPS = ["open", "acknowledged", "contacted", "booked", "attended", "outcome"]
 CLOSED = ("outcome", "dismissed")
 OUTCOMES = Literal["helped", "referred_on", "declined", "lost_to_followup"]
 EARLY_OUTCOMES = ("declined", "lost_to_followup")
-VOICE_REASON = "Voice change vs her own baseline (trigger, not a diagnosis)"
+VOICE_REASON = "Voice change vs her own baseline (pilot signal, not a diagnosis)"
 VOICE_ALERT_DAYS = 7
 MONITOR_REPEAT_HOURS = 24
 CAN_ACT = require_role("doctor", "on_call_phc")
@@ -252,16 +255,20 @@ def why_flagged(alert, session):
     entry = session.get(DiaryEntry, alert.entry_id) if alert.entry_id else None
     query = select(EpdsResult).where(EpdsResult.mother_id == alert.mother_id).order_by(EpdsResult.id.desc())
     result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else session.scalars(query).first()
-    return {
+    voice = voice_decision(session, alert.mother_id)
+    why = {
         "reason": alert_to_dict(alert, session)["why_flagged"],
         "matched_phrases": entry.matched if entry else [],
-        "voice_trigger": voice_trigger(alert.mother_id, session=session),
+        "voice_trigger": voice["fire"],
         "epds": result and {"total": result.total, "item10_points": result.item10_points,
                             "level": result.level, "provisional": result.provisional},
         "tracking_score": tracking_score(alert.mother_id, session=session)["tracking_score"],
         "mismatch": result.note if result else None,
         "statement": STATEMENT,
     }
+    if is_voice_alert(alert):
+        why["voice"] = {**voice, "clips": voice_detail(session, alert.mother_id)}
+    return why
 
 
 @router.get("/queue", dependencies=[Depends(current_staff)])
@@ -383,6 +390,9 @@ def thresholds():
         "epds_refer": REFER_AT,
         "epds_monitor": MONITOR_AT,
         "tracking_score_monitor": TRACKING_SCORE_MONITOR,
-        "voice_low_clips": LOW_CLIPS_NEEDED,
-        "voice_days": DAYS,
+        "voice_low_clips": MIN_LOW_CLIPS,
+        "voice_days": WINDOW_DAYS,
+        "voice_min_baseline_clips": MIN_BASELINE_CLIPS,
+        "voice_min_duration_s": int(MIN_DURATION_S),
+        "voice_blues_gate_days": BLUES_GATE_DAYS,
     }

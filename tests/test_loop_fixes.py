@@ -9,12 +9,13 @@ from sqlalchemy.orm import Session
 import backend.config
 import backend.main
 import backend.seed_demo
+from backend import voice_adapter
 from backend.checkin.mother_session import issue_token
 from backend.db import Alert, AuditLog, Mother, create_tables, get_session, make_engine, now
 from backend.main import app
-from helpers import staff_headers
+from helpers import make_wav, staff_headers
 
-VOICE = "Voice change vs her own baseline (trigger, not a diagnosis)"
+VOICE = "Voice change vs her own baseline (pilot signal, not a diagnosis)"
 
 
 @pytest.fixture
@@ -130,44 +131,52 @@ def test_other_outcomes_still_need_attended(client, doctor, outcome):
 
 # --- 3. voice alerts ---
 
+def fake_v2(monkeypatch, fire):
+    """Replace the two v2 functions, so no real audio analysis is needed."""
+    clip = {"usable": True, "abstain_reason": None, "duration_s": 20.0, "p_voice_concern": 0.9}
+    monkeypatch.setattr(voice_adapter, "_v2",
+                        lambda: (lambda *a, **k: clip, lambda *a: {"fire": fire}))
+
+
 @pytest.fixture
-def voice_fires(monkeypatch):
-    """Pretend the audio was analysed and the voice trigger fired."""
-    numbers = {"duration_s": 20.0, "voiced_fraction": 0.5, "pitch_spread_semitones": 1.0,
-               "ok": True, "reason": ""}
-    monkeypatch.setattr(backend.main, "analyze_clip", lambda path: numbers)
-    monkeypatch.setattr(backend.main, "voice_trigger", lambda mother_id, session: True)
+def voice_fires(db, tmp_path, monkeypatch):
+    """Pretend the voice trigger fired. She is past day 14, or it never would."""
+    fake_v2(monkeypatch, True)
+    with Session(db) as session:
+        session.add(Mother(id="m1", discharge_date=now().date() - timedelta(days=30)))
+        session.commit()
+    return make_wav(tmp_path / "a.wav").read_bytes()
 
 
-def send_clip(client, mother_id="m1"):
-    return client.post("/voice", data={"mother_id": mother_id}, files={"audio": ("a.wav", b"x")})
+def send_clip(client, audio, mother_id="m1"):
+    return client.post("/voice", data={"mother_id": mother_id}, files={"audio": ("a.wav", audio)})
 
 
 def test_voice_trigger_creates_one_alert_a_week(client, db, doctor, voice_fires):
-    send_clip(client)
-    send_clip(client)
+    send_clip(client, voice_fires)
+    send_clip(client, voice_fires)
     [alert] = client.get("/queue", headers=doctor).json()
     assert (alert["level"], alert["mother_id"]) == ("MONITOR", "m1")
     assert alert["why_flagged"]["reason"] == VOICE
     assert client.get("/alerts", headers=doctor).json()[0]["why_flagged"] == VOICE
     age_alerts(db, days=6)
-    send_clip(client)
+    send_clip(client, voice_fires)
     assert len(client.get("/queue", headers=doctor).json()) == 1
     age_alerts(db, days=8)
-    send_clip(client)
+    send_clip(client, voice_fires)
     assert len(client.get("/queue", headers=doctor).json()) == 2
 
 
 def test_voice_alert_never_changes_a_higher_alert(client, doctor, voice_fires):
     write(client, "I want to die")
-    send_clip(client)
+    send_clip(client, voice_fires)
     levels = [(a["level"], a["status"]) for a in client.get("/queue", headers=doctor).json()]
     assert levels == [("EMERGENCY", "open"), ("MONITOR", "open")]
 
 
 def test_no_voice_alert_without_trigger(client, doctor, monkeypatch, voice_fires):
-    monkeypatch.setattr(backend.main, "voice_trigger", lambda mother_id, session: False)
-    send_clip(client)
+    fake_v2(monkeypatch, False)
+    send_clip(client, voice_fires)
     assert client.get("/queue", headers=doctor).json() == []
 
 
