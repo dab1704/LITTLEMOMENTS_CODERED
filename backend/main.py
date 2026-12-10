@@ -14,7 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, loop
+from backend import auth, loop, voice_adapter
+from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
 from backend.checkin.epds import level_for, score, source
@@ -159,6 +160,31 @@ def add_voice_clip(
         raise_voice_alert(session, mother_id)
     session.commit()
     return {**numbers, "comparison": comparison, "level": level}
+
+
+# TEMPORARY: replaces /voice after Shreyas's PR
+@app.post("/voice/v2")
+def add_voice_clip_v2(
+    mother_id: Annotated[Filled, Form()],
+    audio: Annotated[UploadFile, File()],
+    session: Session = Depends(get_session),
+):
+    # the upload and its wav copy live only inside this folder, which is always deleted
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / f"clip{Path(audio.filename or '').suffix.lower()}"
+        try:
+            with open(path, "wb") as f:
+                shutil.copyfileobj(audio.file, f)
+            wav = convert_to_wav(path, folder)
+            result = voice_adapter.process_voice(session, mother_id, wav)
+        except ValueError as error:
+            raise HTTPException(400, str(error))
+        except ImportError:
+            raise HTTPException(503, "voice v2 is not installed yet")
+        finally:
+            audio.file.close()
+    session.commit()
+    return result
 
 
 CHECKIN_ALERT_SCORE = 4

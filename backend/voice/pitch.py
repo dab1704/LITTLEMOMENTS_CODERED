@@ -1,11 +1,11 @@
 """Measure how much the pitch moves in one voice clip."""
-import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
 import numpy as np
 import parselmouth
+
+from backend.audio_io import convert_to_wav
 
 PITCH_FLOOR = 75        # Hz
 PITCH_CEILING = 600     # Hz
@@ -13,21 +13,6 @@ MIN_SECONDS = 5
 MIN_VOICED = 0.2        # at least 20% of the clip must be voiced
 MIN_HNR_DB = 5          # voice-to-noise ratio below this means "too noisy"
 POOR = "signal too poor, ignored"
-
-
-def convert_to_wav(path, folder):
-    """Make a wav COPY with ffmpeg. The original file is not changed."""
-    if shutil.which("ffmpeg") is None:
-        raise RuntimeError("ffmpeg is not installed")
-    copy = Path(folder) / "converted.wav"
-    done = subprocess.run(
-        ["ffmpeg", "-v", "error", "-protocol_whitelist", "file", "-i", str(path),
-         "-vn", "-ac", "1", "-ar", "16000", str(copy)],
-        capture_output=True, timeout=60,
-    )
-    if done.returncode != 0:
-        raise ValueError("could not read this audio file")
-    return copy
 
 
 def load_sound(path):
