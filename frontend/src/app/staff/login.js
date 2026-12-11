@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { staffLogin } from '../../../api';
 import { Background, Message, Screen } from '../../components/Screen';
-import { Action, Glass, Icon, Title } from '../../components/Moments';
+import { Glass, Icon, Title, VioletAction } from '../../components/Moments';
 import { BrandMark } from '../../components/BrandMark';
 import { useAppearance } from '../../appearance';
 import { useSession } from '../../session';
@@ -46,20 +46,22 @@ export default function StaffLogin() {
         <Icon name="back" color={palette.ink} size={21} />
         <Text style={[styles.label, { color: palette.ink }]}>{t('common.back')}</Text>
       </Pressable>
-      <View style={styles.heading}>
-        <Glass radius={30} style={styles.mark}>
-          <View style={styles.markFace}><BrandMark size={34} /></View>
-        </Glass>
-        <Title size={40}>{t('login.title')}</Title>
+      <Glass radius={32} style={styles.heading}>
+        <Background start={palette.paper} end={palette.tint} radius={32} />
+        <View style={styles.brandRow}>
+          <BrandMark size={24} />
+          <Text style={[styles.label, { color: palette.ink }]}>Little Moments</Text>
+        </View>
+        <Title size={37}>{t('login.title')}</Title>
         <Text style={[styles.description, { color: palette.quiet }]}>{t('login.description')}</Text>
-      </View>
+      </Glass>
       <Glass radius={29} style={styles.form}>
         <LoginField label={t('login.staffName')} value={name} onChangeText={setName} maxLength={80}
           autoCorrect={false} autoComplete="username" editable={!busy} />
         <LoginField label={t('login.pin')} value={pin} onChangeText={setPin} maxLength={12}
           secureTextEntry autoCapitalize="none" autoComplete="current-password" onSubmitEditing={signIn} editable={!busy} />
         {error ? <Message>{error}</Message> : null}
-        <Action label={t('login.next')} onPress={signIn} busy={busy} disabled={!canSubmit} />
+        <VioletAction label={t('login.next')} onPress={signIn} busy={busy} disabled={!canSubmit} />
       </Glass>
     </Screen>
   </View>;
@@ -77,9 +79,8 @@ function LoginField({ label, ...props }) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
-  heading: { alignItems: 'flex-start', gap: 10 },
-  mark: { width: 69, height: 74, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  markFace: { zIndex: 1 },
+  heading: { alignItems: 'flex-start', gap: 10, padding: 19, overflow: 'hidden' },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   description: { fontSize: 16, lineHeight: 23 },
   form: { padding: 19, gap: 15 },
   label: { fontSize: 14, fontWeight: '700' },
