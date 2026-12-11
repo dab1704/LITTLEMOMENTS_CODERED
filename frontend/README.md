@@ -1,4 +1,4 @@
-# Baby & Me (app skeleton)
+# LittleMoments (app skeleton)
 
 React Native + Expo (SDK 58), JavaScript, Expo Router, NativeWind. Screens are placeholders.
 

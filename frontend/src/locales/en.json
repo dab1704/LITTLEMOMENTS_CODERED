@@ -1,7 +1,7 @@
 {
-  "appName": "Baby & Me",
+  "appName": "LittleMoments",
   "home": {
-    "title": "Baby & Me",
+    "title": "LittleMoments",
     "mother": "I'm a mother",
     "staff": "I'm staff",
     "checking": "Checking server...",
@@ -18,6 +18,29 @@
     "todo": "TODO: write or record an entry",
     "checkin": "Check-in",
     "help": "Get help"
+  },
+  "talk": {
+    "link": "Talk to her",
+    "question": "Tell me about your day, in any language you like.",
+    "start": "Start",
+    "stop": "Stop",
+    "continue": "Continue",
+    "send": "Send",
+    "keepGoing_one": "Keep going: {{count}} more second",
+    "keepGoing_other": "Keep going: {{count}} more seconds",
+    "timer_one": "{{count}} second recorded",
+    "timer_other": "{{count}} seconds recorded",
+    "sending": "Sending...",
+    "sent": "Sent. Thank you.",
+    "unclear": "We could not hear that well. Try again somewhere quiet.",
+    "again": "Record again",
+    "failed": "Could not send. Check the connection and try again.",
+    "retry": "Retry",
+    "noMic": "The microphone is not allowed. You can turn it on in your phone settings, or write instead.",
+    "noRecord": "Could not start recording. You can try again, or write instead.",
+    "diary": "Write in the diary",
+    "checkin": "Would you like to do your check-in now?",
+    "footer": "Your voice is compared with your own earlier recordings, then deleted. Only numbers are kept."
   },
   "checkin": {
     "title": "Check-in",

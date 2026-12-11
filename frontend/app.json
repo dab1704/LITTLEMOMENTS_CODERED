@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Baby & Me",
-    "slug": "baby-and-me",
+    "name": "LittleMoments",
+    "slug": "littlemoments",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,10 +12,8 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F4EFE6",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#F7F5F0",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "com.babyandme.app"
     },
@@ -25,33 +23,43 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F5F0"
+        }
+      ],
       "expo-status-bar",
       "expo-asset",
       [
         "expo-audio",
         {
-          "microphonePermission": "Baby & Me uses the microphone so you can record a note."
+          "microphonePermission": "LittleMoments uses the microphone so you can record a note."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Baby & Me uses the camera to scan your code.",
+          "cameraPermission": "LittleMoments uses the camera to scan your code.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to open Baby & Me."
+          "faceIDPermission": "Use Face ID to open LittleMoments."
         }
       ],
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Use Face ID to open Baby & Me."
+          "faceIDPermission": "Use Face ID to open LittleMoments."
         }
-      ]
+      ],
+      "expo-video",
+      "expo-font"
     ],
     "scheme": "babyandme"
   }
