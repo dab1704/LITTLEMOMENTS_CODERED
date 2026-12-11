@@ -39,7 +39,7 @@ function Queue({ staff, signOut }) {
   const { token } = staff;
   const [records, setRecords] = useState(null);
   const [thresholds, setThresholds] = useState(null);
-  const [openEmergency, setOpenEmergency] = useState(0);
+  const [openEmergencies, setOpenEmergencies] = useState([]);
   const [filter, setFilter] = useState('queue');
   const [selected, setSelected] = useState(null);
   const [error, setError] = useState('');
@@ -67,7 +67,7 @@ function Queue({ staff, signOut }) {
       setError(t('common.networkError'));
       return;
     }
-    setOpenEmergency(queue.value.filter(alert => alert.level === 'EMERGENCY' && !alert.acknowledged_by && alert.status === 'open').length);
+    setOpenEmergencies(queue.value.filter(alert => alert.level === 'EMERGENCY' && !alert.acknowledged_by && alert.status === 'open'));
     setSelected(previous => previous && (queue.value.find(alert => alert.id === previous.id) ?? previous));
     try {
       const rows = filter === 'queue' ? queue.value
@@ -111,8 +111,18 @@ function Queue({ staff, signOut }) {
       <Brand light={mode === 'dark'} />
       <Title size={41}>{t('queue.title')}</Title>
     </Glass>
-    {openEmergency > 0 ? <View style={styles.emergency}>
-      <Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
+    {openEmergencies.length > 0 ? <View style={[styles.emergency, mode === 'dark' && styles.emergencyDark]}>
+      <View style={styles.emergencyBadge}><Icon name="siren" color="#FFF3F6" size={23} /></View>
+      <View style={styles.emergencyCopy}>
+        <Text accessibilityRole="alert" style={[styles.emergencyText, mode === 'dark' && { color: '#FFE4ED' }]}>
+          {t('queue.waitingEmergency', { count: openEmergencies.length })}
+        </Text>
+        <Pressable accessibilityRole="button" onPress={() => setSelected(openEmergencies[0])}
+          style={({ pressed }) => [styles.emergencyAction, { opacity: pressed ? .78 : 1 }]}>
+          <Text style={styles.emergencyActionLabel}>{t('queue.reviewEmergency')}</Text>
+          <Icon name="chevron" color="#FFF3F6" size={15} />
+        </Pressable>
+      </View>
     </View> : null}
     {onCall.length > 0 ? <Text style={[ui.body, { color: palette.ink }]}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
     <View style={styles.filters}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
@@ -263,7 +273,12 @@ const styles = StyleSheet.create({
   record: { padding: 16, gap: 8 },
   recordName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mast: { padding: 22, gap: 14, borderRadius: 24, overflow: 'hidden' },
-  emergency: { padding: 14, backgroundColor: '#FBE4EC', borderRadius: 16 },
+  emergency: { padding: 14, backgroundColor: '#FBE4EC', borderRadius: 25, borderWidth: 1, borderColor: '#DE9AB2', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  emergencyDark: { backgroundColor: '#6B2F4D', borderColor: '#CE7F9C' },
+  emergencyBadge: { width: 41, height: 41, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#8C2549' },
+  emergencyCopy: { flex: 1, gap: 8 },
+  emergencyAction: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 12, borderRadius: 16, alignItems: 'center', flexDirection: 'row', gap: 4, backgroundColor: '#8C2549' },
+  emergencyActionLabel: { color: '#FFF3F6', fontSize: 14, fontWeight: '700' },
   emergencyText: { fontSize: 16, fontWeight: '700', color: '#7F1740' },
   priority: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
 });

@@ -110,6 +110,7 @@
     "escalated": "Escalated",
     "outcome": "Completed",
     "dismissed": "Dismissed",
+    "reviewEmergency": "Review emergency",
     "waitingEmergency_one": "{{count}} emergency alert needs acknowledgment",
     "waitingEmergency_other": "{{count}} emergency alerts need acknowledgment",
     "onCall_one": "{{count}} on-call notification",
