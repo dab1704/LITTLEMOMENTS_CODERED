@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { answerAdaptive, getAdaptiveQuestions, getDue, getEpdsForm, submitEpds } from '../../../api';
+import { Title } from '../../components/Moments';
 import { useAppearance } from '../../appearance';
 import { Back, Busy, Button, Field, Heading, Message, Screen, ui } from '../../components/Screen';
 import { useSession } from '../../session';
@@ -158,23 +159,23 @@ function Questions({ mother }) {
   const position = mode === 'epds' ? itemIndex + 1 : index + 1;
   const lastItem = !!form && itemIndex === form.items.length - 1;
 
-  return <Screen key={mode === 'epds' ? `epds-${lang}-${itemIndex}` : mode === 'adaptive' ? `adaptive-${index}` : mode} color={palette.ground} footer={busy ? null : <DiaryNavigation active="maya" />}>
+  return <Screen key={mode === 'epds' ? `epds-${lang}-${itemIndex}` : mode === 'adaptive' ? `adaptive-${index}` : mode} color={palette.ground} contentGap={mode === 'epds' || mode === 'adaptive' ? 10 : 18} footer={busy ? null : <DiaryNavigation active="maya" />}>
     {busy ? null : mode === 'overview' ? <Back href="/mother/diary" light={dark} /> :
       <Pressable accessibilityRole="button" onPress={returnToQuestions} style={styles.back}>
         <Text style={{ color: palette.ink }}>{t('common.back')}</Text>
       </Pressable>}
-    {safety?.active ? <Button label={t('diary.help')} onPress={() => router.push('/mother/emergency')} disabled={busy} /> : null}
+    {safety?.active ? <Button themed label={t('diary.help')} onPress={() => router.push('/mother/emergency')} disabled={busy} /> : null}
     {mode === 'overview' ? <>
       <View style={[styles.hero, { backgroundColor: palette.tint }]}>
         <MayaPortrait style={styles.portrait} />
         <View style={styles.heroCopy}><Heading light={dark} title={t('moments.mayaCheckin')} /></View>
       </View>
       <Heading light={dark} title={t('moments.weeklyTitle')} description={t('moments.weeklyBody')} />
-      {due ? <Button label={t('moments.openWeekly')} onPress={() => openForm(lang)} disabled={loading} /> : null}
+      {due ? <Button themed label={t('moments.openWeekly')} onPress={() => openForm(lang)} disabled={loading} /> : null}
       {due === false && !dueError ? <Text style={[ui.body, { color: palette.ink }]}>{t('moments.weeklyNotDue')}</Text> : null}
-      {dueError ? <><Message>{t('moments.weeklyUnavailable')}</Message><Button mode="secondary" label={t('common.retry')} onPress={refreshDue} /></> : null}
-      <Button mode="secondary" label={t('moments.adaptiveEntry')} onPress={openAdaptive} disabled={loading} />
-    </> : <Heading light={dark} title={t(mode === 'adaptive' ? 'moments.adaptiveTitle' : 'moments.weeklyTitle')} />}
+      {dueError ? <><Message>{t('moments.weeklyUnavailable')}</Message><Button themed mode="secondary" label={t('common.retry')} onPress={refreshDue} /></> : null}
+      <Button themed mode="secondary" label={t('moments.adaptiveEntry')} onPress={openAdaptive} disabled={loading} />
+    </> : <Title size={32}>{t(mode === 'adaptive' ? 'moments.adaptiveTitle' : 'moments.weeklyTitle')}</Title>}
     {count && mode !== 'overview' && mode !== 'complete' ? <View accessibilityRole="progressbar"
       accessibilityLabel={t('checkin.progress', { current: Math.min(position, count), count })}
       accessibilityValue={{ min: 0, max: count, now: Math.min(position, count) }} style={[styles.track, { backgroundColor: palette.edge }]}>
@@ -187,23 +188,23 @@ function Questions({ mother }) {
       {question ? <>
         <MayaBubble text={question.question} language="en" enabled={readAloud} onToggle={toggleReadAloud}>
         {question.direct ? <View style={ui.stack}>
-          {['never', 'sometimes', 'often', 'almost_always'].map(value => <Button key={value}
+          {['never', 'sometimes', 'often', 'almost_always'].map(value => <Button themed key={value}
             mode="secondary" label={t(`checkin.${value}`)} selected={answer === value} disabled={busy} onPress={() => setAnswer(value)} />)}
         </View> : <Field light={dark} label={t('checkin.answer')} value={answer} multiline onChangeText={setAnswer} editable={!busy} />}
-        <Button label={t('checkin.sendAnswer')} onPress={sendAdaptive} disabled={!answer.trim()} busy={busy} />
+        <Button themed label={t('checkin.sendAnswer')} onPress={sendAdaptive} disabled={!answer.trim()} busy={busy} />
         </MayaBubble>
       </> : questions ? <Message good>{index ? t('checkin.answersSaved') : t('checkin.empty')}</Message> :
-        <Button label={t('common.retry')} onPress={load} />}
+        <Button themed label={t('common.retry')} onPress={load} />}
     </> : null}
     {mode === 'epds' ? <>
       <View style={ui.row}>
-        <Button label="English" mode="secondary" selected={lang === 'en'} onPress={() => lang !== 'en' && openForm('en')} disabled={busy} />
-        <Button label="ಕನ್ನಡ (DRAFT)" mode="secondary" selected={lang === 'kn'} onPress={() => lang !== 'kn' && openForm('kn')} disabled={busy} />
+        <Button themed label="English" mode="secondary" selected={lang === 'en'} onPress={() => lang !== 'en' && openForm('en')} disabled={busy} />
+        <Button themed label="ಕನ್ನಡ (DRAFT)" mode="secondary" selected={lang === 'kn'} onPress={() => lang !== 'kn' && openForm('kn')} disabled={busy} />
       </View>
       {item ? <>
         {form.label ? <Message>{form.label}</Message> : null}
         <MayaBubble text={item.text} stem={form.stem} language={form.language} enabled={readAloud} onToggle={toggleReadAloud}>
-        <View accessibilityRole="radiogroup" style={{ gap: 9 }}>
+        <View accessibilityRole="radiogroup" style={{ gap: 7 }}>
           {item.options.map((option, optionIndex) => {
             const checked = answers[item.number] === optionIndex;
             return <Pressable key={optionIndex} accessibilityRole="radio" accessibilityState={{ checked, disabled: busy }}
@@ -213,20 +214,19 @@ function Questions({ mother }) {
             </Pressable>;
           })}
         </View>
-        {itemIndex === 0 ? <Text style={[ui.small, { color: palette.quiet }]}>{form.instructions}</Text> : null}
-        <Text style={[ui.small, { color: palette.quiet }]}>{form.source}</Text>
-        <Button label={lastItem ? t('checkin.submit') : t('common.next')}
+        <Button themed label={lastItem ? t('checkin.submit') : t('common.next')}
           onPress={lastItem ? sendForm : () => setItemIndex(previous => previous + 1)}
           disabled={answers[item.number] === undefined} busy={busy} />
-        {itemIndex > 0 ? <Button mode="secondary" label={t('common.back')} onPress={() => setItemIndex(previous => previous - 1)} disabled={busy} /> : null}
+        {itemIndex === 0 ? <Text style={[ui.small, { color: palette.quiet }]}>{form.instructions}</Text> : null}
+        <Text style={[ui.small, { color: palette.quiet }]}>{form.source}</Text>
+        {itemIndex > 0 ? <Button themed mode="secondary" label={t('common.back')} onPress={() => setItemIndex(previous => previous - 1)} disabled={busy} /> : null}
         </MayaBubble>
-      </> : !loading ? <Button label={t('common.retry')} onPress={() => openForm(lang)} /> : null}
-      <Button mode="secondary" label={t('moments.checkInToday')} onPress={returnToQuestions} disabled={busy} />
+      </> : !loading ? <Button themed label={t('common.retry')} onPress={() => openForm(lang)} /> : null}
     </> : null}
     {mode === 'complete' ? <>
       <Message good>{t('checkin.completed')}</Message>
       <Text style={[ui.small, { color: palette.ink }]}>{resultSource}</Text>
-      <Button label={t('common.backToDiary')} onPress={() => router.replace('/mother/diary')} />
+      <Button themed label={t('common.backToDiary')} onPress={() => router.replace('/mother/diary')} />
     </> : null}
   </Screen>;
 }
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   heroCopy: { width: '60%', paddingHorizontal: 15, paddingBottom: 17 },
   track: { height: 6, borderRadius: 5, overflow: 'hidden' },
   fill: { height: 6 },
-  option: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderRadius: 15,
+  option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15,
     borderWidth: 1 },
   ring: { height: 18, width: 18, borderWidth: 1, borderRadius: 9 },
   checkedRing: { borderWidth: 5 },

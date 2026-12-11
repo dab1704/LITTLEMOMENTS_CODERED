@@ -36,8 +36,8 @@ export function Background({ start, end, radius = 0 }) {
   </View>;
 }
 
-export function Screen({ children, color = colors.pearl, refreshControl = undefined, scroll = true, centerContent = false, footer = undefined }) {
-  const content = <View style={styles.content}>{children}</View>;
+export function Screen({ children, color = colors.pearl, refreshControl = undefined, scroll = true, centerContent = false, contentGap = 20, footer = undefined }) {
+  const content = <View style={[styles.content, { gap: contentGap }]}>{children}</View>;
   return <SafeAreaView style={[styles.flex, { backgroundColor: color }]}>
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {scroll ? <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.flex}
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   scroll: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 20 },
   centered: { flexGrow: 1, justifyContent: 'center' },
   static: { flex: 1, alignItems: 'center', paddingHorizontal: 22, paddingVertical: 20 },
-  content: { width: '100%', maxWidth: 620, gap: 20 },
+  content: { width: '100%', maxWidth: 620 },
   footer: { paddingHorizontal: 22, alignSelf: 'center', paddingBottom: 13, width: '100%', maxWidth: 664 },
   light: { color: '#FFFFFF' }, mutedLight: { color: '#E4DFFF' },
   button: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 15, borderRadius: 17, alignItems: 'center',
