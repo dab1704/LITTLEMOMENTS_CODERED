@@ -1,3 +1,5 @@
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { BrandMark } from './BrandMark';
 import { useState } from 'react';
 import { Animated, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -120,6 +122,41 @@ function Drawer({ open, onClose, onLock, openDiary, openVoice }) {
   </Modal>;
 }
 
+function DiaryCover() {
+  return <View style={styles.bookArt} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Svg width="100%" height="100%" viewBox="0 0 130 132" accessible={false}>
+      <Defs><LinearGradient id="diary-cover-ink" x1="0%" y1="0%" x2="100%" y2="100%">
+        <Stop offset="0%" stopColor="#9A5CBF" /><Stop offset="100%" stopColor="#542D73" />
+      </LinearGradient></Defs>
+      <Path d="M31 14h68q9 0 9 9v91q0 8-9 8H30q-9-1-9-9V25q0-11 10-11Z" fill="#3E2551" opacity=".27" />
+      <Path d="M29 16h71q5 0 5 6v86q0 7-6 7H29q-7 0-7-7V23q0-7 7-7Z" fill="#F7E6D7" />
+      <Path d="M25 9h68q8 0 8 8v90H28q-9 0-9 9V18q0-9 6-9Z" fill="url(#diary-cover-ink)" />
+      <Path d="M28 10v94M31 17h59v82H34" stroke="#E4BDF3" opacity=".62" fill="none" />
+      <Path d="M24 111h74m-72 3h70" stroke="#BB9EBA" opacity=".8" />
+      <Path d="M74 109h12v22l-6-4-6 4Z" fill="#D678AA" />
+    </Svg>
+    <View style={styles.bookMark}><BrandMark size={33} lightInk /></View>
+  </View>;
+}
+
+export function WeeklyReminder({ onClose, onOpen }) {
+  const { palette } = useAppearance();
+  const { t } = useTranslation();
+  return <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <View style={styles.reminderShade}>
+      <Glass radius={29} style={[styles.reminder, { backgroundColor: palette.paper }]} accessibilityViewIsModal>
+        <MayaPortrait style={styles.reminderMaya} />
+        <Title size={27}>{t('moments.weeklyTitle')}</Title>
+        <Text style={{ color: palette.quiet, textAlign: 'center', lineHeight: 21 }}>{t('moments.weeklyBody')}</Text>
+        <View style={styles.reminderActions}>
+          <Action label={t('moments.openWeekly')} icon="maya" onPress={onOpen} />
+          <Action label={t('voice.checkinLater')} secondary onPress={onClose} />
+        </View>
+      </Glass>
+    </View>
+  </Modal>;
+}
+
 export function DiaryHome({ openDiary, openVoice, onLock }) {
   const { profile, palette, mode } = useAppearance();
   const { t } = useTranslation();
@@ -135,12 +172,12 @@ export function DiaryHome({ openDiary, openVoice, onLock }) {
       <Text style={{ color: palette.quiet, fontSize: 15 }}>{t('moments.homeBody')}</Text>
     </View>
     <Dates />
-    <Glass radius={32} style={styles.diaryCard}>
+    <Glass radius={32} style={[styles.diaryCard, { borderColor: palette.specular }]}>
       <View style={styles.diaryHero}>
         <View pointerEvents="none" style={styles.bookBackdrop}>
           <Background start={palette.tint} end={palette.backdrop} radius={80} />
         </View>
-        <Image source={art.book} accessible={false} style={styles.bookArt} />
+        <DiaryCover />
         <Title size={32} style={styles.diaryTitle}>{t('moments.journalShelf')}</Title>
       </View>
       <View style={styles.diaryActions}>
@@ -177,11 +214,16 @@ const styles = StyleSheet.create({
   dates: { flexDirection: 'row', gap: 2 },
   dateSlot: { flex: 1 },
   date: { alignItems: 'center', gap: 2, justifyContent: 'center', height: 48, borderRadius: 21, paddingHorizontal: 1 },
-  diaryCard: { padding: 15, gap: 8, overflow: 'hidden' },
+  diaryCard: { padding: 15, gap: 10, overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth },
   diaryHero: { minHeight: 120, justifyContent: 'center', overflow: 'hidden' },
   diaryTitle: { width: '52%', paddingLeft: 5 },
   bookBackdrop: { position: 'absolute', right: 11, width: 146, height: 105, borderRadius: 80, transform: [{ rotate: '-17deg' }] },
-  bookArt: { position: 'absolute', right: 1, top: -9, width: 160, height: 138, resizeMode: 'contain' },
+  bookArt: { position: 'absolute', right: 8, top: -3, width: 130, height: 132, transform: [{ rotate: '13deg' }] },
+  bookMark: { position: 'absolute', top: 32, left: 44 },
+  reminderShade: { flex: 1, backgroundColor: '#24142D85', justifyContent: 'flex-end', alignItems: 'center', padding: 18, paddingBottom: 32 },
+  reminder: { width: '100%', maxWidth: 440, padding: 19, alignItems: 'center', gap: 9 },
+  reminderMaya: { width: 87, height: 86 },
+  reminderActions: { width: '100%', gap: 8, marginTop: 3 },
   diaryActions: { gap: 8 },
   mayaCard: { minHeight: 177, borderRadius: 27, borderWidth: 1, justifyContent: 'center', overflow: 'hidden' },
   mayaInset: { position: 'absolute', top: 5, right: 5, bottom: 5, left: 5, borderRadius: 23, borderWidth: 1, opacity: .34 },
