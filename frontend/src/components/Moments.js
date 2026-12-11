@@ -10,6 +10,7 @@ const paths = {
   maya: 'M5 5h14q2 0 2 2v8q0 2-2 2H9l-5 4V7q0-2 1-2z M8 11h1m3 0h1m3 0h1',
   help: 'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6z M8 12h2l2-3 2 5 1-2h2',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  siren: 'M3 21h18M5 18h14M7 18v-6a5 5 0 0 1 10 0v6M12 2v3M3 6l2 2m16-2-2 2',
   more: 'M5.8 12h.4m5.6 0h.4m5.6 0h.4',
   close: 'M5 5l14 14M19 5 5 19',
   chevron: 'm9 4 8 8-8 8',
@@ -31,7 +32,7 @@ export function Icon({ name, color, size = 22 }) {
   </Svg>;
 }
 
-export function useOneShot(duration) {
+export function useOneShot(duration, native = Platform.OS !== 'web') {
   const [value] = useState(() => new Animated.Value(0));
   useEffect(() => {
     let active = true;
@@ -40,12 +41,12 @@ export function useOneShot(duration) {
       if (!active) return;
       if (reduced) { value.setValue(1); return; }
       animation = Animated.timing(value, {
-        toValue: 1, duration, useNativeDriver: Platform.OS !== 'web', easing: Easing.out(Easing.cubic),
+        toValue: 1, duration, useNativeDriver: native, easing: Easing.out(Easing.cubic),
       });
       animation.start();
     }).catch(() => { if (active) value.setValue(1); });
     return () => { active = false; animation?.stop(); };
-  }, [duration, value]);
+  }, [duration, native, value]);
   return value;
 }
 
@@ -79,6 +80,33 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
   </Pressable>;
 }
 
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+const violetGlass = { glass: '#64358CEB', specular: '#E8C9FF' };
+
+function VioletRim() {
+  const progress = useOneShot(1350, false);
+  return <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden>
+    <Svg width="100%" height="100%" viewBox="0 0 350 56" preserveAspectRatio="none" accessible={false}>
+      <AnimatedPath d="M28 2H322A26 26 0 0 1 322 54H28A26 26 0 0 1 28 2Z"
+        fill="none" stroke="#FFF1FF" strokeWidth={2} strokeLinecap="round" strokeDasharray="86 680"
+        strokeDashoffset={progress.interpolate({ inputRange: [0, 1], outputRange: [87, -679] })}
+        opacity={progress.interpolate({ inputRange: [0, .12, .85, 1], outputRange: [0, .9, .9, 0] })} />
+    </Svg>
+  </View>;
+}
+
+export function VioletAction({ label, onPress, sweep = false, busy = false, disabled = false, icon = 'chevron' }) {
+  return <Glass radius={28} tint={violetGlass.glass} material={violetGlass}>
+    <Pressable accessibilityRole="button" accessibilityState={{ busy, disabled: disabled || busy }}
+      disabled={disabled || busy} onPress={onPress} style={({ pressed }) => [styles.violetAction, { opacity: disabled ? .62 : pressed ? .81 : 1 }]}>
+      <View pointerEvents="none" style={styles.violetReflection} />
+      <Text style={[styles.actionText, { color: '#FFFFFF' }]}>{label}</Text>
+      {busy ? <ActivityIndicator color="#FFFFFF" /> : <Icon name={icon} size={18} color="#FBEFFF" />}
+    </Pressable>
+    {sweep ? <VioletRim /> : null}
+  </Glass>;
+}
+
 export function Title({ children, size = 42, style }) {
   const { palette } = useAppearance();
   return <Text accessibilityRole="header" style={[{ color: palette.ink, fontFamily: 'Figtree', fontSize: size,
@@ -86,6 +114,8 @@ export function Title({ children, size = 42, style }) {
 }
 
 const styles = StyleSheet.create({
+  violetAction: { zIndex: 1, minHeight: 56, borderRadius: 28, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18 },
+  violetReflection: { position: 'absolute', top: 2, left: 13, right: 13, height: 16, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#FFFFFF16' },
   action: { minHeight: 53, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 28, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9 },
   actionText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },

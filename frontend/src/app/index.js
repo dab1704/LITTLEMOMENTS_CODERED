@@ -5,7 +5,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useAppearance } from '../appearance';
-import { Action, Icon, useOneShot } from '../components/Moments';
+import { Icon, useOneShot, VioletAction } from '../components/Moments';
 import { art } from '../components/MomentsArt';
 import { MayaPortrait } from '../components/Maya';
 import { BrandMark } from '../components/BrandMark';
@@ -147,7 +147,7 @@ export default function Welcome() {
       <Text accessibilityRole="header" style={[styles.entryTitle, { color: palette.ink }]}>Little Moments</Text>
     </View>
     <View style={styles.bottom}>
-      <Action label={t('moments.enterApp')} onPress={() => setStep(0)} />
+      <VioletAction sweep label={t('moments.enterApp')} onPress={() => setStep(0)} />
       <Pressable accessibilityRole="button" onPress={() => router.push('/mother/pin')} style={styles.link}>
         <Text style={[styles.demo, { color: palette.ink }]}>{t('moments.demoLogin')}</Text>
       </Pressable>
@@ -174,7 +174,7 @@ export default function Welcome() {
       </View>
     </ScrollView>
     <View style={styles.bottom}>
-      <Action label={t(`moments.${chapter.next}`)} onPress={() => step < chapters.length - 1 ? setStep(step + 1) : router.push('/mother/profile')} />
+      <VioletAction key={step} sweep label={t(`moments.${chapter.next}`)} onPress={() => step < chapters.length - 1 ? setStep(step + 1) : router.push('/mother/profile')} />
       <Pressable accessibilityRole="button" onPress={() => router.push('/mother/pin')} style={styles.link}>
         <Text style={[styles.demo, { color: palette.ink }]}>{t('moments.demoLogin')}</Text>
       </Pressable>
