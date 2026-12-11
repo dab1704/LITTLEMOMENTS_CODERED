@@ -1,18 +1,19 @@
 // Self sign-up, last screen: honest limits, then create the account.
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { selfEnrol } from '../../../api';
 import { Choices, COLORS, Heading, Page, PrimaryButton, type, useReduceMotion } from '../../components/auth';
+import { useSession } from '../../session';
 
 const OFFLINE = 'Cannot reach the server. Check your connection and try again.';
 
 export default function SelfSafety() {
   const router = useRouter();
   const reduce = useReduceMotion();
+  const { signInMother } = useSession();
   const { days, language } = useLocalSearchParams();
   const [state, setState] = useState('idle'); // idle | loading | done
   const [message, setMessage] = useState('');
@@ -23,9 +24,7 @@ export default function SelfSafety() {
     try {
       const data = await selfEnrol(Number(days), language === 'kn' ? 'kn' : 'en');
       // stored exactly like a normal login
-      await SecureStore.setItemAsync('motherToken', data.token);
-      await SecureStore.setItemAsync('motherId', data.mother_id);
-      await SecureStore.setItemAsync('motherLanguage', data.language);
+      await signInMother(data.mother_id, data.token, data.language);
       setState('done');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTimeout(() => router.replace('/mother/set-pin'), reduce ? 300 : 600);
@@ -42,7 +41,7 @@ export default function SelfSafety() {
       footer={
         <>
           <PrimaryButton label="Create my account" onPress={create} state={state} />
-          <Text accessibilityLiveRegion="polite" style={[type.body, { color: '#9A2F1F', marginTop: 10, minHeight: 22 }]}>
+          <Text accessibilityLiveRegion="polite" style={[type.body, { color: COLORS.primary, fontFamily: 'DMSans_600SemiBold', marginTop: 10, minHeight: 22 }]}>
             {message}
           </Text>
         </>

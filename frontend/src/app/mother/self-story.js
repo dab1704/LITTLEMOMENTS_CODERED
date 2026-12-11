@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton, Reveal, screenOptions, useAuthFonts, useReduceMotion } from '../../components/auth';
 import { BackgroundVideo } from '../../components/videos';
+import { sizes, theme } from '../../theme';
 
 export default function SelfStory() {
   const router = useRouter();
@@ -15,16 +16,16 @@ export default function SelfStory() {
   const ready = useAuthFonts();
   const { days, language } = useLocalSearchParams();
 
-  if (!ready) return <View style={{ flex: 1, backgroundColor: '#14231F' }} />;
+  if (!ready) return <View style={{ flex: 1, backgroundColor: theme.ink }} />;
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#14231F' }}>
+    <View style={{ flex: 1, backgroundColor: theme.ink }}>
       <Stack.Screen options={screenOptions(reduce)} />
       <StatusBar style="light" translucent />
       {/* poster at once, the shared video fades in over it; the gradient only shows if both fail */}
-      <LinearGradient colors={['#14231F', '#1F3D36']} style={StyleSheet.absoluteFill} />
+      <LinearGradient colors={[theme.ink, theme.primary]} style={StyleSheet.absoluteFill} />
       <BackgroundVideo which="story" />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(20,35,31,0.72)' }]} pointerEvents="none" />
+      <LinearGradient colors={theme.videoOverlay} style={StyleSheet.absoluteFill} pointerEvents="none" />
 
       <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 22 }}>
         <BackButton light />
@@ -46,9 +47,9 @@ export default function SelfStory() {
           accessibilityRole="button"
           accessibilityLabel="Continue"
           onPress={() => router.push({ pathname: '/mother/self-safety', params: { days, language } })}
-          style={{ height: 58, borderRadius: 29, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' }}
+          style={{ height: sizes.button, borderRadius: sizes.pill, backgroundColor: theme.onVideoButton, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Text style={{ fontFamily: 'DMSans_600SemiBold', fontSize: 17, color: '#14231F' }}>Continue</Text>
+          <Text style={{ fontFamily: 'DMSans_600SemiBold', fontSize: 17, color: theme.onVideoButtonText }}>Continue</Text>
         </Pressable>
       </View>
     </View>

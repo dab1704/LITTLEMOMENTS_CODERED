@@ -43,9 +43,9 @@ export function MayaPortrait({ style, speaking = false, word = 0 }) {
   }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Svg width="100%" height="100%" viewBox="0 0 128 132" accessible={false}>
       <Path fill="#322036" d="M28 68C14 51 24 22 39 14c9-10 26-12 37-7 20 2 34 21 33 37 0 12-4 20 3 30 4 7 7 19-4 26-11 6-25 2-43 3-25 0-42 5-47-7-4-10 7-20 10-28Z" />
-      <Path fill="#3B315B" d="M3 131c3-21 13-33 33-37l16-5h25l19 5c19 5 28 17 30 37Z" />
-      <Path fill="#B883D3" d="M5 131c6-19 16-27 32-31l17-7h22l18 6c15 5 23 14 29 32Z" />
-      <Path fill="#735091" d="M75 96c12 1 17 5 28 9 6 3 13 19 14 26H86l-14-24Z" />
+      <Path fill="#2F5855" d="M3 131c3-21 13-33 33-37l16-5h25l19 5c19 5 28 17 30 37Z" />
+      <Path fill="#3C706C" d="M5 131c6-19 16-27 32-31l17-7h22l18 6c15 5 23 14 29 32Z" />
+      <Path fill="#5A3447" d="M75 96c12 1 17 5 28 9 6 3 13 19 14 26H86l-14-24Z" />
       <Path fill="#D79879" d="M54 72h23v21c-1 9-10 14-14 14-5 0-15-5-16-13l7-5Z" />
       <Path fill="#BE775F" d="M55 78h22v12c-8 5-14 4-22 0Z" />
       <Path fill="#DB9678" d="M38 48c-12-8-13 17-2 19 4 10 11 17 24 20 14 4 28-6 34-20 10-3 12-21 2-20l-4-13-26-15-22 7Z" />
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   portrait: { width: 120, height: 124 },
   name: { fontSize: 13, fontWeight: '800' },
   stem: { fontSize: 13, lineHeight: 18 },
-  question: { fontSize: 23, lineHeight: 29, fontFamily: 'Figtree' },
+  question: { fontSize: 23, lineHeight: 29, fontFamily: 'Fraunces_500Medium' },
   listen: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 12, gap: 6 },
   listenLabel: { fontWeight: '700' },
 });

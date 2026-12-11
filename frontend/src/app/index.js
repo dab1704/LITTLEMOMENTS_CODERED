@@ -12,9 +12,10 @@ import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, useWin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackgroundVideo } from '../components/videos';
+import { sizes, theme } from '../theme';
 
-const DARK = '#14231F';
-const MID = '#1F3D36';
+const DARK = theme.ink;
+const MID = theme.primary;
 
 // Button that shrinks to 0.97 while pressed and gives a light haptic on tap.
 function PressButton({ onPress, label, hint, style, textStyle }) {
@@ -79,7 +80,7 @@ export default function Welcome() {
 
       {/* Dark overlay so white text is always readable */}
       <LinearGradient
-        colors={['rgba(20,35,31,0.35)', 'rgba(20,35,31,0.88)']}
+        colors={theme.videoOverlay}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
       />
@@ -139,20 +140,20 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK },
-  top: { position: 'absolute', left: 24, right: 24 },
+  top: { position: 'absolute', left: sizes.screenPadding, right: sizes.screenPadding },
   logoHold: { alignSelf: 'center', marginBottom: 12 },
   logo: { width: 84, height: 84 },
   title: { color: '#fff', fontSize: 44, letterSpacing: -0.9, fontFamily: 'Fraunces_500Medium' },
   tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 18, marginTop: 6, fontFamily: 'DMSans_400Regular' },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 24 },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: sizes.screenPadding },
   primary: {
-    height: 58,
-    borderRadius: 999,
-    backgroundColor: '#fff',
+    height: sizes.button,
+    borderRadius: sizes.pill,
+    backgroundColor: theme.onVideoButton,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primaryText: { color: DARK, fontSize: 17, fontFamily: 'DMSans_600SemiBold' },
+  primaryText: { color: theme.onVideoButtonText, fontSize: 17, fontFamily: 'DMSans_600SemiBold' },
   secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   secondaryText: { color: '#fff', fontSize: 16, fontFamily: 'DMSans_600SemiBold' },
   legal: {

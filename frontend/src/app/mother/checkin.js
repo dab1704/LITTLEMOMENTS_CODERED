@@ -9,6 +9,7 @@ import { Back, Busy, Button, Field, Heading, Message, Screen, ui } from '../../c
 import { useSession } from '../../session';
 import { DiaryNavigation } from '../../components/DiaryExperience';
 import { MayaBubble, MayaPortrait } from '../../components/Maya';
+import { theme } from '../../theme';
 
 export default function CheckIn() {
   const { mother } = useSession();
@@ -17,8 +18,8 @@ export default function CheckIn() {
 
 function Questions({ mother }) {
   const { t, i18n } = useTranslation();
-  const { palette, mode: appearance } = useAppearance();
-  const dark = appearance === 'dark';
+  const { palette } = useAppearance();
+  const dark = false; // light mode only
   const { notice, safety } = useSession();
   const [questions, setQuestions] = useState(null);
   const [index, setIndex] = useState(0);
@@ -179,7 +180,7 @@ function Questions({ mother }) {
     {count && mode !== 'overview' && mode !== 'complete' ? <View accessibilityRole="progressbar"
       accessibilityLabel={t('checkin.progress', { current: Math.min(position, count), count })}
       accessibilityValue={{ min: 0, max: count, now: Math.min(position, count) }} style={[styles.track, { backgroundColor: palette.edge }]}>
-      <View style={[styles.fill, { backgroundColor: palette.rose, width: `${Math.min(1, position / count) * 100}%` }]} />
+      <View style={[styles.fill, { backgroundColor: palette.accent, width: `${Math.min(1, position / count) * 100}%` }]} />
     </View> : null}
     {count && (mode === 'adaptive' || mode === 'epds') && position <= count ? <Text style={[ui.label, { color: palette.ink }]}>{t('checkin.progress', { current: position, count })}</Text> : null}
     {loading ? <Busy light={dark} label={t('common.loading')} /> : null}
@@ -233,11 +234,11 @@ function Questions({ mother }) {
 
 const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', minHeight: 45, justifyContent: 'center', paddingRight: 18 },
-  hero: { height: 192, backgroundColor: '#46324F', borderRadius: 27, overflow: 'hidden', justifyContent: 'flex-end' },
+  hero: { height: 192, backgroundColor: theme.softTeal, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end' },
   portrait: { width: 190, height: 211, resizeMode: 'contain', position: 'absolute', right: 0, bottom: -19 },
   heroCopy: { width: '60%', paddingHorizontal: 15, paddingBottom: 17 },
-  track: { height: 6, borderRadius: 5, overflow: 'hidden' },
-  fill: { height: 6 },
+  track: { height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: 4 },
   option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15,
     borderWidth: 1 },
   ring: { height: 18, width: 18, borderWidth: 1, borderRadius: 9 },
