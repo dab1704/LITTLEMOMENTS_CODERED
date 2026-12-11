@@ -137,6 +137,10 @@ export default function Welcome() {
 
   if (!chapter) return <SafeAreaView style={[styles.safe, { backgroundColor: palette.ground }]}>
     <Background start={dark ? '#342238' : '#FFF2E9'} end={dark ? '#170D1C' : '#E9BFD3'} />
+    <View style={styles.entryToolbar}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('diary.help')} style={styles.topButton}
+        onPress={() => router.push('/mother/emergency')}><Icon name="help" color={palette.ink} /></Pressable>
+    </View>
     <View style={styles.entry}>
       <BrandMark size={113} />
       <Text accessibilityRole="header" style={[styles.entryTitle, { color: palette.ink }]}>Little Moments</Text>
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, alignItems: 'center', overflow: 'hidden' },
   top: { width: '100%', maxWidth: 595, height: 52, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  entryToolbar: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 20 },
   entry: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24, padding: 20 },
   entryTitle: { textAlign: 'center', fontFamily: 'Figtree', fontSize: 46, letterSpacing: -2.1 },
   brandText: { fontSize: 14, fontWeight: '700', letterSpacing: -.15 },

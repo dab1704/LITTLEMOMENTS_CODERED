@@ -47,7 +47,9 @@ export default function StaffLogin() {
         <Text style={[styles.label, { color: palette.ink }]}>{t('common.back')}</Text>
       </Pressable>
       <View style={styles.heading}>
-        <Glass radius={30} style={styles.mark}><BrandMark size={34} /></Glass>
+        <Glass radius={30} style={styles.mark}>
+          <View style={styles.markFace}><BrandMark size={34} /></View>
+        </Glass>
         <Title size={40}>{t('login.title')}</Title>
         <Text style={[styles.description, { color: palette.quiet }]}>{t('login.description')}</Text>
       </View>
@@ -77,6 +79,7 @@ const styles = StyleSheet.create({
   back: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, alignSelf: 'flex-start' },
   heading: { alignItems: 'flex-start', gap: 10 },
   mark: { width: 69, height: 74, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  markFace: { zIndex: 1 },
   description: { fontSize: 16, lineHeight: 23 },
   form: { padding: 19, gap: 15 },
   label: { fontSize: 14, fontWeight: '700' },
