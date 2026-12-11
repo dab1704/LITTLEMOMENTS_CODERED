@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useAppearance } from '../appearance';
+import { fonts, shadow, sizes } from '../theme';
 
 const paths = {
   home: 'M3 10 12 3l9 7v10H3z M9 20v-6h6v6',
@@ -49,20 +49,11 @@ export function useOneShot(duration) {
   return value;
 }
 
-export function Glass({ children = undefined, style = undefined, radius = 26, tint = undefined, material = undefined, colorScheme = undefined, ...props }) {
-  const { palette, mode } = useAppearance();
-  const { glass, specular } = material ?? palette;
-  const native = Platform.OS === 'ios' && isLiquidGlassAvailable();
-  return <View {...props} style={[{ borderRadius: radius }, style]}>
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-      {native ? <GlassView glassEffectStyle="regular" colorScheme={colorScheme ?? mode} tintColor={tint} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} /> :
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint || glass },
-          Platform.OS === 'web' && { backdropFilter: 'blur(18px)' }]} />}
-      {[0, 2, 4, 6].map((inset, index) => <View key={inset} style={{
-        position: 'absolute', inset, borderWidth: 1, borderRadius: radius - inset,
-        borderColor: specular, opacity: [0.9, 0.29, 0.15, 0.08][index],
-      }} />)}
-    </View>
+// A calm white card with a thin border and a soft shadow (used to be a "glass" panel).
+export function Glass({ children = undefined, style = undefined, radius = sizes.radius, tint = undefined, material = undefined, colorScheme = undefined, ...props }) {
+  const { palette } = useAppearance();
+  const fill = tint ?? (material ?? palette).glass;
+  return <View {...props} style={[{ borderRadius: radius, backgroundColor: fill, borderWidth: 1, borderColor: palette.edge }, shadow, style]}>
     {children}
   </View>;
 }
@@ -73,7 +64,8 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }}
     disabled={disabled || busy} onPress={onPress}
     style={({ pressed }) => [styles.action, { backgroundColor: secondary ? palette.paper : palette.rose,
-      borderColor: secondary ? palette.edge : palette.rose, opacity: disabled ? .55 : pressed ? .86 : 1 }]}>
+      borderColor: secondary ? palette.edge : palette.rose, opacity: disabled ? .55 : pressed ? .86 : 1,
+      transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     {busy ? <ActivityIndicator color={textColor} /> : icon ? <Icon name={icon} color={textColor} size={19} /> : null}
     <Text style={[styles.actionText, { color: textColor }]}>{label}</Text>
   </Pressable>;
@@ -81,12 +73,12 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
 
 export function Title({ children, size = 42, style }) {
   const { palette } = useAppearance();
-  return <Text accessibilityRole="header" style={[{ color: palette.ink, fontFamily: 'Figtree', fontSize: size,
-    lineHeight: size * 1.07, letterSpacing: -size * .035 }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[{ color: palette.ink, fontFamily: fonts.display, fontSize: size,
+    lineHeight: size * 1.12 }, style]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
-  action: { minHeight: 53, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 28, borderWidth: 1,
+  action: { minHeight: sizes.button, paddingHorizontal: 20, paddingVertical: 11, borderRadius: sizes.pill, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9 },
-  actionText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  actionText: { fontSize: 16, fontFamily: fonts.bold, textAlign: 'center', flexShrink: 1 },
 });

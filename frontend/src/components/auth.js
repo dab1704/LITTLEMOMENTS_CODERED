@@ -1,7 +1,5 @@
 // Shared look for the sign-up screens: backdrop, back button, heading, cards, button, input boxes.
 // Visual pieces only. The screens keep their own logic.
-import { DMSans_400Regular, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
-import { Fraunces_500Medium } from '@expo-google-fonts/fraunces';
 import { useFonts } from 'expo-font';
 import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -23,19 +21,22 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { fontFiles, shadow, sizes, theme } from '../theme';
+
+// the sign-up screens' names for the shared colours (all values come from theme.js)
 export const COLORS = {
-  bg: '#F7F5F0',
-  mist: '#E3ECE6',
-  ink: '#14231F',
-  primary: '#1F3D36',
-  sage: '#8FB3A3',
-  grey: '#5B6B66',
-  border: '#D9E2DD',
-  filled: '#E8EFEA',
+  bg: theme.ground,
+  mist: theme.ground2,
+  ink: theme.ink,
+  primary: theme.primary,
+  sage: theme.accent, // the teal accent
+  grey: theme.muted,
+  border: theme.border,
+  filled: theme.softTeal,
 };
 
 export function useAuthFonts() {
-  return useFonts({ Fraunces_500Medium, DMSans_400Regular, DMSans_600SemiBold })[0];
+  return useFonts(fontFiles)[0];
 }
 
 // true when the phone has Reduce Motion turned on
@@ -192,28 +193,22 @@ export function Page({ children, back = true, progress = null, footer = null, an
     <View style={{ flex: 1, backgroundColor: COLORS.bg }}>
       <Stack.Screen options={screenOptions(reduce, animation)} />
       <Backdrop />
-      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: 22, flexDirection: 'row', alignItems: 'center', minHeight: 48 + insets.top + 4 }}>
+      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: sizes.screenPadding - 2, flexDirection: 'row', alignItems: 'center', minHeight: 48 + insets.top + 4 }}>
         {back && <BackButton />}
         {progress && <ProgressBar step={progress[0]} total={progress[1]} />}
       </View>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 28, paddingTop: gap, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: sizes.screenPadding, paddingTop: gap, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
-      {footer && <View style={{ paddingHorizontal: 28, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>{footer}</View>}
+      {footer && <View style={{ paddingHorizontal: sizes.screenPadding, paddingBottom: Math.max(insets.bottom, 12) + 8 }}>{footer}</View>}
     </View>
   );
 }
 
-const SHADOW = {
-  shadowColor: COLORS.ink,
-  shadowOffset: { width: 0, height: 6 },
-  shadowOpacity: 0.06,
-  shadowRadius: 18,
-  elevation: 2,
-};
+const SHADOW = shadow;
 
 // A white rounded choice. On tap it fills dark green with a check (200 ms), then moves on after 350 ms.
 export function ChoiceCard({ label, onPress }) {
@@ -260,7 +255,7 @@ export function ChoiceCard({ label, onPress }) {
             SHADOW,
             {
               minHeight: 56,
-              borderRadius: 22,
+              borderRadius: sizes.radius,
               padding: 20,
               borderWidth: 1,
               borderColor: mix(COLORS.border, COLORS.primary),
@@ -305,9 +300,9 @@ export function PrimaryButton({ label, onPress, disabled = false, state = 'idle'
           style={[
             disabled ? null : { ...SHADOW, shadowOpacity: 0.18, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
             {
-              height: 58,
-              borderRadius: 29,
-              backgroundColor: disabled ? '#C9D3CE' : COLORS.primary,
+              height: sizes.button,
+              borderRadius: sizes.pill,
+              backgroundColor: disabled ? theme.border : COLORS.primary,
               alignItems: 'center',
               justifyContent: 'center',
             },
@@ -320,7 +315,7 @@ export function PrimaryButton({ label, onPress, disabled = false, state = 'idle'
               <Path d="M5 12.5l4.5 4.5L19 7.5" />
             </Svg>
           ) : (
-            <Text style={{ fontFamily: 'DMSans_600SemiBold', fontSize: 17, color: disabled ? '#5B6B66' : '#fff' }}>{label}</Text>
+            <Text style={{ fontFamily: 'DMSans_600SemiBold', fontSize: 17, color: disabled ? COLORS.grey : theme.onPrimary }}>{label}</Text>
           )}
         </Pressable>
       </Animated.View>
@@ -342,6 +337,6 @@ export function boxStyle(active, filled) {
     borderColor: active ? COLORS.primary : COLORS.border,
     alignItems: 'center',
     justifyContent: 'center',
-    ...(active ? { shadowColor: COLORS.sage, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.7, shadowRadius: 8, elevation: 3 } : null),
+    ...(active ? { shadowColor: theme.accent, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.45, shadowRadius: 8, elevation: 3 } : null),
   };
 }

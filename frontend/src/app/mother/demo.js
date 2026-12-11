@@ -2,18 +2,19 @@
 // Reached only by holding the logo on the start screen for 1.5 seconds.
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { demoAccounts, demoLogin } from '../../../api';
+import { useSession } from '../../session';
 import { COLORS, Heading, Page, useAuthFonts, useReduceMotion } from '../../components/auth';
 
 export default function DemoMode() {
   const router = useRouter();
   const reduce = useReduceMotion();
   const ready = useAuthFonts();
+  const { signInMother } = useSession();
 
   const [view, setView] = useState('loading'); // loading | off | error | list
   const [accounts, setAccounts] = useState([]);
@@ -39,8 +40,7 @@ export default function DemoMode() {
     try {
       const data = await demoLogin(account.id);
       // stored exactly like a real link-code login
-      await SecureStore.setItemAsync('motherToken', data.token);
-      await SecureStore.setItemAsync('motherId', data.mother_id);
+      await signInMother(data.mother_id, data.token);
       setBusyId(null);
       setDoneId(account.id);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -75,7 +75,7 @@ export default function DemoMode() {
       accessibilityLabel={label}
       onPress={onPress}
       style={{
-        height: 52,
+        height: 56,
         borderRadius: 999,
         backgroundColor: COLORS.primary,
         alignItems: 'center',
@@ -166,7 +166,7 @@ export default function DemoMode() {
             {accounts.length === 0 && (
               <Text style={[body, { marginTop: 20 }]}>No demo mothers yet. Run the seed script on the laptop.</Text>
             )}
-            <Text accessibilityLiveRegion="polite" style={[body, { color: '#9A2F1F', marginTop: 16 }]}>
+            <Text accessibilityLiveRegion="polite" style={[body, { color: COLORS.primary, fontFamily: 'DMSans_600SemiBold', marginTop: 16 }]}>
               {message}
             </Text>
           </>

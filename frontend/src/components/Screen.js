@@ -7,21 +7,24 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useAppearance } from '../appearance';
 import { BrandMark } from './BrandMark';
 
+import { fonts, sizes, theme } from '../theme';
+
+// Same names as before, now read from theme.js (plum and teal on ivory).
 export const colors = {
-  ink: '#222149', muted: '#555676', pearl: '#F7F5FF', white: '#FFFFFF',
-  indigo: '#4036A0', dark: '#171143', mist: '#E8E3FF',
-  amber: '#985013', red: '#B51D40', blush: '#FFF0E7', line: '#D6D1ED',
+  ink: theme.ink, muted: theme.muted, pearl: theme.ground, white: theme.card,
+  indigo: theme.primary, dark: theme.ink, mist: theme.softTeal,
+  amber: theme.muted, red: theme.alert, blush: '#FBEDEA', line: theme.border,
 };
 
 export const ui = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   stack: { gap: 14 }, section: { gap: 8 },
-  title: { fontSize: 39, lineHeight: 44, letterSpacing: -1.6, fontFamily: 'Figtree', color: colors.ink },
+  title: { fontSize: 36, lineHeight: 41, letterSpacing: -0.6, fontFamily: fonts.display, color: colors.ink },
   body: { color: colors.ink, fontSize: 16, lineHeight: 24 },
   small: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  h2: { color: colors.ink, fontFamily: 'Figtree', fontSize: 23, lineHeight: 28, letterSpacing: -.38 },
+  h2: { color: colors.ink, fontFamily: fonts.display, fontSize: 23, lineHeight: 28 },
   label: { color: colors.muted, fontWeight: '700', fontSize: 13, lineHeight: 17 },
-  surface: { borderRadius: 22, backgroundColor: colors.white, padding: 16, gap: 12, borderColor: colors.line, borderWidth: 1 },
+  surface: { borderRadius: sizes.radius, backgroundColor: colors.white, padding: 16, gap: 12, borderColor: colors.line, borderWidth: 1 },
 });
 
 export function Background({ start, end, radius = 0 }) {
@@ -58,7 +61,7 @@ export function Heading({ title, description, light }) {
 export function Brand({ light }) {
   return <View style={ui.row}>
     <BrandMark size={25} />
-    <Text style={[ui.label, light && styles.mutedLight]}>Little Moments</Text>
+    <Text style={[ui.label, light && styles.mutedLight]}>LittleMoments</Text>
   </View>;
 }
 
@@ -66,7 +69,7 @@ export function Button({ label, onPress, mode = 'primary', disabled = false, bus
   const accents = mode === 'primary' || mode === 'danger' || mode === 'light';
   const isLight = mode === 'light';
   const { palette } = useAppearance();
-  const themeColor = mode === 'primary' ? palette.onRose : palette.ink;
+  const themeColor = mode === 'primary' ? palette.onRose : palette.ink; // white on plum
   const themeSurface = {
     backgroundColor: selected ? palette.tint : mode === 'primary' ? palette.rose : mode === 'quiet' ? 'transparent' : palette.paper,
     borderColor: selected || mode === 'primary' ? palette.rose : mode === 'quiet' ? 'transparent' : palette.edge,
@@ -110,25 +113,25 @@ export function Busy({ label, light = false }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { alignItems: 'center', paddingHorizontal: 22, paddingVertical: 20 },
+  scroll: { alignItems: 'center', paddingHorizontal: sizes.screenPadding, paddingVertical: 20 },
   centered: { flexGrow: 1, justifyContent: 'center' },
-  static: { flex: 1, alignItems: 'center', paddingHorizontal: 22, paddingVertical: 20 },
+  static: { flex: 1, alignItems: 'center', paddingHorizontal: sizes.screenPadding, paddingVertical: 20 },
   content: { width: '100%', maxWidth: 620 },
-  footer: { paddingHorizontal: 22, alignSelf: 'center', paddingBottom: 13, width: '100%', maxWidth: 664 },
-  light: { color: '#FFFFFF' }, mutedLight: { color: '#E4DFFF' },
-  button: { minHeight: 52, paddingVertical: 12, paddingHorizontal: 15, borderRadius: 17, alignItems: 'center',
+  footer: { paddingHorizontal: sizes.screenPadding, alignSelf: 'center', paddingBottom: 13, width: '100%', maxWidth: 664 },
+  light: { color: '#FFFFFF' }, mutedLight: { color: '#EDE3E8' },
+  button: { minHeight: sizes.button, paddingVertical: 12, paddingHorizontal: 20, borderRadius: sizes.pill, alignItems: 'center',
     justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   buttonLabel: { fontSize: 16, fontWeight: '700', color: colors.indigo, textAlign: 'center', flexShrink: 1 },
   primary: { backgroundColor: colors.indigo, borderColor: colors.indigo },
   danger: { backgroundColor: colors.red, borderColor: colors.red },
   secondary: { backgroundColor: colors.white },
   quiet: { backgroundColor: 'transparent', borderColor: 'transparent' },
-  selected: { backgroundColor: colors.mist, borderColor: colors.indigo },
+  selected: { backgroundColor: colors.mist, borderColor: theme.accent },
   back: { color: colors.indigo, fontWeight: '700', fontSize: 16, paddingVertical: 11 },
-  field: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, minHeight: 52, padding: 13, borderRadius: 15,
+  field: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.line, minHeight: sizes.button, padding: 13, borderRadius: 16,
     fontSize: 16, color: colors.ink },
   multiline: { minHeight: 115, textAlignVertical: 'top' },
   message: { padding: 13, borderRadius: 14 },
-  problem: { backgroundColor: '#FEEDDD', color: '#782F25' },
-  good: { backgroundColor: '#E3EDFF', color: '#24447A' },
+  problem: { backgroundColor: '#FBEAE7', color: '#7A2A22' },
+  good: { backgroundColor: theme.softTeal, color: '#1F4744' },
 });

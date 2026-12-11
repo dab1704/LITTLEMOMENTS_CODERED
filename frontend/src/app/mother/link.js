@@ -2,7 +2,6 @@
 // Real code format (backend/sncu.py): 8 characters from the letters and digits below.
 import * as Haptics from 'expo-haptics';
 import { Link, Stack, useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,6 +19,7 @@ import {
   useReduceMotion,
   useTopGap,
 } from '../../components/auth';
+import { useSession } from '../../session';
 
 const LENGTH = 8;
 const ALLOWED = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no 0 O 1 I L
@@ -42,6 +42,7 @@ export default function LinkCode() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
+  const { signInMother } = useSession();
   const ready = useAuthFonts();
   const topGap = useTopGap();
   const inputRef = useRef(null);
@@ -88,8 +89,7 @@ export default function LinkCode() {
     try {
       const data = await linkMother(code);
       // keep her token in secure storage (never in plain storage)
-      await SecureStore.setItemAsync('motherToken', data.token);
-      await SecureStore.setItemAsync('motherId', data.mother_id);
+      await signInMother(data.mother_id, data.token);
       setState('done');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       setTimeout(() => router.replace('/mother/set-pin'), reduce ? 300 : 600);
@@ -172,7 +172,7 @@ export default function LinkCode() {
         {/* one generic message, read aloud when it appears */}
         <Text
           accessibilityLiveRegion="polite"
-          style={{ fontFamily: 'DMSans_400Regular', fontSize: 14, lineHeight: 20, color: '#9A2F1F', marginTop: 16, minHeight: 20 }}
+          style={{ fontSize: 14, lineHeight: 20, color: COLORS.primary, fontFamily: 'DMSans_600SemiBold', marginTop: 16, minHeight: 20 }}
         >
           {message}
         </Text>

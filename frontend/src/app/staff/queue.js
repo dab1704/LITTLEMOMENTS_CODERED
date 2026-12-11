@@ -7,9 +7,10 @@ import { Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../
 import { useAppearance } from '../../appearance';
 import { Glass, Icon, Title } from '../../components/Moments';
 import { useSession } from '../../session';
+import { theme } from '../../theme';
 
 const tones = {
-  EMERGENCY: ['#FBE4EC', '#8B2040'], REFER: ['#FFEDD2', '#794718'], MONITOR: ['#F1E0F3', '#62366E'],
+  EMERGENCY: ['#FBE9E7', theme.alert], REFER: ['#F0E4E9', theme.primary], MONITOR: [theme.softTeal, '#2F5855'],
 };
 const path = { acknowledged: 'contacted', contacted: 'booked', booked: 'attended', attended: 'outcome' };
 const outcomes = ['helped', 'referred_on', 'declined', 'lost_to_followup'];
@@ -21,7 +22,7 @@ export default function StaffQueue() {
 
 function Priority({ level }) {
   const { t } = useTranslation();
-  const [backgroundColor, color] = tones[level] || ['#E8E6F7', '#493A76'];
+  const [backgroundColor, color] = tones[level] || [theme.ground2, theme.muted];
   return <Text style={[styles.priority, { backgroundColor, color }]}>{t(`level.${level}`, { defaultValue: level })}</Text>;
 }
 
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
   record: { padding: 16, gap: 8 },
   recordName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mast: { padding: 22, gap: 14, borderRadius: 24, overflow: 'hidden' },
-  emergency: { padding: 14, backgroundColor: '#FBE4EC', borderRadius: 16 },
-  emergencyText: { fontSize: 16, fontWeight: '700', color: '#7F1740' },
+  emergency: { padding: 14, backgroundColor: '#FBE9E7', borderRadius: 16 },
+  emergencyText: { fontSize: 16, fontWeight: '700', color: theme.alert },
   priority: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
 });

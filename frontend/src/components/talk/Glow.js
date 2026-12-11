@@ -4,7 +4,9 @@ import { memo } from 'react';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-const COLOUR = '#14B8A6';
+import { theme } from '../../theme';
+
+const COLOUR = theme.accent; // teal #3C706C
 const SIZE = 240;
 
 // level = shared value 0 to 1

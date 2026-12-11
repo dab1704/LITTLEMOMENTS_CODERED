@@ -11,12 +11,15 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { sendVoice } from '../../../api';
+import { Backdrop, BackButton } from '../../components/auth';
 import Character from '../../components/talk/Character';
 import Glow from '../../components/talk/Glow';
+import { fonts, sizes, theme } from '../../theme';
 
 const MINIMUM_SECONDS = 15;
 // made once, outside the screen, so the recorder is not rebuilt on every update
@@ -36,7 +39,7 @@ const loudness = (db) => Math.min(1, Math.max(0, ((db ?? -160) + 50) / 40));
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-function BigButton({ label, onPress, disabled, colour }) {
+function BigButton({ label, onPress, disabled }) {
   return (
     <Pressable
       onPress={onPress}
@@ -44,15 +47,16 @@ function BigButton({ label, onPress, disabled, colour }) {
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
-      className={`w-full items-center rounded-2xl p-5 ${disabled ? 'bg-slate-300' : colour}`}
+      style={[S.big, disabled && S.bigOff]}
     >
-      <Text className="text-xl font-bold text-white">{label}</Text>
+      <Text style={[S.bigText, disabled && { color: theme.muted }]}>{label}</Text>
     </Pressable>
   );
 }
 
 export default function Talk() {
   const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   const params = useLocalSearchParams();
   const reduceMotion = useReducedMotion();
   const recorder = useAudioRecorder(OPTIONS);
@@ -160,76 +164,99 @@ export default function Talk() {
   if (!longEnough) hint = t('talk.keepGoing', { count: MINIMUM_SECONDS - seconds });
 
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="items-center gap-4 p-6 pb-12">
-      <Text className="rounded-full bg-amber-200 px-3 py-1 text-xs font-bold text-amber-900">
-        DEMO / SYNTHETIC DATA
-      </Text>
-      <Text accessibilityRole="header" className="text-center text-2xl font-bold text-slate-900">
-        {t('talk.question')}
-      </Text>
-
-      <View className="h-96 w-full items-center justify-center">
-        <Glow level={level} reduceMotion={reduceMotion} />
-        <Character level={level} listening={recording} reduceMotion={reduceMotion} />
+    <View style={{ flex: 1, backgroundColor: theme.ground }}>
+      <Backdrop />
+      <View style={{ paddingTop: insets.top + 4, paddingHorizontal: sizes.screenPadding - 2 }}>
+        <BackButton />
       </View>
+      <ScrollView contentContainerStyle={S.page}>
+        <Text style={S.demo}>DEMO / SYNTHETIC DATA</Text>
+        <Text accessibilityRole="header" style={S.question}>
+          {t('talk.question')}
+        </Text>
 
-      {phase === 'sending' ? (
-        <View className="items-center gap-2">
-          <ActivityIndicator size="large" color="#0F766E" accessibilityLabel={t('talk.sending')} />
-          <Text className="text-base text-slate-600">{t('talk.sending')}</Text>
+        <View style={S.stage}>
+          <Glow level={level} reduceMotion={reduceMotion} />
+          <Character level={level} listening={recording} reduceMotion={reduceMotion} />
         </View>
-      ) : null}
 
-      {phase === 'sent' || phase === 'unclear' ? (
-        <View className="w-full items-center gap-4">
-          <Text accessibilityLiveRegion="polite" className="text-center text-xl font-semibold text-teal-800">
-            {t(phase === 'sent' ? 'talk.sent' : 'talk.unclear')}
-          </Text>
-          {phase === 'unclear' ? <BigButton label={t('talk.again')} onPress={again} colour="bg-teal-700" /> : null}
-          {checkInEarly ? (
-            <Link href="/mother/checkin" className="p-3 text-lg text-teal-700 underline">
-              {t('talk.checkin')}
+        {phase === 'sending' ? (
+          <View style={S.center}>
+            <ActivityIndicator size="large" color={theme.accent} accessibilityLabel={t('talk.sending')} />
+            <Text style={S.body}>{t('talk.sending')}</Text>
+          </View>
+        ) : null}
+
+        {phase === 'sent' || phase === 'unclear' ? (
+          <View style={S.block}>
+            <Text accessibilityLiveRegion="polite" style={S.result}>
+              {t(phase === 'sent' ? 'talk.sent' : 'talk.unclear')}
+            </Text>
+            {phase === 'unclear' ? <BigButton label={t('talk.again')} onPress={again} /> : null}
+            {checkInEarly ? (
+              <Link href="/mother/checkin" style={S.link}>
+                {t('talk.checkin')}
+              </Link>
+            ) : null}
+          </View>
+        ) : null}
+
+        {phase === 'idle' || phase === 'recording' || phase === 'paused' ? (
+          <View style={S.block}>
+            <Text accessibilityLabel={t('talk.timer', { count: seconds })} style={S.timer}>
+              {clock(seconds)}
+            </Text>
+            {recording ? (
+              <BigButton label={t('talk.stop')} onPress={stop} />
+            ) : (
+              <BigButton label={t(phase === 'paused' ? 'talk.continue' : 'talk.start')} onPress={start} />
+            )}
+            <BigButton label={t('talk.send')} onPress={send} disabled={!longEnough} />
+            {hint ? <Text style={S.body}>{hint}</Text> : null}
+          </View>
+        ) : null}
+
+        {phase === 'failed' ? (
+          <View style={S.block}>
+            <Text accessibilityLiveRegion="polite" style={S.problem}>
+              {t('talk.failed')}
+            </Text>
+            <BigButton label={t('talk.retry')} onPress={send} />
+          </View>
+        ) : null}
+
+        {message ? (
+          <View style={S.center}>
+            <Text accessibilityLiveRegion="polite" style={S.problem}>
+              {message}
+            </Text>
+            <Link href="/mother/diary" style={S.link}>
+              {t('talk.diary')}
             </Link>
-          ) : null}
-        </View>
-      ) : null}
+          </View>
+        ) : null}
 
-      {phase === 'idle' || phase === 'recording' || phase === 'paused' ? (
-        <View className="w-full items-center gap-3">
-          <Text accessibilityLabel={t('talk.timer', { count: seconds })} className="text-4xl font-bold text-slate-900">
-            {clock(seconds)}
-          </Text>
-          {recording ? (
-            <BigButton label={t('talk.stop')} onPress={stop} colour="bg-slate-800" />
-          ) : (
-            <BigButton label={t(phase === 'paused' ? 'talk.continue' : 'talk.start')} onPress={start} colour="bg-teal-700" />
-          )}
-          <BigButton label={t('talk.send')} onPress={send} disabled={!longEnough} colour="bg-teal-700" />
-          {hint ? <Text className="text-base text-slate-600">{hint}</Text> : null}
-        </View>
-      ) : null}
-
-      {phase === 'failed' ? (
-        <View className="w-full items-center gap-3">
-          <Text accessibilityLiveRegion="polite" className="text-center text-base text-red-700">
-            {t('talk.failed')}
-          </Text>
-          <BigButton label={t('talk.retry')} onPress={send} colour="bg-teal-700" />
-        </View>
-      ) : null}
-
-      {message ? (
-        <View className="items-center">
-          <Text accessibilityLiveRegion="polite" className="text-center text-base text-red-700">
-            {message}
-          </Text>
-          <Link href="/mother/diary" className="p-3 text-lg text-teal-700 underline">
-            {t('talk.diary')}
-          </Link>
-        </View>
-      ) : null}
-
-      <Text className="text-center text-sm text-slate-500">{t('talk.footer')}</Text>
-    </ScrollView>
+        <Text style={S.footer}>{t('talk.footer')}</Text>
+      </ScrollView>
+    </View>
   );
 }
+
+// Styles come from theme.js (plum and teal on ivory).
+const S = StyleSheet.create({
+  page: { alignItems: 'center', gap: 16, padding: sizes.screenPadding, paddingBottom: 48 },
+  demo: { borderRadius: 999, backgroundColor: '#FBEFC8', color: '#6B4E00', paddingHorizontal: 12, paddingVertical: 4, fontSize: 11, fontFamily: fonts.bold, overflow: 'hidden' },
+  question: { textAlign: 'center', fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: theme.ink },
+  stage: { height: 384, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center', gap: 8 },
+  block: { width: '100%', alignItems: 'center', gap: 12 },
+  body: { fontSize: 16, color: theme.muted, textAlign: 'center' },
+  result: { textAlign: 'center', fontSize: 20, fontFamily: fonts.bold, color: theme.accent },
+  problem: { textAlign: 'center', fontSize: 16, fontFamily: fonts.bold, color: theme.primary },
+  link: { padding: 12, fontSize: 17, color: theme.accent, textDecorationLine: 'underline' },
+  timer: { fontFamily: fonts.display, fontSize: 40, color: theme.ink },
+  footer: { textAlign: 'center', fontSize: 13, color: theme.muted },
+  big: { width: '100%', height: sizes.button, borderRadius: sizes.pill, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' },
+  bigOff: { backgroundColor: theme.border },
+  bigText: { fontSize: 17, fontFamily: fonts.bold, color: theme.onPrimary },
+});

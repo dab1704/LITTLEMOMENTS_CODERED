@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { Back, Button, Heading, Message, Screen, colors, ui } from '../../components/Screen';
 import { emergencyContacts, useSession } from '../../session';
+import { theme } from '../../theme';
 
 export default function Emergency() {
   const { t } = useTranslation();
@@ -28,12 +29,12 @@ export default function Emergency() {
       {safety?.message ? <Text style={ui.small}>{safety.message}</Text> : null}
     </View>
     <View style={ui.stack}>
-      {contacts.map((contact, index) => <Button key={contact.number} mode={index === 0 ? 'primary' : 'secondary'}
+      {contacts.map((contact, index) => <Button key={contact.number} mode={index === 0 ? 'danger' : 'secondary'}
         label={t('emergency.call', { name: contact.name, number: contact.number })} onPress={() => call(contact.number)} />)}
       {callError ? <Message>{callError}</Message> : null}
     </View>
   </Screen>;
 }
 const styles = StyleSheet.create({
-  message: { backgroundColor: '#FFF9F3', borderRadius: 28, padding: 22, gap: 13, borderWidth: 1, borderColor: '#EAD6C1' },
+  message: { backgroundColor: theme.card, borderRadius: 20, padding: 22, gap: 13, borderWidth: 2, borderColor: theme.alert },
 });

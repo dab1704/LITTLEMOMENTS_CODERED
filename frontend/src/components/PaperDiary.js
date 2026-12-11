@@ -8,22 +8,17 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useAppearance } from '../appearance';
 import { Action, Icon } from './Moments';
 import { Background, Message } from './Screen';
+import { fonts, theme } from '../theme';
 
-const films = {
-  light: require('../../assets/moments/journal-portrait.mp4'),
-  dark: require('../../assets/moments/journal-dark.mp4'),
-};
-const posters = {
-  light: require('../../assets/moments/journal-poster.png'),
-  dark: require('../../assets/moments/journal-dark-poster.png'),
-};
+const films = { light: require('../../assets/moments/journal-portrait.mp4') };
+const posters = { light: require('../../assets/moments/journal-poster.png') };
 const grain = require('../../assets/moments/paper-grain.png');
 const lineHeight = 32;
-const serif = Platform.select({ android: 'serif', default: 'Georgia' });
+const serif = fonts.display;
 
+// the notebook page, in the app's plum and ivory
 const paper = {
-  light: { page: '#F8F1E5', ink: '#302736', aside: '#655062', line: '#A5A4AD', margin: '#C98990', bottom: '#ECE2D4', ribbon: '#9A3D66' },
-  dark: { page: '#524052', ink: '#FCF0E4', aside: '#E8C9D0', line: '#B49AAE', margin: '#D09BAF', bottom: '#423141', ribbon: '#D385A4' },
+  light: { page: '#FBF8F3', ink: theme.ink, aside: theme.muted, line: '#CFC4C4', margin: '#C9A3B0', bottom: theme.ground2, ribbon: theme.primary },
 };
 
 function Bookmark({ color }) {
@@ -72,7 +67,7 @@ export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safet
   return <SafeAreaView style={[styles.root, { backgroundColor: sheet.page }]}>
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Background start={sheet.page} end={sheet.bottom} />
-      <Image source={grain} resizeMode="repeat" style={[StyleSheet.absoluteFill, styles.grain, mode === 'dark' && { opacity: .19 }]} />
+      <Image source={grain} resizeMode="repeat" style={[StyleSheet.absoluteFill, styles.grain]} />
       <View style={[styles.margin, { backgroundColor: sheet.margin }]} />
     </View>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -182,8 +177,8 @@ const styles = StyleSheet.create({
     paddingTop: 0, paddingBottom: 0, includeFontPadding: false, backgroundColor: 'transparent', borderWidth: 0 },
   footer: { paddingVertical: 10, paddingLeft: 46, paddingRight: 16, gap: 7 },
   noteHint: { fontSize: 13 },
-  film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end', backgroundColor: '#20263D' },
+  film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end', backgroundColor: theme.ink },
   filmView: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: '#43253CEB' },
+  skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: 'rgba(90,52,71,.92)' },
   skipText: { color: '#F6EADA', fontWeight: '700' },
 });
