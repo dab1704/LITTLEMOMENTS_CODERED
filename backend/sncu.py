@@ -70,6 +70,52 @@ def link_mother(body: LinkIn, request: Request, session: Session = Depends(get_s
     return {"mother_id": mother_id, "token": issue_token(mother_id, session)}
 
 
+# --- demo-only login shortcut (only when MINDMOM_DEMO=1; never enable in a real deployment) ---
+
+DEMO_ACCOUNTS = {          # the mothers made by seed_demo.py, with friendly labels
+    "DEMO-DAY1": "Day 1", "DEMO-DAY7": "Day 7", "DEMO-DAY14": "Day 14", "DEMO-DAY40": "Day 40",
+    "DEMO-LOWSTART": "Low start", "DEMO-SILENT": "Silent", "DEMO-VOICE": "Voice",
+    "DEMO-READMIT": "Readmitted",
+}
+
+
+def hide_unless_demo():
+    """Without MINDMOM_DEMO=1 these routes answer 404, exactly like a route that does not exist."""
+    if not config.demo_mode():
+        raise HTTPException(404, "Not Found")
+
+
+class DemoLoginIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(max_length=40)
+
+
+@router.get("/demo/accounts")
+def demo_accounts(session: Session = Depends(get_session)):
+    """The demo mothers that exist. Ids and labels only, never a token."""
+    hide_unless_demo()
+    ids = set(session.scalars(select(Mother.id).where(Mother.id.in_(DEMO_ACCOUNTS))).all())
+    return [{"id": i, "label": label} for i, label in DEMO_ACCOUNTS.items() if i in ids]
+
+
+@router.post("/demo/login")
+def demo_login(body: DemoLoginIn, request: Request, session: Session = Depends(get_session)):
+    """A normal mother token for a seeded demo mother. Same shape as POST /mother/link."""
+    hide_unless_demo()
+    address = request.client.host if request.client else "unknown"
+    since = now() - timedelta(minutes=config.LOCK_MINUTES)
+    recent = [when for when in wrong_tries.get(address, []) if when > since]
+    if len(recent) >= config.MAX_PIN_ATTEMPTS:        # same limit as /mother/link
+        raise HTTPException(429, "Too many wrong codes. Try again in a few minutes.")
+
+    # only the fixed demo list works, so a real mother can never get a token here
+    if body.id not in DEMO_ACCOUNTS or session.get(Mother, body.id) is None:
+        wrong_tries[address] = recent + [now()]
+        raise HTTPException(404, "Not Found")
+    session.add(AuditLog(who=f"mother {body.id}", what="demo-login"))
+    return {"mother_id": body.id, "token": issue_token(body.id, session)}
+
+
 # --- what staff see ---
 
 def cohort(session):

@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, loop, sncu, voice_adapter
+from backend import auth, community, loop, sncu, voice_adapter
 from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
@@ -113,6 +113,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 app.include_router(auth.router)
 app.include_router(loop.router)
 app.include_router(sncu.router)
+app.include_router(community.router)
 
 
 @app.get("/health")
@@ -143,6 +144,7 @@ def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
     response = {"entry_id": entry.id, "level": level, "matched": result["matched"], "screen": screen}
     if screen == "emergency":
         response.update(emergency_help())
+    response.update(community.community_fields(session, body.mother_id, level))
     return response
 
 
@@ -253,6 +255,7 @@ def answer_question(
     response = {"entry_id": entry.id, "level": level, "screen": screen}
     if screen == "emergency":
         response.update(emergency_help())
+    response.update(community.community_fields(session, mother_id, level))
     return response
 
 
@@ -298,6 +301,7 @@ def submit_epds(
                 "source": source()}
     if screen == "emergency":
         response.update(emergency_help())
+    response.update(community.community_fields(session, mother_id, level))
     return response
 
 

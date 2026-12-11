@@ -75,6 +75,8 @@ def raise_with_note(session, mother_id, latest):
         Alert.mother_id == mother_id, IS_VOICE,
         Alert.created_at > utc_now() - timedelta(days=VOICE_ALERT_DAYS),
     ).order_by(Alert.id.desc()).limit(1))
+    if alert_id is None:      # a community mother makes no alert, so there is nothing to add a note to
+        return
     movers = ", ".join(str(m) for m in latest.get("top_movers") or []) or "not given"
     session.add(AlertNote(alert_id=alert_id, by="system", note=f"Voice measures that moved most: {movers}"))
     session.add(AuditLog(who="system", what=f"added a voice note to alert {alert_id}"))
