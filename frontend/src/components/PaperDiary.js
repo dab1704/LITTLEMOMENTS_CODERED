@@ -23,7 +23,7 @@ const serif = Platform.select({ android: 'serif', default: 'Georgia' });
 
 const paper = {
   light: { page: '#F8F1E5', ink: '#302736', aside: '#655062', line: '#A5A4AD', margin: '#C98990', bottom: '#ECE2D4', ribbon: '#9A3D66' },
-  dark: { page: '#2B2632', ink: '#F7EEEA', aside: '#DCC3CE', line: '#716879', margin: '#B5808B', bottom: '#312937', ribbon: '#B86187' },
+  dark: { page: '#423042', ink: '#FCF0E4', aside: '#E8C9D0', line: '#A48A9A', margin: '#D09BAF', bottom: '#382732', ribbon: '#D385A4' },
 };
 
 function Bookmark({ color }) {
@@ -72,7 +72,7 @@ export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safet
   return <SafeAreaView style={[styles.root, { backgroundColor: sheet.page }]}>
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Background start={sheet.page} end={sheet.bottom} />
-      <Image source={grain} resizeMode="repeat" style={[StyleSheet.absoluteFill, styles.grain]} />
+      <Image source={grain} resizeMode="repeat" style={[StyleSheet.absoluteFill, styles.grain, mode === 'dark' && { opacity: .19 }]} />
       <View style={[styles.margin, { backgroundColor: sheet.margin }]} />
     </View>
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -184,6 +184,6 @@ const styles = StyleSheet.create({
   noteHint: { fontSize: 13 },
   film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end', backgroundColor: '#20263D' },
   filmView: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: '#18233EEB' },
+  skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: '#43253CEB' },
   skipText: { color: '#F6EADA', fontWeight: '700' },
 });
