@@ -4,19 +4,19 @@ import { API_URL } from './config';
 
 const TIMEOUT_MS = 8000;
 
-async function request(path, { method = 'GET', body, token } = {}) {
+async function request(path, { method = 'GET', body, form, token } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
 
   // give up instead of waiting forever when the laptop cannot be reached
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), form ? 60000 : TIMEOUT_MS);
   try {
     const response = await fetch(API_URL + path, {
       method,
       headers,
-      body: body && JSON.stringify(body),
+      body: form ?? (body ? JSON.stringify(body) : undefined),
       signal: controller.signal,
     });
     const data = await response.json().catch(() => null);
@@ -52,10 +52,36 @@ export const staffLogin = (name, pin) =>
 
 export const getQueue = (token) => request('/queue', { token });
 
-export const getAlerts = (token) => request('/alerts', { token });
+export const getAlerts = (token, status = 'open') => request(`/alerts?status=${id(status)}`, { token });
 
-export const advanceAlert = (token, alertId, note) =>
-  request(`/alerts/${id(alertId)}/advance`, { method: 'POST', body: { note }, token });
+export const advanceAlert = (token, alertId, to, note, outcome) =>
+  request(`/alerts/${id(alertId)}/advance`, { method: 'POST', body: { to, note, outcome }, token });
 
 // token = her own session token, or a staff token
 export const getBanner = (motherId, token) => request(`/mother/${id(motherId)}/banner`, { token });
+
+export const getDue = motherId => request(`/checkin/due/${id(motherId)}`);
+export const getThresholds = () => request('/config/thresholds');
+export const getEscalations = token => request('/alerts/escalated', { token });
+export const getOnCall = token => request('/on_call_list', { token });
+export const answerAdaptive = (motherId, topic, answer, token) =>
+  request(`/checkin/adaptive/${id(motherId)}/answer`, { method: 'POST', body: { topic, answer }, token });
+export const acknowledgeAlert = (token, alertId) =>
+  request(`/alerts/${id(alertId)}/acknowledge`, { method: 'POST', token });
+export const dismissAlert = (token, alertId, reason) =>
+  request(`/alerts/${id(alertId)}/dismiss`, { method: 'POST', body: { reason }, token });
+export const getNotes = (token, alertId) => request(`/alerts/${id(alertId)}/notes`, { token });
+export const addNote = (token, alertId, note) =>
+  request(`/alerts/${id(alertId)}/notes`, { method: 'POST', body: { note }, token });
+
+export async function sendVoice(motherId, uri, web) {
+  const form = new FormData();
+  form.append('mother_id', motherId);
+  if (web) {
+    const blob = await (await fetch(uri)).blob();
+    form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
+  } else {
+    form.append('audio', { uri, name: 'note.m4a', type: 'audio/m4a' });
+  }
+  return request('/voice', { method: 'POST', form });
+}
