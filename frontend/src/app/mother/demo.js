@@ -44,7 +44,7 @@ export default function DemoMode() {
       setBusyId(null);
       setDoneId(account.id);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      // there is no mother home screen yet, so go to the "Coming next" placeholder
+      // next she chooses her PIN, then lands on home
       setTimeout(() => router.replace('/mother/set-pin'), reduce ? 300 : 600);
     } catch (e) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

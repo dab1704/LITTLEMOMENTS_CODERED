@@ -1,4 +1,3 @@
-import '../../global.css';
 import '../i18n';
 
 import { useFonts } from 'expo-font';

@@ -11,7 +11,6 @@
   },
   "pin": {
     "title": "Open your diary",
-    "todo": "TODO: PIN and phone unlock",
     "next": "Open diary",
     "demo": "Use the demo mother ID and session token from the demo server.",
     "unlock": "Unlock on this device",
@@ -21,7 +20,6 @@
   },
   "diary": {
     "title": "Today’s diary",
-    "todo": "TODO: write or record an entry",
     "checkin": "Check-in",
     "help": "Get help now",
     "description": "How would you like to capture this moment?",
@@ -37,7 +35,6 @@
     "lock": "Lock diary"
   },
   "talk": {
-    "link": "Talk to her",
     "question": "Tell me about your day, in any language you like.",
     "start": "Start",
     "stop": "Stop",
@@ -61,7 +58,6 @@
   },
   "checkin": {
     "title": "Check-in",
-    "todo": "TODO: questions",
     "description": "Take one question at a time.",
     "progress": "Question {{current}} of {{count}}",
     "answer": "Your answer",
@@ -81,16 +77,15 @@
   },
   "emergency": {
     "title": "Get help now",
-    "todo": "TODO: helplines and message",
     "reassurance": "You’re not alone.",
     "helpNow": "Help is available right now.",
     "call": "Call {{name}} · {{number}}",
     "callError": "This device couldn't open the phone app. The number is shown on the call button.",
-    "refreshError": "Couldn't refresh the support message."
+    "refreshError": "Couldn't refresh the support message.",
+    "findCare": "Find care near you"
   },
   "login": {
     "title": "Staff sign-in",
-    "todo": "TODO: name and PIN",
     "next": "Sign in",
     "description": "Use the credentials issued to your care team.",
     "staffName": "Staff name",
@@ -100,13 +95,11 @@
   },
   "enrol": {
     "title": "Mother enrollment",
-    "todo": "TODO: details and QR code",
     "description": "Enrollment will be available when the care team can issue mother sessions.",
     "pending": "The demo uses pre-issued mother sessions. Enrollment is unavailable on this API."
   },
   "queue": {
     "title": "Care queue",
-    "todo": "TODO: list of people to call",
     "enrol": "Enrollment",
     "queue": "Active queue",
     "escalated": "Escalated",
@@ -201,7 +194,6 @@
     "lost_to_followup": "Lost to follow-up"
   },
   "moments": {
-    "darkMode": "Dark mode",
     "emptyNote": "Write a few words to send your note.",
     "sendingNote": "Sending note",
     "enterApp": "Get into the app",
