@@ -26,6 +26,11 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 | `POST /staff/login` | none | built |
 | `POST /staff/enrol` | nurse, asha, doctor | built |
 | `POST /mother/link` | link code | built |
+| `POST /mother/self-enrol` | none | built |
+| `GET /clinics` | mother session | built |
+| `GET /staff/community/summary` | nurse, asha, doctor | built |
+| `GET /demo/accounts` | none, demo only | built |
+| `POST /demo/login` | none, demo only | built |
 | `GET /staff/sncu/mothers` | staff | built |
 | `PATCH /staff/mother/{id}/baby-outcome` | nurse, asha, doctor | built |
 | `GET /staff/sncu/summary` | nurse, asha, doctor | built |
@@ -207,6 +212,77 @@ Use the token as `Authorization: Bearer <token>`. **Her PIN is set and checked o
 the server has no mother PIN.** Errors: `400` `{"detail": "That code is not valid. Ask your care
 team for a new one."}` for a wrong, used or expired code · `429` after 5 wrong codes from one IP
 address (5 minutes; mothers behind the same Wi-Fi share this limit, and it resets on restart) · `422`.
+
+## Community mothers (self sign-up)
+
+A community mother signs up by herself, with no nurse. **Nobody on staff can contact her**, so:
+no alert, escalation or missed-days alert is ever made for her, and the app must never say staff were
+told. The rule-based safety gate still runs on every answer, and the tier is still returned to her.
+No names, phone numbers or other personal data are collected.
+
+`POST /mother/self-enrol` · auth: none
+
+```json
+{"days_postpartum": 14, "language": "en"}
+```
+
+```json
+{"mother_id": "M-7QK2ZD", "token": "<token>", "language": "en"}
+```
+
+`days_postpartum` is a whole number 0 to 365 (day 0 of her EPDS schedule is worked out from it);
+`language` is `en` or `kn`. Any other field is refused. Errors: `422` · `429` after 5 sign-ups from one
+IP address in 5 minutes (resets on restart). The token works like any mother token.
+
+**Check-in responses** (`POST /diary`, `POST /checkin/adaptive/{id}/answer`, `POST /checkin/epds`) for a
+community mother also contain `"notified_staff": false`. At `REFER` or `EMERGENCY` they also contain
+`"suggested_care": {"kind": "clinic_list", "tier": "REFER"}` (or `"EMERGENCY"`): show the clinic list
+(`GET /clinics`). The emergency wording and helplines are unchanged. For SNCU mothers neither field is
+present and nothing else changed.
+
+`GET /staff/community/summary` · nurse, asha, doctor. One anonymous number:
+`{"community_self_enrolled": 3}`. Community mothers are not in the cohort list, the queue or the SNCU summary.
+
+## Clinic directory
+
+`GET /clinics?district=Sample District A` · auth: any valid **mother** token · optional `district`
+(case does not matter). Rate limit: 30 requests a minute per IP address, then `429`.
+
+```json
+[{"name": "Sample Primary Health Centre", "area": "Sample Area 1", "district": "Sample District A",
+  "phone": "+91 00000 00001", "hours": "Mon-Sat 9:00-16:00 (sample)", "kind": "PHC", "verified": false}]
+```
+
+`kind` is `PHC`, `hospital` or `counselling`. The list comes from `backend/data/clinics.yaml` (edit that
+file, not the code). **All 5 entries are SAMPLES with `verified: false`. Do not present an unverified
+clinic as real**: show the flag, and set `verified: true` only after a person has phoned and checked it.
+
+## Demo login shortcut (demo only)
+
+> **Demo only. Never enable `MINDMOM_DEMO` in a real deployment.** Without `MINDMOM_DEMO=1` both
+> routes answer `404 {"detail": "Not Found"}`, as if they did not exist.
+
+`GET /demo/accounts` · auth: none. Returns the seeded demo mothers, ids and labels only, no tokens:
+
+```json
+[{"id": "DEMO-DAY1", "label": "Day 1"}, {"id": "DEMO-DAY7", "label": "Day 7"}, ...]
+```
+
+Labels: Day 1, Day 7, Day 14, Day 40, Low start, Silent, Voice, Readmitted (only those that were seeded).
+
+`POST /demo/login` · auth: none
+
+```json
+{"id": "DEMO-DAY7"}
+```
+
+```json
+{"mother_id": "DEMO-DAY7", "token": "<token>"}
+```
+
+Same shape as `POST /mother/link`. Only the eight seeded demo ids work; any other id (including a real
+mother) gets the same `404 Not Found` and never a token. It shares the `/mother/link` limit: `429` after
+5 wrong tries from one IP address (5 minutes, resets on restart).
 
 ## SNCU cohort list
 
