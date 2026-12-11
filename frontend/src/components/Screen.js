@@ -4,6 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollVie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useAppearance } from '../appearance';
 import { BrandMark } from './BrandMark';
 
 export const colors = {
@@ -61,14 +62,21 @@ export function Brand({ light }) {
   </View>;
 }
 
-export function Button({ label, onPress, mode = 'primary', disabled = false, busy = false, selected = undefined }) {
+export function Button({ label, onPress, mode = 'primary', disabled = false, busy = false, selected = undefined, themed = false }) {
   const accents = mode === 'primary' || mode === 'danger' || mode === 'light';
   const isLight = mode === 'light';
+  const { palette } = useAppearance();
+  const themeColor = mode === 'primary' ? palette.onRose : palette.ink;
+  const themeSurface = {
+    backgroundColor: selected ? palette.tint : mode === 'primary' ? palette.rose : mode === 'quiet' ? 'transparent' : palette.paper,
+    borderColor: selected || mode === 'primary' ? palette.rose : mode === 'quiet' ? 'transparent' : palette.edge,
+  };
+  const useTheme = themed && mode !== 'danger';
   return <Pressable accessibilityRole="button" accessibilityState={{ busy: !!busy, disabled: !!(disabled || busy), selected }}
     disabled={disabled || busy} onPress={onPress}
-    style={({ pressed }) => [styles.button, styles[mode], selected && styles.selected, (pressed || disabled) && { opacity: .65 }]}>
-    {busy ? <ActivityIndicator color={accents && !isLight ? colors.white : colors.indigo} /> : null}
-    <Text style={[styles.buttonLabel, accents && !isLight && styles.light]}>{label}</Text>
+    style={({ pressed }) => [styles.button, styles[mode], selected && styles.selected, useTheme && themeSurface, (pressed || disabled) && { opacity: .65 }]}>
+    {busy ? <ActivityIndicator color={useTheme ? themeColor : accents && !isLight ? colors.white : colors.indigo} /> : null}
+    <Text style={[styles.buttonLabel, accents && !isLight && styles.light, useTheme && { color: themeColor }]}>{label}</Text>
   </Pressable>;
 }
 
