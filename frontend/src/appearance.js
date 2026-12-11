@@ -11,10 +11,10 @@ const palettes = {
     glass: 'rgba(255,249,248,.71)', specular: 'rgba(255,255,255,.94)', rule: '#E8CEDB',
   },
   dark: {
-    ground: '#130D17', backdrop: '#382132', paper: '#2C1C2D', ink: '#FFF1F6', quiet: '#DABDD0',
-    edge: '#684A64', tint: '#52304E', rose: '#F4A9D9', onRose: '#36152E',
+    ground: '#281D30', backdrop: '#533A52', paper: '#3E2E46', ink: '#FFF4F7', quiet: '#ECD0E2',
+    edge: '#8D6787', tint: '#654768', rose: '#F4A9D9', onRose: '#36152E',
     accent: '#C8ACFF',
-    glass: 'rgba(58,36,56,.74)', specular: 'rgba(255,217,244,.40)', rule: '#543A51',
+    glass: 'rgba(79,55,85,.89)', specular: 'rgba(255,222,244,.58)', rule: '#725371',
   },
 };
 

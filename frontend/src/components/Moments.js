@@ -10,6 +10,7 @@ const paths = {
   maya: 'M5 5h14q2 0 2 2v8q0 2-2 2H9l-5 4V7q0-2 1-2z M8 11h1m3 0h1m3 0h1',
   help: 'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6z M8 12h2l2-3 2 5 1-2h2',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  more: 'M5.8 12h.4m5.6 0h.4m5.6 0h.4',
   close: 'M5 5l14 14M19 5 5 19',
   chevron: 'm9 4 8 8-8 8',
   back: 'm15 4-8 8 8 8',
@@ -25,7 +26,7 @@ const paths = {
 
 export function Icon({ name, color, size = 22 }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-    <Path d={paths[name]} stroke={color} strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    <Path d={paths[name]} stroke={color} strokeWidth={name === 'more' ? 2.5 : 1.65} strokeLinecap="round" strokeLinejoin="round" fill="none" />
     {name === 'sun' ? <Circle cx="12" cy="12" r="4.5" stroke={color} strokeWidth="1.65" fill="none" /> : null}
   </Svg>;
 }
