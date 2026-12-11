@@ -36,6 +36,18 @@ const id = encodeURIComponent;
 
 export const health = () => request('/health');
 
+// swap a link code for her token: returns { mother_id, token }
+export const linkMother = (linkCode) =>
+  request('/mother/link', { method: 'POST', body: { link_code: linkCode } });
+
+// self sign-up for a mother with no nurse: returns { mother_id, token, language }
+export const selfEnrol = (daysPostpartum, language) =>
+  request('/mother/self-enrol', { method: 'POST', body: { days_postpartum: daysPostpartum, language } });
+
+// DEMO ONLY (server needs MINDMOM_DEMO=1, otherwise 404): list demo mothers, and log in as one
+export const demoAccounts = () => request('/demo/accounts');
+export const demoLogin = (motherId) => request('/demo/login', { method: 'POST', body: { id: motherId } });
+
 export const sendDiary = (motherId, text) =>
   request('/diary', { method: 'POST', body: { mother_id: motherId, text } });
 
@@ -59,3 +71,24 @@ export const advanceAlert = (token, alertId, note) =>
 
 // token = her own session token, or a staff token
 export const getBanner = (motherId, token) => request(`/mother/${id(motherId)}/banner`, { token });
+
+// Voice upload (multipart). XMLHttpRequest, because it can send a file by its uri.
+export const sendVoice = (motherId, uri) =>
+  new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append('mother_id', motherId);
+    form.append('audio', { uri, name: 'clip.m4a', type: 'audio/m4a' });
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', API_URL + '/voice');
+    xhr.timeout = 60000; // the laptop needs time to convert and measure
+    xhr.onload = () => {
+      if (xhr.status !== 200) return reject(new Error(`HTTP ${xhr.status}`));
+      try {
+        resolve(JSON.parse(xhr.responseText));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    xhr.onerror = xhr.ontimeout = () => reject(new Error('Cannot reach server'));
+    xhr.send(form);
+  });
