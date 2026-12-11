@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Baby & Me",
+    "name": "Little Moments",
     "slug": "baby-and-me",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.babyandme.app"
@@ -30,28 +30,30 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Baby & Me uses the microphone so you can record a note."
+          "microphonePermission": "Little Moments uses the microphone so you can record a note."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Baby & Me uses the camera to scan your code.",
+          "cameraPermission": "Little Moments uses the camera to scan your code.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to open Baby & Me."
+          "faceIDPermission": "Use Face ID to open Little Moments."
         }
       ],
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Use Face ID to open Baby & Me."
+          "faceIDPermission": "Use Face ID to open Little Moments."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-video"
     ],
     "scheme": "babyandme"
   }
