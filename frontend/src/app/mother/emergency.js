@@ -1,8 +1,39 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-import { Screen } from '../../components/Screen';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Back, Button, Heading, Message, Screen, colors, ui } from '../../components/Screen';
+import { emergencyContacts, useSession } from '../../session';
 
 export default function Emergency() {
   const { t } = useTranslation();
-  return <Screen title={t('emergency.title')} todo={t('emergency.todo')} />;
+  const { mother, safety } = useSession();
+  const [callError, setCallError] = useState('');
+  const contacts = safety?.helplines?.length ? safety.helplines : emergencyContacts;
+
+  async function call(number) {
+    setCallError('');
+    if (!/^\+?[0-9]{3,15}$/.test(number)) return setCallError(t('emergency.callError'));
+    try {
+      await Linking.openURL(`tel:${number}`);
+    } catch {
+      setCallError(t('emergency.callError'));
+    }
+  }
+
+  return <Screen color={colors.blush}>
+    <Back href={mother ? '/mother/diary' : '/'} />
+    <View style={styles.message}>
+      <Heading title={t('emergency.reassurance')} />
+      <Text style={ui.body} accessibilityRole="alert">{t('emergency.helpNow')}</Text>
+      {safety?.message ? <Text style={ui.small}>{safety.message}</Text> : null}
+    </View>
+    <View style={ui.stack}>
+      {contacts.map((contact, index) => <Button key={contact.number} mode={index === 0 ? 'primary' : 'secondary'}
+        label={t('emergency.call', { name: contact.name, number: contact.number })} onPress={() => call(contact.number)} />)}
+      {callError ? <Message>{callError}</Message> : null}
+    </View>
+  </Screen>;
 }
+const styles = StyleSheet.create({
+  message: { backgroundColor: '#FFF9F3', borderRadius: 28, padding: 22, gap: 13, borderWidth: 1, borderColor: '#EAD6C1' },
+});
