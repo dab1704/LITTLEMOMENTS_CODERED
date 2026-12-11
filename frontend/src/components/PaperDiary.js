@@ -23,7 +23,7 @@ const serif = Platform.select({ android: 'serif', default: 'Georgia' });
 
 const paper = {
   light: { page: '#F8F1E5', ink: '#302736', aside: '#655062', line: '#A5A4AD', margin: '#C98990', bottom: '#ECE2D4', ribbon: '#9A3D66' },
-  dark: { page: '#423042', ink: '#FCF0E4', aside: '#E8C9D0', line: '#A48A9A', margin: '#D09BAF', bottom: '#382732', ribbon: '#D385A4' },
+  dark: { page: '#524052', ink: '#FCF0E4', aside: '#E8C9D0', line: '#B49AAE', margin: '#D09BAF', bottom: '#423141', ribbon: '#D385A4' },
 };
 
 function Bookmark({ color }) {

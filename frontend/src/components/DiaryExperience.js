@@ -127,7 +127,7 @@ export function DiaryHome({ openDiary, openVoice, onLock }) {
   return <>
     <View style={styles.toolbar}>
       <Glass radius={23}><Pressable style={styles.menuButton} accessibilityRole="button" accessibilityLabel={t('moments.menu')}
-        onPress={() => setMenu(true)}><Icon name="menu" color={palette.ink} /></Pressable></Glass>
+        onPress={() => setMenu(true)}><Icon name="more" color={palette.ink} /></Pressable></Glass>
       <Glass radius={29} style={styles.greeting}><Avatar /><Text style={[styles.label, { color: palette.ink }]}>Little Moments</Text></Glass>
     </View>
     <View style={{ gap: 6 }}>
