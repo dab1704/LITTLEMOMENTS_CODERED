@@ -1,4 +1,4 @@
-# Little Moments
+# LittleMoments
 
 React Native with Expo SDK 58, Expo Router and JavaScript.
 

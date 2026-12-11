@@ -175,6 +175,62 @@ $env:MINDMOM_DEMO = "1"
 
 Provide a way to sign out (clear the secure store) so you can switch mothers.
 
+### Community mothers (self sign-up, no nurse)
+
+A community mother signs up by herself, with no nurse. **Nobody on staff can contact her**, so:
+no alert, escalation or missed-days alert is ever made for her, and the app must never say staff were
+told. The rule-based safety gate still runs on every answer, and the tier is still returned to her.
+No names, phone numbers or other personal data are collected.
+
+`POST /mother/self-enrol` · auth: none
+
+```json
+{"days_postpartum": 14, "language": "en"}
+```
+
+```json
+{"mother_id": "M-7QK2ZD", "token": "<token>", "language": "en"}
+```
+
+`days_postpartum` is a whole number 0 to 365 (day 0 of her EPDS schedule is worked out from it);
+`language` is `en` or `kn`. Any other field is refused. Errors: `422` · `429` after 5 sign-ups from one
+IP address in 5 minutes (resets on restart). The token works like any mother token.
+
+**Check-in responses** (`POST /diary`, `POST /checkin/adaptive/{id}/answer`, `POST /checkin/epds`) for a
+community mother also contain `"notified_staff": false`. At `REFER` or `EMERGENCY` they also contain
+`"suggested_care": {"kind": "clinic_list", "tier": "REFER"}` (or `"EMERGENCY"`): show the clinic list
+(`GET /clinics`). The emergency wording and helplines are unchanged. For SNCU mothers neither field is
+present and nothing else changed.
+
+`GET /staff/community/summary` · nurse, asha, doctor. One anonymous number:
+`{"community_self_enrolled": 3}`. Community mothers are not in the cohort list, the queue or the SNCU summary.
+
+### Clinic directory
+
+`GET /clinics?district=Sample District A` · auth: any valid **mother** token · optional `district`
+(case does not matter). Rate limit: 30 requests a minute per IP address, then `429`.
+
+```json
+[{"name": "Sample Primary Health Centre", "area": "Sample Area 1", "district": "Sample District A",
+  "phone": "+91 00000 00001", "hours": "Mon-Sat 9:00-16:00 (sample)", "kind": "PHC", "verified": false}]
+```
+
+`kind` is `PHC`, `hospital` or `counselling`. The list comes from `backend/data/clinics.yaml` (edit that
+file, not the code). **All 5 entries are SAMPLES with `verified: false`. Do not present an unverified
+clinic as real**: show the flag, and set `verified: true` only after a person has phoned and checked it.
+
+**Faster: the demo login shortcut.** With `MINDMOM_DEMO=1` on the server you can skip link codes:
+
+> **Demo only. Never enable `MINDMOM_DEMO` in a real deployment.** Without it both routes return `404`.
+
+```json
+GET  /demo/accounts          [{"id": "DEMO-DAY1", "label": "Day 1"}, {"id": "DEMO-DAY7", "label": "Day 7"}, ...]
+POST /demo/login  {"id": "DEMO-DAY7"}     200 {"mother_id": "DEMO-DAY7", "token": "<token>"}
+404 {"detail": "Not Found"}   (unknown id, or not demo mode)       429 after 5 wrong tries (same as /mother/link)
+```
+
+The list has ids and labels only. The token has the same format as the one from `POST /mother/link`.
+
 ---
 
 ## 3. Screens, in build order
@@ -499,6 +555,10 @@ All can also fail with a network error. `5xx`: show "Something went wrong on the
 | `POST /staff/login` | none | `name`, `pin` | `token`, `name`, `role` | 401, 422, 429 |
 | `POST /staff/enrol` | nurse, asha, doctor | see 3e | `mother_id`, `token`, `link_code`, `discharge_date`, `low_start`, `low_start_reasons` | staff 401/403, 422 |
 | `POST /mother/link` | none | `link_code` | `mother_id`, `token` | 400, 422, 429 |
+| `POST /mother/self-enrol` | none | `days_postpartum`, `language` | `mother_id`, `token`, `language` | 422, 429 |
+| `GET /clinics` | mother token | `?district=` | list of clinics (with `verified`) | 401, 429 |
+| `GET /demo/accounts` | none (demo only) | | list of `id`, `label` | 404 |
+| `POST /demo/login` | none (demo only) | `id` | `mother_id`, `token` | 404, 422, 429 |
 | `POST /diary` | none | `mother_id`, `text` | `entry_id`, `level`, `matched`, `screen`, (`message`, `helplines`) | 422 |
 | `POST /voice` | none | multipart `mother_id`, `audio` | `usable`, `abstain_reason`, `duration_s`, `checkin_early` | 400, 422, 500 |
 | `GET /checkin/adaptive/{mother_id}` | none | | `questions`, `covered`, `tracking_score`, `label` | |

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useAppearance } from '../appearance';
+import { fonts, shadow, sizes } from '../theme';
 
 const paths = {
   home: 'M3 10 12 3l9 7v10H3z M9 20v-6h6v6',
@@ -10,6 +10,7 @@ const paths = {
   maya: 'M5 5h14q2 0 2 2v8q0 2-2 2H9l-5 4V7q0-2 1-2z M8 11h1m3 0h1m3 0h1',
   help: 'M12 20 4 12a5 5 0 0 1 8-6 5 5 0 0 1 8 6z M8 12h2l2-3 2 5 1-2h2',
   menu: 'M4 7h16M4 12h16M4 17h16',
+  more: 'M5.8 12h.4m5.6 0h.4m5.6 0h.4',
   close: 'M5 5l14 14M19 5 5 19',
   chevron: 'm9 4 8 8-8 8',
   back: 'm15 4-8 8 8 8',
@@ -18,15 +19,11 @@ const paths = {
   image: 'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 5',
   speaker: 'M3 10h4l5-4v12l-5-4H3z M16 9a5 5 0 0 1 0 6m3-8a8 8 0 0 1 0 10',
   mute: 'M3 10h4l5-4v12l-5-4H3z M16 9l5 6m0-6-5 6',
-  moon: 'M21 14A9 9 0 1 1 10 3a7 7 0 0 0 11 11z',
-  device: 'M6 3h12v18H6z M11 18h2',
-  sun: 'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
 };
 
 export function Icon({ name, color, size = 22 }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
-    <Path d={paths[name]} stroke={color} strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    {name === 'sun' ? <Circle cx="12" cy="12" r="4.5" stroke={color} strokeWidth="1.65" fill="none" /> : null}
+    <Path d={paths[name]} stroke={color} strokeWidth={name === 'more' ? 2.5 : 1.65} strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </Svg>;
 }
 
@@ -48,20 +45,11 @@ export function useOneShot(duration) {
   return value;
 }
 
-export function Glass({ children = undefined, style = undefined, radius = 26, tint = undefined, material = undefined, colorScheme = undefined, ...props }) {
-  const { palette, mode } = useAppearance();
-  const { glass, specular } = material ?? palette;
-  const native = Platform.OS === 'ios' && isLiquidGlassAvailable();
-  return <View {...props} style={[{ borderRadius: radius }, style]}>
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
-      {native ? <GlassView glassEffectStyle="regular" colorScheme={colorScheme ?? mode} tintColor={tint} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} /> :
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: tint || glass },
-          Platform.OS === 'web' && { backdropFilter: 'blur(18px)' }]} />}
-      {[0, 2, 4, 6].map((inset, index) => <View key={inset} style={{
-        position: 'absolute', inset, borderWidth: 1, borderRadius: radius - inset,
-        borderColor: specular, opacity: [0.9, 0.29, 0.15, 0.08][index],
-      }} />)}
-    </View>
+// A calm white card with a thin border and a soft shadow (used to be a "glass" panel).
+export function Glass({ children = undefined, style = undefined, radius = sizes.radius, tint = undefined, material = undefined, colorScheme = undefined, ...props }) {
+  const { palette } = useAppearance();
+  const fill = tint ?? (material ?? palette).glass;
+  return <View {...props} style={[{ borderRadius: radius, backgroundColor: fill, borderWidth: 1, borderColor: palette.edge }, shadow, style]}>
     {children}
   </View>;
 }
@@ -71,8 +59,9 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
   const textColor = secondary ? palette.ink : palette.onRose;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }}
     disabled={disabled || busy} onPress={onPress}
-    style={({ pressed }) => [styles.action, { backgroundColor: secondary ? palette.paper : palette.rose,
-      borderColor: secondary ? palette.edge : palette.rose, opacity: disabled ? .55 : pressed ? .86 : 1 }]}>
+    style={({ pressed }) => [styles.action, { backgroundColor: secondary ? palette.paper : disabled ? palette.quiet : palette.rose,
+      borderColor: secondary ? palette.edge : disabled ? palette.quiet : palette.rose, opacity: secondary && disabled ? .55 : pressed ? .86 : 1,
+      transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     {busy ? <ActivityIndicator color={textColor} /> : icon ? <Icon name={icon} color={textColor} size={19} /> : null}
     <Text style={[styles.actionText, { color: textColor }]}>{label}</Text>
   </Pressable>;
@@ -80,12 +69,12 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
 
 export function Title({ children, size = 42, style }) {
   const { palette } = useAppearance();
-  return <Text accessibilityRole="header" style={[{ color: palette.ink, fontFamily: 'Figtree', fontSize: size,
-    lineHeight: size * 1.07, letterSpacing: -size * .035 }, style]}>{children}</Text>;
+  return <Text accessibilityRole="header" style={[{ color: palette.ink, fontFamily: fonts.display, fontSize: size,
+    lineHeight: size * 1.12 }, style]}>{children}</Text>;
 }
 
 const styles = StyleSheet.create({
-  action: { minHeight: 53, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 28, borderWidth: 1,
+  action: { minHeight: sizes.button, paddingHorizontal: 20, paddingVertical: 11, borderRadius: sizes.pill, borderWidth: 1,
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9 },
-  actionText: { fontSize: 16, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  actionText: { fontSize: 16, fontFamily: fonts.bold, textAlign: 'center', flexShrink: 1 },
 });

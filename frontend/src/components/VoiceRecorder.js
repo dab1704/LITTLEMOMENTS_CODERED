@@ -8,6 +8,7 @@ import { useAppearance } from '../appearance';
 import { Action } from './Moments';
 import { sendVoice } from '../../api';
 import { Background, Button, Message, Screen, ui } from './Screen';
+import { fonts, theme } from '../theme';
 
 const length = 45;
 const minimumSeconds = 15;
@@ -30,10 +31,7 @@ function remove(uri) {
   }
 }
 
-const orbTextures = {
-  light: require('../../assets/moments/orb-cloud-light.png'),
-  dark: require('../../assets/moments/orb-cloud.png'),
-};
+const orbTextures = { light: require('../../assets/moments/orb-cloud-light.png') };
 
 function contour(cx, cy, radius, phase, level) {
   const steps = 72;
@@ -57,8 +55,7 @@ function waveBand(trace, width, center, reach, phase) {
 
 function Trace({ trace, active, reduced, width, height }) {
   const { mode } = useAppearance();
-  const dark = mode === 'dark';
-  const prefix = `orb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+    const prefix = `orb-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [phase, setPhase] = useState(0);
 
   useEffect(() => {
@@ -80,27 +77,27 @@ function Trace({ trace, active, reduced, width, height }) {
   const texture = radius * 2.3;
   const paint = name => `url(#${prefix}-${name})`;
   const hasWave = active && !reduced;
-  const waveColor = dark ? '#F9BEE8' : '#A54C91';
+  const waveColor = theme.primary;
 
   return <View style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" pointerEvents="none">
     <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`} accessible={false}>
       <Defs>
         <ClipPath id={`${prefix}-silhouette`}><Path d={shape} /></ClipPath>
         <RadialGradient id={`${prefix}-halo`} cx="50%" cy="50%" rx="50%" ry="50%">
-          <Stop offset="10%" stopColor={dark ? '#D455DB' : '#E694C4'} stopOpacity={.64} />
-          <Stop offset="52%" stopColor={dark ? '#B143D2' : '#F6AFC6'} stopOpacity={.23 + .33 * level} />
-          <Stop offset="80%" stopColor={dark ? '#7331AC' : '#E7BAEE'} stopOpacity={.16 + .10 * level} />
-          <Stop offset="100%" stopColor={dark ? '#6F1CA6' : '#E7BAEE'} stopOpacity={0} />
+          <Stop offset="10%" stopColor={'#8FBDB7'} stopOpacity={.64} />
+          <Stop offset="52%" stopColor={'#B9D6D2'} stopOpacity={.23 + .33 * level} />
+          <Stop offset="80%" stopColor={'#DCE9E6'} stopOpacity={.16 + .10 * level} />
+          <Stop offset="100%" stopColor={'#DCE9E6'} stopOpacity={0} />
         </RadialGradient>
         <RadialGradient id={`${prefix}-depth`} cx="38%" cy="32%" rx="77%" ry="76%">
           <Stop offset="0%" stopColor="#FFF4F2" stopOpacity={.2} />
-          <Stop offset="64%" stopColor={dark ? '#200A50' : '#A958AA'} stopOpacity={0} />
-          <Stop offset="94%" stopColor={dark ? '#24104F' : '#BA69BA'} stopOpacity={dark ? .57 : .30} />
+          <Stop offset="64%" stopColor={'#5A3447'} stopOpacity={0} />
+          <Stop offset="94%" stopColor={'#7A5568'} stopOpacity={.30} />
           <Stop offset="100%" stopColor="#F4AFE4" stopOpacity={.08} />
         </RadialGradient>
         <LinearGradient id={`${prefix}-rim`} x1="12%" y1="0%" x2="83%" y2="100%">
           <Stop offset="0%" stopColor="#FFFFFF" /><Stop offset="34%" stopColor="#FFE4F8" />
-          <Stop offset="66%" stopColor={dark ? '#CBACFF' : '#DA96CB'} /><Stop offset="100%" stopColor="#FFF3DB" />
+          <Stop offset="66%" stopColor={'#7FB0AA'} /><Stop offset="100%" stopColor="#FFF3DB" />
         </LinearGradient>
         <LinearGradient id={`${prefix}-wave`}>
           <Stop offset="0%" stopColor={waveColor} stopOpacity={.12} />
@@ -118,7 +115,7 @@ function Trace({ trace, active, reduced, width, height }) {
       </G>)}
       {[22, 12, 5].map((stroke, index) => <Path key={stroke} d={shape} fill="none"
         stroke={paint('rim')} strokeWidth={stroke} opacity={.07 + index * .054} />)}
-      <Path d={shape} fill={dark ? '#60359D' : '#F6C5D7'} />
+      <Path d={shape} fill={'#DCE9E6'} />
       <G clipPath={paint('silhouette')}>
         <SvgImage href={orbTextures[mode]} width={texture} height={texture}
           x={x - texture / 2 + 3 * Math.sin(time * .83)} y={y - texture / 2 + 3 * Math.sin(time)}
@@ -133,7 +130,7 @@ function Trace({ trace, active, reduced, width, height }) {
         const opacity = .27 + .66 * Math.sin(position * Math.PI * .78);
         return <Rect key={index} testID={index === trace.length - 1 ? 'latest-wave-bar' : undefined}
           x={4 + position * (width - 9)} y={y - bar / 2} width="2" height={bar} rx="1"
-          fill={dark ? '#FFF0FD' : '#994A83'} opacity={opacity} />;
+          fill={theme.primary} opacity={opacity} />;
       })}
     </Svg>
   </View>;
@@ -141,7 +138,7 @@ function Trace({ trace, active, reduced, width, height }) {
 
 export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   const { t } = useTranslation();
-  const { palette, mode } = useAppearance();
+  const { palette } = useAppearance();
   const recorder = useAudioRecorder(options);
   const meter = useAudioRecorderState(recorder, 65);
   const [phase, setPhase] = useState('idle');
@@ -286,7 +283,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   return <View style={[styles.fill, { backgroundColor: palette.ground }]} onLayout={({ nativeEvent: { layout } }) => {
     setSize(previous => previous.width === layout.width && previous.height === layout.height ? previous : layout);
   }}>
-    <Background start={mode === 'light' ? '#FEF4F3' : palette.ground} end={mode === 'light' ? '#F4CDD7' : palette.backdrop} />
+    <Background start={theme.ground} end={theme.ground2} />
     {size.width > 0 && size.height > 0 ? <Trace trace={trace} active={recording} reduced={reduced}
       width={size.width} height={size.height} /> : null}
     <Screen color="transparent" centerContent footer={<View style={ui.section}>
@@ -294,7 +291,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
         {remaining > 0 && recording ? <Text style={[styles.hint, { color: palette.quiet }]}>
           {t('voice.stopIn', { count: remaining })}
         </Text> : null}
-        <Button mode="danger" label={t('voice.stop')} onPress={() => void stop('finish')} disabled={!canStop} busy={busy} />
+        <Button mode="primary" label={t('voice.stop')} onPress={() => void stop('finish')} disabled={!canStop} busy={busy} />
         <Action secondary label={t('voice.cancel')} onPress={() => void stop('cancel')} disabled={busy} />
       </>
         : clip ? <>
@@ -322,7 +319,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   composition: { alignItems: 'center', gap: 4 },
-  title: { textAlign: 'center', fontFamily: 'Figtree', fontSize: 30, letterSpacing: -.8, marginTop: 7 },
-  timer: { fontFamily: 'Figtree', fontSize: 44, lineHeight: 49, fontVariant: ['tabular-nums'], letterSpacing: -1.7 },
+  title: { textAlign: 'center', fontFamily: fonts.display, fontSize: 30, marginTop: 7 },
+  timer: { fontFamily: fonts.display, fontSize: 44, lineHeight: 49, fontVariant: ['tabular-nums'] },
   hint: { textAlign: 'center', fontSize: 14, lineHeight: 20 },
 });

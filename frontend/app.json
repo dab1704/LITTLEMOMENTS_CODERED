@@ -1,21 +1,19 @@
 {
   "expo": {
-    "name": "Little Moments",
-    "slug": "baby-and-me",
+    "name": "LittleMoments",
+    "slug": "littlemoments",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.babyandme.app"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#F4EFE6",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#F7F5F0",
+        "foregroundImage": "./assets/adaptive-icon.png"
       },
       "package": "com.babyandme.app"
     },
@@ -25,35 +23,36 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#F7F5F0"
+        }
+      ],
       "expo-status-bar",
       "expo-asset",
       [
         "expo-audio",
         {
-          "microphonePermission": "Little Moments uses the microphone so you can record a note."
-        }
-      ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Little Moments uses the camera to scan your code.",
-          "recordAudioAndroid": false
+          "microphonePermission": "LittleMoments uses the microphone so you can record a note."
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to open Little Moments."
+          "faceIDPermission": "Use Face ID to open LittleMoments."
         }
       ],
       [
         "expo-secure-store",
         {
-          "faceIDPermission": "Use Face ID to open Little Moments."
+          "faceIDPermission": "Use Face ID to open LittleMoments."
         }
       ],
-      "expo-font",
-      "expo-video"
+      "expo-video",
+      "expo-font"
     ],
     "scheme": "babyandme"
   }

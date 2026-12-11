@@ -5,6 +5,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { useTranslation } from 'react-i18next';
 import { Back, Background, Button, Field, Heading, Message, Screen, ui } from '../../components/Screen';
 import { storedMother, useSession } from '../../session';
+import { theme } from '../../theme';
 
 export default function Pin() {
   const { t } = useTranslation();
@@ -40,7 +41,7 @@ export default function Pin() {
   return <Screen>
     <Back />
     <View style={[ui.surface, { overflow: 'hidden', padding: 23 }]}>
-      <Background start="#E0D5FF" end="#E8E9FC" radius={22} />
+      <Background start={theme.softTeal} end={theme.card} radius={22} />
       <Heading title={t('pin.title')} description={t('pin.demo')} />
     </View>
     {saved ? <Button label={t('pin.unlock')} onPress={() => enter(true)} busy={busy} /> : null}

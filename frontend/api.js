@@ -36,6 +36,25 @@ const id = encodeURIComponent;
 
 export const health = () => request('/health');
 
+// swap a link code for her token: returns { mother_id, token }
+export const linkMother = (linkCode) =>
+  request('/mother/link', { method: 'POST', body: { link_code: linkCode } });
+
+// self sign-up for a mother with no nurse: returns { mother_id, token, language }
+export const selfEnrol = (daysPostpartum, language) =>
+  request('/mother/self-enrol', { method: 'POST', body: { days_postpartum: daysPostpartum, language } });
+
+// clinics a mother can go to (needs HER token); district is optional
+export const getClinics = (token, district) =>
+  request(`/clinics${district ? `?district=${id(district)}` : ''}`, { token });
+
+// a nurse enrols a mother (needs the STAFF token). Returns { mother_id, link_code, ... }
+export const staffEnrol = (token, body) => request('/staff/enrol', { method: 'POST', body, token });
+
+// DEMO ONLY (server needs MINDMOM_DEMO=1, otherwise 404): list demo mothers, and log in as one
+export const demoAccounts = () => request('/demo/accounts');
+export const demoLogin = (motherId) => request('/demo/login', { method: 'POST', body: { id: motherId } });
+
 export const sendDiary = (motherId, text) =>
   request('/diary', { method: 'POST', body: { mother_id: motherId, text } });
 

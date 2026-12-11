@@ -24,7 +24,7 @@ from backend.checkin.epds import MONITOR_AT, REFER_AT
 from backend.checkin.mismatch import NOTE
 from backend.checkin.mother_session import fingerprint
 from backend.checkin.schedule import SILENT_DAYS
-from backend.db import (AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Mother, MotherSession, OnCallListItem, Staff,
+from backend.db import (COMMUNITY, AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Mother, MotherSession, OnCallListItem, Staff,
                         VoiceMeasure, get_session, now)
 from backend.db import now as utc_now
 from backend.voice.v2.audio import MIN_DURATION_S
@@ -85,7 +85,15 @@ def emergency_help():
 
 
 def raise_alert(session, mother_id, level, entry_id=None, epds_id=None, source="", kind=None):
-    """Add an alert and write it to the audit log. The caller commits."""
+    """Add an alert and write it to the audit log. The caller commits.
+
+    A community mother (signed up by herself) gets no alert: nobody on staff can contact her.
+    Then this returns None. The safety tier is still worked out and returned to her by the caller.
+    """
+    mother = session.get(Mother, mother_id)
+    if mother is not None and mother.cohort == COMMUNITY:
+        session.add(AuditLog(who="system", what=f"no alert made for community mother {mother_id} ({level}): no staff contact"))
+        return None
     alert = Alert(mother_id=mother_id, entry_id=entry_id, epds_id=epds_id, level=level, kind=kind)
     session.add(alert)
     session.flush()
@@ -326,7 +334,8 @@ def check_missed_days(session, now=None):
     """One quiet MONITOR alert for a consented mother who has not written for a while."""
     when = now or utc_now()
     mothers = session.scalars(select(Mother).where(
-        Mother.consent_care_team, Mother.discharge_date.is_not(None))).all()
+        Mother.consent_care_team, Mother.discharge_date.is_not(None),
+        or_(Mother.cohort.is_(None), Mother.cohort != COMMUNITY))).all()      # never a community mother
     for mother in mothers:
         if not 1 <= (when.date() - mother.discharge_date).days <= MISSED_LAST_DAY:
             continue

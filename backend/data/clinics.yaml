@@ -1,0 +1,40 @@
+# Clinic directory for community mothers. EDIT THIS FILE, not the code.
+# Every entry below is a SAMPLE with made-up details: verified is false, so nothing looks real.
+# Only set verified: true after a person has phoned the clinic and checked every field.
+# kind is one of: PHC, hospital, counselling
+clinics:
+  - name: Sample Primary Health Centre
+    area: Sample Area 1
+    district: Sample District A
+    phone: "+91 00000 00001"
+    hours: "Mon-Sat 9:00-16:00 (sample)"
+    kind: PHC
+    verified: false
+  - name: Sample District Hospital
+    area: Sample Area 2
+    district: Sample District A
+    phone: "+91 00000 00002"
+    hours: "Open 24 hours (sample)"
+    kind: hospital
+    verified: false
+  - name: Sample Counselling Centre
+    area: Sample Area 3
+    district: Sample District A
+    phone: "+91 00000 00003"
+    hours: "Mon-Fri 10:00-17:00 (sample)"
+    kind: counselling
+    verified: false
+  - name: Sample Community Health Centre
+    area: Sample Area 4
+    district: Sample District B
+    phone: "+91 00000 00004"
+    hours: "Mon-Sat 9:00-15:00 (sample)"
+    kind: PHC
+    verified: false
+  - name: Sample Women's Hospital
+    area: Sample Area 5
+    district: Sample District B
+    phone: "+91 00000 00005"
+    hours: "Open 24 hours (sample)"
+    kind: hospital
+    verified: false

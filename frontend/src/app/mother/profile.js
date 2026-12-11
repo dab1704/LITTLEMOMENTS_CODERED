@@ -32,7 +32,7 @@ export default function Profile() {
   }
   function finish() {
     setProfile({ name: name.trim(), age, avatar });
-    router.replace(edit ? '/mother/diary' : '/mother/pin');
+    router.replace(edit ? '/mother/home' : '/');
   }
 
   return <Screen color={palette.ground}>
