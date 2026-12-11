@@ -7,7 +7,7 @@ import {
   useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reani
 
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
+import { useSession } from '../../session';
 import Character from '../../components/talk/Character';
 import Glow from '../../components/talk/Glow';
 import { fonts, sizes, theme } from '../../theme';
@@ -57,7 +58,13 @@ function BigButton({ label, onPress, disabled }) {
 export default function Talk() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
-  const params = useLocalSearchParams();
+  const router = useRouter();
+  const { mother } = useSession();
+
+  // no saved login: start screen (checked before she records anything)
+  useEffect(() => {
+    if (!mother) SecureStore.getItemAsync('motherId').then((id) => !id && router.replace('/'));
+  }, [mother, router]);
   const reduceMotion = useReducedMotion();
   const recorder = useAudioRecorder(OPTIONS);
   const recorderState = useAudioRecorderState(recorder, 80);
@@ -142,9 +149,15 @@ export default function Talk() {
           fileUri.current = recorder.uri;
           await setAudioModeAsync({ allowsRecording: false });
         }
-        // TODO: the link screen should save "motherId"; until then use a fake demo id
-        const motherId =
-          params.motherId || (await SecureStore.getItemAsync('motherId')) || 'DEMO-PHONE';
+        // her own saved id only (no fake id): without one she goes back to the start screen
+        const motherId = mother?.id || (await SecureStore.getItemAsync('motherId'));
+        if (!motherId) {
+          deleteFile(fileUri.current); // never keep a recording we cannot send
+          fileUri.current = null;
+          setPhase('idle');
+          router.replace('/');
+          return;
+        }
         const result = await sendVoice(motherId, fileUri.current);
         deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
         fileUri.current = null;
@@ -230,7 +243,7 @@ export default function Talk() {
             <Text accessibilityLiveRegion="polite" style={S.problem}>
               {message}
             </Text>
-            <Link href="/mother/diary" style={S.link}>
+            <Link href="/mother/diary?entry=write" style={S.link}>
               {t('talk.diary')}
             </Link>
           </View>

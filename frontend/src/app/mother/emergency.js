@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, StyleSheet, Text, View } from 'react-native';
@@ -7,7 +8,7 @@ import { theme } from '../../theme';
 
 export default function Emergency() {
   const { t } = useTranslation();
-  const { mother, safety } = useSession();
+  const { mother, safety, careSuggested } = useSession();
   const [callError, setCallError] = useState('');
   const contacts = safety?.helplines?.length ? safety.helplines : emergencyContacts;
 
@@ -22,7 +23,7 @@ export default function Emergency() {
   }
 
   return <Screen color={colors.blush}>
-    <Back href={mother ? '/mother/diary' : '/'} />
+    <Back href={mother ? '/mother/home' : '/'} />
     <View style={styles.message}>
       <Heading title={t('emergency.reassurance')} />
       <Text style={ui.body} accessibilityRole="alert">{t('emergency.helpNow')}</Text>
@@ -33,6 +34,7 @@ export default function Emergency() {
         label={t('emergency.call', { name: contact.name, number: contact.number })} onPress={() => call(contact.number)} />)}
       {callError ? <Message>{callError}</Message> : null}
     </View>
+    {careSuggested ? <Button mode="secondary" label={t('emergency.findCare')} onPress={() => router.push('/mother/find-care')} /> : null}
   </Screen>;
 }
 const styles = StyleSheet.create({

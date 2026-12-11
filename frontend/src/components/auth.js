@@ -15,6 +15,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -339,4 +340,56 @@ export function boxStyle(active, filled) {
     justifyContent: 'center',
     ...(active ? { shadowColor: theme.accent, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.45, shadowRadius: 8, elevation: 3 } : null),
   };
+}
+
+// ---- PIN boxes and navigation reset (used by set-pin and pin-entry) ----
+
+// Go to a screen and clear the screens behind it, so Back never returns to sign-up.
+export function resetTo(router, href) {
+  try {
+    router.dismissAll();
+  } catch {
+    // already at the first screen
+  }
+  router.replace(href);
+}
+
+// Four boxes for a PIN. One hidden number input sits on top; digits show as dots.
+export function PinBoxes({ value, onChange, length = 4, disabled = false, shake = null, label = 'PIN' }) {
+  const inputRef = useRef(null);
+  const [focused, setFocused] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => inputRef.current?.focus(), 300);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <Animated.View style={{ flexDirection: 'row', gap: 12, transform: [{ translateX: shake || 0 }] }}>
+      {Array.from({ length }, (_, i) => (
+        <View
+          key={i}
+          accessible
+          accessibilityLabel={`Digit ${i + 1} of ${length}`}
+          accessibilityValue={{ text: value[i] ? 'filled' : 'empty' }}
+          style={boxStyle(focused && !disabled && i === Math.min(value.length, length - 1), !!value[i])}
+        >
+          <Text style={{ fontFamily: 'Fraunces_500Medium', fontSize: 30, color: COLORS.ink }}>{value[i] ? '•' : ''}</Text>
+        </View>
+      ))}
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        editable={!disabled}
+        autoFocus
+        keyboardType="number-pad"
+        maxLength={length}
+        secureTextEntry
+        caretHidden
+        accessibilityLabel={label}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.02, color: 'transparent' }}
+      />
+    </Animated.View>
+  );
 }

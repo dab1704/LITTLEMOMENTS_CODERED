@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { answerAdaptive, getAdaptiveQuestions, getDue, getEpdsForm, submitEpds } from '../../../api';
 import { Title } from '../../components/Moments';
 import { useAppearance } from '../../appearance';
-import { Back, Busy, Button, Field, Heading, Message, Screen, ui } from '../../components/Screen';
+import { Back, Busy, Button, Field, Heading, Message, PlumButton, Screen, ui } from '../../components/Screen';
 import { useSession } from '../../session';
 import { DiaryNavigation } from '../../components/DiaryExperience';
 import { MayaBubble, MayaPortrait } from '../../components/Maya';
@@ -13,13 +13,12 @@ import { theme } from '../../theme';
 
 export default function CheckIn() {
   const { mother } = useSession();
-  return mother ? <Questions mother={mother} /> : <Redirect href="/mother/pin" />;
+  return mother ? <Questions mother={mother} /> : <Redirect href="/" />;
 }
 
 function Questions({ mother }) {
   const { t, i18n } = useTranslation();
   const { palette } = useAppearance();
-  const dark = false; // light mode only
   const { notice, safety } = useSession();
   const [questions, setQuestions] = useState(null);
   const [index, setIndex] = useState(0);
@@ -103,10 +102,16 @@ function Questions({ mother }) {
   }
 
   function routeSafety(response) {
-    if (response?.screen !== 'emergency') return false;
     notice(response);
-    router.replace('/mother/emergency');
-    return true;
+    if (response?.screen === 'emergency') {
+      router.replace('/mother/emergency'); // the emergency screen links on to "Find care"
+      return true;
+    }
+    if (response?.suggested_care?.kind === 'clinic_list') {
+      router.replace('/mother/find-care');
+      return true;
+    }
+    return false;
   }
 
   async function sendAdaptive() {
@@ -161,7 +166,7 @@ function Questions({ mother }) {
   const lastItem = !!form && itemIndex === form.items.length - 1;
 
   return <Screen key={mode === 'epds' ? `epds-${lang}-${itemIndex}` : mode === 'adaptive' ? `adaptive-${index}` : mode} color={palette.ground} contentGap={mode === 'epds' || mode === 'adaptive' ? 10 : 18} footer={busy ? null : <DiaryNavigation active="maya" />}>
-    {busy ? null : mode === 'overview' ? <Back href="/mother/diary" light={dark} /> :
+    {busy ? null : mode === 'overview' ? <Back href="/mother/home" /> :
       <Pressable accessibilityRole="button" onPress={returnToQuestions} style={styles.back}>
         <Text style={{ color: palette.ink }}>{t('common.back')}</Text>
       </Pressable>}
@@ -169,10 +174,10 @@ function Questions({ mother }) {
     {mode === 'overview' ? <>
       <View style={[styles.hero, { backgroundColor: palette.tint }]}>
         <MayaPortrait style={styles.portrait} />
-        <View style={styles.heroCopy}><Heading light={dark} title={t('moments.mayaCheckin')} /></View>
+        <View style={styles.heroCopy}><Heading title={t('moments.mayaCheckin')} /></View>
       </View>
-      <Heading light={dark} title={t('moments.weeklyTitle')} description={t('moments.weeklyBody')} />
-      {due ? <Button themed label={t('moments.openWeekly')} onPress={() => openForm(lang)} disabled={loading} /> : null}
+      <Heading title={t('moments.weeklyTitle')} description={t('moments.weeklyBody')} />
+      {due ? <PlumButton label={t('moments.openWeekly')} onPress={() => openForm(lang)} disabled={loading} /> : null}
       {due === false && !dueError ? <Text style={[ui.body, { color: palette.ink }]}>{t('moments.weeklyNotDue')}</Text> : null}
       {dueError ? <><Message>{t('moments.weeklyUnavailable')}</Message><Button themed mode="secondary" label={t('common.retry')} onPress={refreshDue} /></> : null}
       <Button themed mode="secondary" label={t('moments.adaptiveEntry')} onPress={openAdaptive} disabled={loading} />
@@ -183,7 +188,7 @@ function Questions({ mother }) {
       <View style={[styles.fill, { backgroundColor: palette.accent, width: `${Math.min(1, position / count) * 100}%` }]} />
     </View> : null}
     {count && (mode === 'adaptive' || mode === 'epds') && position <= count ? <Text style={[ui.label, { color: palette.ink }]}>{t('checkin.progress', { current: position, count })}</Text> : null}
-    {loading ? <Busy light={dark} label={t('common.loading')} /> : null}
+    {loading ? <Busy label={t('common.loading')} /> : null}
     {error ? <Message>{error}</Message> : null}
     {mode === 'adaptive' && !loading ? <>
       {question ? <>
@@ -191,7 +196,7 @@ function Questions({ mother }) {
         {question.direct ? <View style={ui.stack}>
           {['never', 'sometimes', 'often', 'almost_always'].map(value => <Button themed key={value}
             mode="secondary" label={t(`checkin.${value}`)} selected={answer === value} disabled={busy} onPress={() => setAnswer(value)} />)}
-        </View> : <Field light={dark} label={t('checkin.answer')} value={answer} multiline onChangeText={setAnswer} editable={!busy} />}
+        </View> : <Field label={t('checkin.answer')} value={answer} multiline onChangeText={setAnswer} editable={!busy} />}
         <Button themed label={t('checkin.sendAnswer')} onPress={sendAdaptive} disabled={!answer.trim()} busy={busy} />
         </MayaBubble>
       </> : questions ? <Message good>{index ? t('checkin.answersSaved') : t('checkin.empty')}</Message> :
@@ -227,7 +232,7 @@ function Questions({ mother }) {
     {mode === 'complete' ? <>
       <Message good>{t('checkin.completed')}</Message>
       <Text style={[ui.small, { color: palette.ink }]}>{resultSource}</Text>
-      <Button themed label={t('common.backToDiary')} onPress={() => router.replace('/mother/diary')} />
+      <Button themed label={t('common.backToDiary')} onPress={() => router.replace('/mother/home')} />
     </> : null}
   </Screen>;
 }

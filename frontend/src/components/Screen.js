@@ -51,17 +51,17 @@ export function Screen({ children, color = colors.pearl, refreshControl = undefi
   </SafeAreaView>;
 }
 
-export function Heading({ title, description, light }) {
+export function Heading({ title, description }) {
   return <View style={{ gap: 7 }}>
-    <Text accessibilityRole="header" style={[ui.title, light && styles.light]}>{title}</Text>
-    {description ? <Text style={[ui.small, light && styles.mutedLight]}>{description}</Text> : null}
+    <Text accessibilityRole="header" style={[ui.title]}>{title}</Text>
+    {description ? <Text style={[ui.small]}>{description}</Text> : null}
   </View>;
 }
 
-export function Brand({ light }) {
+export function Brand() {
   return <View style={ui.row}>
     <BrandMark size={25} />
-    <Text style={[ui.label, light && styles.mutedLight]}>LittleMoments</Text>
+    <Text style={[ui.label]}>LittleMoments</Text>
   </View>;
 }
 
@@ -77,9 +77,28 @@ export function Button({ label, onPress, mode = 'primary', disabled = false, bus
   const useTheme = themed && mode !== 'danger';
   return <Pressable accessibilityRole="button" accessibilityState={{ busy: !!busy, disabled: !!(disabled || busy), selected }}
     disabled={disabled || busy} onPress={onPress}
-    style={({ pressed }) => [styles.button, styles[mode], selected && styles.selected, useTheme && themeSurface, (pressed || disabled) && { opacity: .65 }]}>
+    style={({ pressed }) => [styles.button, styles[mode], selected && styles.selected, useTheme && themeSurface, pressed && { opacity: .65 }, disabled && (mode === 'primary' || mode === 'danger' ? { backgroundColor: colors.muted, borderColor: colors.muted } : { opacity: .55 })]}>
     {busy ? <ActivityIndicator color={useTheme ? themeColor : accents && !isLight ? colors.white : colors.indigo} /> : null}
     <Text style={[styles.buttonLabel, accents && !isLight && styles.light, useTheme && { color: themeColor }]}>{label}</Text>
+  </Pressable>;
+}
+
+// Full-width plum pill with white text (solid colours, so it can never fade into the card).
+export function PlumButton({ label, onPress, disabled = false, busy = false }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: disabled || busy, busy }}
+    disabled={disabled || busy} onPress={onPress}
+    style={({ pressed }) => [{ alignSelf: 'stretch', height: sizes.button, borderRadius: sizes.pill, alignItems: 'center',
+      justifyContent: 'center', backgroundColor: disabled ? theme.muted : theme.primary, opacity: pressed ? .86 : 1 }]}>
+    {busy ? <ActivityIndicator color={theme.onPrimary} /> : <Text style={{ color: theme.onPrimary, fontSize: 17, fontFamily: fonts.bold }}>{label}</Text>}
+  </Pressable>;
+}
+
+// Full-width outlined pill: plum border and plum text on white.
+export function OutlineButton({ label, onPress }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    style={({ pressed }) => [{ alignSelf: 'stretch', height: sizes.button, borderRadius: sizes.pill, alignItems: 'center',
+      justifyContent: 'center', backgroundColor: theme.card, borderWidth: 2, borderColor: theme.primary, opacity: pressed ? .86 : 1 }]}>
+    <Text style={{ color: theme.primary, fontSize: 17, fontFamily: fonts.bold }}>{label}</Text>
   </Pressable>;
 }
 
@@ -87,14 +106,14 @@ export function NavButton({ href, label, mode }) {
   return <Button label={label} onPress={() => router.push(href)} mode={mode} />;
 }
 
-export function Back({ href = '/', light = false }) {
+export function Back({ href = '/' }) {
   const { t } = useTranslation();
-  return <View style={ui.row}><Link href={href} style={[styles.back, light && styles.light]}>‹ {t('common.back')}</Link></View>;
+  return <View style={ui.row}><Link href={href} style={[styles.back]}>‹ {t('common.back')}</Link></View>;
 }
 
-export function Field({ label, multiline, style, light = false, ...props }) {
+export function Field({ label, multiline, style, ...props }) {
   return <View style={{ gap: 7 }}>
-    <Text style={[ui.label, light && styles.mutedLight]}>{label}</Text>
+    <Text style={[ui.label]}>{label}</Text>
     <TextInput {...props} accessibilityLabel={label} multiline={multiline} placeholderTextColor={colors.muted}
       style={[styles.field, multiline && styles.multiline, style]} />
   </View>;
@@ -105,9 +124,9 @@ export function Message({ children, good = false }) {
     style={[ui.body, styles.message, good ? styles.good : styles.problem]}>{children}</Text>;
 }
 
-export function Busy({ label, light = false }) {
+export function Busy({ label }) {
   return <View style={ui.row} accessibilityRole="progressbar" accessibilityLabel={label}>
-    <ActivityIndicator color={light ? colors.white : colors.indigo} /><Text style={[ui.small, light && styles.mutedLight]}>{label}</Text>
+    <ActivityIndicator color={colors.indigo} /><Text style={[ui.small]}>{label}</Text>
   </View>;
 }
 
@@ -118,7 +137,7 @@ const styles = StyleSheet.create({
   static: { flex: 1, alignItems: 'center', paddingHorizontal: sizes.screenPadding, paddingVertical: 20 },
   content: { width: '100%', maxWidth: 620 },
   footer: { paddingHorizontal: sizes.screenPadding, alignSelf: 'center', paddingBottom: 13, width: '100%', maxWidth: 664 },
-  light: { color: '#FFFFFF' }, mutedLight: { color: '#EDE3E8' },
+  light: { color: '#FFFFFF' },
   button: { minHeight: sizes.button, paddingVertical: 12, paddingHorizontal: 20, borderRadius: sizes.pill, alignItems: 'center',
     justifyContent: 'center', flexDirection: 'row', gap: 8, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
   buttonLabel: { fontSize: 16, fontWeight: '700', color: colors.indigo, textAlign: 'center', flexShrink: 1 },

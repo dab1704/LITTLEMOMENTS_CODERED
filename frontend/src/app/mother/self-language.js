@@ -11,7 +11,6 @@ export default function SelfLanguage() {
       <Heading title="Which language do you prefer?" sub="We will show your questions in this language." />
       <Choices>
         <ChoiceCard label="English" onPress={() => go('en')} />
-        <ChoiceCard label="ಕನ್ನಡ (Kannada)" onPress={() => go('kn')} />
       </Choices>
     </Page>
   );

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import { getBanner } from '../api';
+import { clearPin } from './mother-pin';
 
 const SessionContext = createContext(null);
 // ONE place for the mother's login, whichever way she joined (demo login, link code or self sign-up).
@@ -18,8 +19,10 @@ export function SessionProvider({ children }) {
   const [staff, setStaff] = useState(null);
   const [safety, setSafety] = useState(null);
   const [bannerError, setBannerError] = useState(false);
+  const [careSuggested, setCareSuggested] = useState(false); // the server suggested the clinic list
   const requestVersion = useRef(0);
   const notice = useCallback(response => {
+    if (response?.suggested_care?.kind === 'clinic_list') setCareSuggested(true);
     if (response?.screen === 'emergency') {
       requestVersion.current += 1;
       setSafety({ active: true, message: response.message, helplines: response.helplines });
@@ -82,6 +85,14 @@ export function SessionProvider({ children }) {
       return false;
     }
   }, [openMother]);
+  // Forget this mother on this phone (login and PIN), for "start again".
+  const signOutMother = useCallback(async () => {
+    requestVersion.current += 1;
+    await forgetMotherLogin();
+    setMother(null);
+    setSafety(null);
+    setCareSuggested(false);
+  }, []);
   const lockMother = useCallback(() => {
     requestVersion.current += 1;
     setMother(null);
@@ -91,7 +102,8 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(() => ({
     mother, staff, setStaff, safety, notice, bannerError, refreshBanner, openMother, signInMother, restoreMother, lockMother,
-  }), [mother, staff, safety, notice, bannerError, refreshBanner, openMother, signInMother, restoreMother, lockMother]);
+    signOutMother, careSuggested,
+  }), [mother, staff, safety, notice, bannerError, refreshBanner, openMother, signInMother, restoreMother, lockMother, signOutMother, careSuggested]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
@@ -102,9 +114,16 @@ export function useSession() {
 // Save the login in secure storage (not on the web, where there is none).
 export async function saveMotherLogin(id, token, language) {
   if (Platform.OS === 'web') return;
+  await clearPin(); // a new login needs a new PIN
   await SecureStore.setItemAsync(ID_KEY, id);
   await SecureStore.setItemAsync(TOKEN_KEY, token);
   if (language) await SecureStore.setItemAsync('motherLanguage', language);
+}
+
+export async function forgetMotherLogin() {
+  if (Platform.OS === 'web') return;
+  for (const key of [ID_KEY, TOKEN_KEY, 'motherLanguage']) await SecureStore.deleteItemAsync(key);
+  await clearPin();
 }
 
 export async function storedMother() {

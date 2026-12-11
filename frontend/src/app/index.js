@@ -7,11 +7,13 @@ import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackgroundVideo } from '../components/videos';
+import { hasPin } from '../mother-pin';
+import { storedMother } from '../session';
 import { sizes, theme } from '../theme';
 
 const DARK = theme.ink;
@@ -45,6 +47,7 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
+  const [asking, setAsking] = useState(false); // the "who are you?" card
   const [fontsReady] = useFonts({ Fraunces_500Medium, DMSans_400Regular, DMSans_600SemiBold });
   // Fade-in: title, then tagline, then buttons (300 ms each, 120 ms apart).
   const fades = useRef([0, 1, 2].map(() => new Animated.Value(0))).current;
@@ -65,6 +68,13 @@ export default function Welcome() {
       live = false;
     };
   }, [fades]);
+
+  // Sign in: a mother with a saved login goes to her PIN; anyone else is asked who they are.
+  const signIn = async () => {
+    const saved = await storedMother().catch(() => null);
+    if (!saved) return setAsking(true);
+    router.push((await hasPin().catch(() => false)) ? '/mother/pin-entry' : '/mother/set-pin');
+  };
 
   // Wait for fonts so text never flashes in the wrong face.
   if (!fontsReady) return <View style={{ flex: 1, backgroundColor: DARK }} />;
@@ -126,7 +136,7 @@ export default function Welcome() {
         <PressButton
           label="Sign in"
           hint="Opens the sign-in screen"
-          onPress={() => router.push('/staff/login')}
+          onPress={signIn}
           style={styles.secondary}
           textStyle={styles.secondaryText}
         />
@@ -134,9 +144,34 @@ export default function Welcome() {
           By continuing you agree to the Terms and Privacy Policy. LittleMoments is screening support, not a diagnosis.
         </Text>
       </Animated.View>
+
+      <Modal transparent visible={asking} animationType="fade" onRequestClose={() => setAsking(false)}>
+        <Pressable style={styles.scrim} onPress={() => setAsking(false)} accessibilityLabel="Close" accessibilityRole="button">
+          <View style={styles.sheet}>
+            <Text accessibilityRole="header" style={styles.sheetTitle}>Who is signing in?</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="I'm a mother"
+              style={styles.sheetPrimary}
+              onPress={() => { setAsking(false); router.push('/mother/join'); }}
+            >
+              <Text style={styles.sheetPrimaryText}>I'm a mother</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="I'm a nurse or doctor"
+              style={styles.sheetSecondary}
+              onPress={() => { setAsking(false); router.push('/staff/login'); }}
+            >
+              <Text style={styles.sheetSecondaryText}>I'm a nurse or doctor</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: DARK },
@@ -156,6 +191,13 @@ const styles = StyleSheet.create({
   primaryText: { color: theme.onVideoButtonText, fontSize: 17, fontFamily: 'DMSans_600SemiBold' },
   secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   secondaryText: { color: '#fff', fontSize: 16, fontFamily: 'DMSans_600SemiBold' },
+  scrim: { flex: 1, backgroundColor: 'rgba(46,26,38,.55)', justifyContent: 'flex-end', padding: sizes.screenPadding },
+  sheet: { backgroundColor: theme.card, borderRadius: sizes.radius, padding: 20, gap: 12, marginBottom: 24 },
+  sheetTitle: { fontFamily: 'Fraunces_500Medium', fontSize: 24, color: theme.ink, marginBottom: 4 },
+  sheetPrimary: { height: sizes.button, borderRadius: sizes.pill, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' },
+  sheetPrimaryText: { color: theme.onPrimary, fontSize: 17, fontFamily: 'DMSans_600SemiBold' },
+  sheetSecondary: { height: sizes.button, borderRadius: sizes.pill, borderWidth: 1, borderColor: theme.border, alignItems: 'center', justifyContent: 'center' },
+  sheetSecondaryText: { color: theme.primary, fontSize: 17, fontFamily: 'DMSans_600SemiBold' },
   legal: {
     color: 'rgba(255,255,255,0.6)',
     fontSize: 12,

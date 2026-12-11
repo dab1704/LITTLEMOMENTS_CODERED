@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useAppearance } from '../appearance';
 import { fonts, shadow, sizes } from '../theme';
 
@@ -19,15 +19,11 @@ const paths = {
   image: 'M3 4h18v16H3z M3 17l5-5 4 4 3-3 6 5',
   speaker: 'M3 10h4l5-4v12l-5-4H3z M16 9a5 5 0 0 1 0 6m3-8a8 8 0 0 1 0 10',
   mute: 'M3 10h4l5-4v12l-5-4H3z M16 9l5 6m0-6-5 6',
-  moon: 'M21 14A9 9 0 1 1 10 3a7 7 0 0 0 11 11z',
-  device: 'M6 3h12v18H6z M11 18h2',
-  sun: 'M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
 };
 
 export function Icon({ name, color, size = 22 }) {
   return <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
     <Path d={paths[name]} stroke={color} strokeWidth={name === 'more' ? 2.5 : 1.65} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    {name === 'sun' ? <Circle cx="12" cy="12" r="4.5" stroke={color} strokeWidth="1.65" fill="none" /> : null}
   </Svg>;
 }
 
@@ -63,8 +59,8 @@ export function Action({ label, onPress, secondary = false, disabled = false, bu
   const textColor = secondary ? palette.ink : palette.onRose;
   return <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || busy, busy }}
     disabled={disabled || busy} onPress={onPress}
-    style={({ pressed }) => [styles.action, { backgroundColor: secondary ? palette.paper : palette.rose,
-      borderColor: secondary ? palette.edge : palette.rose, opacity: disabled ? .55 : pressed ? .86 : 1,
+    style={({ pressed }) => [styles.action, { backgroundColor: secondary ? palette.paper : disabled ? palette.quiet : palette.rose,
+      borderColor: secondary ? palette.edge : disabled ? palette.quiet : palette.rose, opacity: secondary && disabled ? .55 : pressed ? .86 : 1,
       transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     {busy ? <ActivityIndicator color={textColor} /> : icon ? <Icon name={icon} color={textColor} size={19} /> : null}
     <Text style={[styles.actionText, { color: textColor }]}>{label}</Text>
