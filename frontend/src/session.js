@@ -16,6 +16,13 @@ export function SessionProvider({ children }) {
   const [safety, setSafety] = useState(null);
   const [bannerError, setBannerError] = useState(false);
   const requestVersion = useRef(0);
+  const shownReminder = useRef(new Map());
+  const claimWeeklyReminder = useCallback(id => {
+    const day = new Date().toDateString();
+    if (shownReminder.current.get(id) === day) return false;
+    shownReminder.current.set(id, day);
+    return true;
+  }, []);
   const notice = useCallback(response => {
     if (response?.screen === 'emergency') {
       requestVersion.current += 1;
@@ -69,8 +76,8 @@ export function SessionProvider({ children }) {
   }, []);
 
   const value = useMemo(() => ({
-    mother, staff, setStaff, safety, notice, bannerError, refreshBanner, openMother, lockMother,
-  }), [mother, staff, safety, notice, bannerError, refreshBanner, openMother, lockMother]);
+    mother, staff, setStaff, safety, notice, bannerError, refreshBanner, openMother, lockMother, claimWeeklyReminder,
+  }), [mother, staff, safety, notice, bannerError, refreshBanner, openMother, lockMother, claimWeeklyReminder]);
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

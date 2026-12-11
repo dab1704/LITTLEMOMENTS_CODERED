@@ -1,10 +1,10 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { View, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { sendDiary } from '../../../api';
+import { getDue, sendDiary } from '../../../api';
 import { useAppearance } from '../../appearance';
-import { DiaryHome, DiaryNavigation } from '../../components/DiaryExperience';
+import { DiaryHome, DiaryNavigation, WeeklyReminder } from '../../components/DiaryExperience';
 import { PaperDiary } from '../../components/PaperDiary';
 import { Action } from '../../components/Moments';
 import { Background, Message, Screen, ui } from '../../components/Screen';
@@ -15,14 +15,26 @@ export default function Diary() {
   const { t } = useTranslation();
   const { entry } = useLocalSearchParams();
   const { palette, setProfile } = useAppearance();
-  const { mother, safety, notice, bannerError, refreshBanner, lockMother } = useSession();
+  const { mother, safety, notice, bannerError, refreshBanner, lockMother, claimWeeklyReminder } = useSession();
   const [page, setPage] = useState(entry === 'write' ? 'write' : 'home');
   const [draft, setDraft] = useState('');
   const [state, setState] = useState('');
+  const [weeklyReminder, setWeeklyReminder] = useState(false);
   const [earlyCheckin, setEarlyCheckin] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   const backHome = useCallback(() => setPage('home'), []);
+
+  const motherId = mother?.id;
+
+  useFocusEffect(useCallback(() => {
+    if (!motherId || page !== 'home' || safety?.active || bannerError || earlyCheckin) return;
+    let active = true;
+    getDue(motherId).then(result => {
+      if (active && result.due === true && claimWeeklyReminder(motherId)) setWeeklyReminder(true);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [motherId, page, safety?.active, bannerError, earlyCheckin, claimWeeklyReminder]));
 
   if (!mother) return <Redirect href="/mother/pin" />;
 
@@ -82,6 +94,9 @@ export default function Diary() {
         <Action label={t('checkin.title')} onPress={() => { setEarlyCheckin(false); router.push('/mother/checkin'); }} />
         <Action secondary label={t('voice.checkinLater')} onPress={() => setEarlyCheckin(false)} />
       </View> : null}
+      {weeklyReminder && !safety?.active && !earlyCheckin && !bannerError ? <WeeklyReminder
+        onClose={() => setWeeklyReminder(false)}
+        onOpen={() => { setWeeklyReminder(false); router.push('/mother/checkin'); }} /> : null}
       <DiaryHome openDiary={() => open('write')} openVoice={() => open('voice')}
         onLock={() => { lockMother(); setProfile(null); router.replace('/mother/pin'); }} />
     </Screen>
