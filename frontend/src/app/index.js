@@ -7,6 +7,7 @@ import Svg, { Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { useAppearance } from '../appearance';
 import { Action, Icon, useOneShot } from '../components/Moments';
 import { art } from '../components/MomentsArt';
+import { MayaPortrait } from '../components/Maya';
 import { BrandMark } from '../components/BrandMark';
 import { Background } from '../components/Screen';
 
@@ -95,7 +96,7 @@ function ObjectInMotion({ object, index, focus, size, height, pop, float, reduce
       { rotate: place([object.angle + direction * 18 + 'deg', object.angle + 'deg', '0deg']) },
       { scale: place([.54, 1, size * (object.key === 'maya' ? .77 : .94) / diameter]) },
     ],
-  }]}><Image source={art[object.key]} style={styles.asset} /></Animated.View>;
+  }]}>{object.key === 'maya' ? <MayaPortrait style={styles.asset} /> : <Image source={art[object.key]} style={styles.asset} />}</Animated.View>;
 }
 
 function Stage({ focus, dark }) {
@@ -136,7 +137,7 @@ export default function Welcome() {
   const dark = mode === 'dark';
 
   if (!chapter) return <SafeAreaView style={[styles.safe, { backgroundColor: palette.ground }]}>
-    <Background start={dark ? '#342238' : '#FFF2E9'} end={dark ? '#170D1C' : '#E9BFD3'} />
+    <Background start={dark ? '#503755' : '#FFF2E9'} end={dark ? '#2A1D31' : '#E9BFD3'} />
     <View style={styles.entryToolbar}>
       <Pressable accessibilityRole="button" accessibilityLabel={t('diary.help')} style={styles.topButton}
         onPress={() => router.push('/mother/emergency')}><Icon name="help" color={palette.ink} /></Pressable>
@@ -154,7 +155,7 @@ export default function Welcome() {
   </SafeAreaView>;
 
   return <SafeAreaView style={[styles.safe, { backgroundColor: palette.ground }]}>
-    <Background start={dark ? '#39283D' : '#D7BAB9'} end={dark ? '#191524' : '#FBF0DF'} />
+    <Background start={dark ? '#513651' : '#D7BAB9'} end={dark ? '#291F36' : '#FBF0DF'} />
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
       <View style={styles.top}>
         <View style={styles.brand}>
