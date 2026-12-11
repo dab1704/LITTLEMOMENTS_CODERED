@@ -23,7 +23,7 @@ const serif = Platform.select({ android: 'serif', default: 'Georgia' });
 
 const paper = {
   light: { page: '#F8F1E5', ink: '#302736', aside: '#655062', line: '#A5A4AD', margin: '#C98990', bottom: '#ECE2D4', ribbon: '#9A3D66' },
-  dark: { page: '#524052', ink: '#FCF0E4', aside: '#E8C9D0', line: '#B49AAE', margin: '#D09BAF', bottom: '#423141', ribbon: '#D385A4' },
+  dark: { page: '#655064', ink: '#FCF0E4', aside: '#E8C9D0', line: '#B49AAE', margin: '#D09BAF', bottom: '#533B50', ribbon: '#D385A4' },
 };
 
 function Bookmark({ color }) {
@@ -135,14 +135,14 @@ function JournalFilm({ mode, onDone }) {
   const reveal = useCallback(() => {
     if (transition.current) return;
     transition.current = Animated.timing(opacity, {
-      toValue: 0, duration: 240, useNativeDriver: Platform.OS !== 'web', easing: Easing.inOut(Easing.quad),
+      toValue: 0, duration: 340, useNativeDriver: Platform.OS !== 'web', easing: Easing.inOut(Easing.quad),
     });
     transition.current.start(({ finished }) => { if (finished) onDone(); });
   }, [onDone, opacity]);
 
   useEventListener(player, 'playToEnd', reveal);
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (player.duration > 0 && player.duration - currentTime < .22) reveal();
+    if (player.duration > 0 && player.duration - currentTime < .32) reveal();
   });
   useEventListener(player, 'statusChange', ({ status }) => {
     if (status === 'error') onDone();
@@ -153,7 +153,7 @@ function JournalFilm({ mode, onDone }) {
     return () => { clearTimeout(timeout); transition.current?.stop(); };
   }, [reveal]);
 
-  return <Animated.View style={[styles.film, { opacity }]} accessibilityViewIsModal accessibilityLabel={t('moments.journalOpening')}>
+  return <Animated.View style={[styles.film, { opacity, backgroundColor: paper[mode].page }]} accessibilityViewIsModal accessibilityLabel={t('moments.journalOpening')}>
     <Image source={posters[mode]} style={styles.filmView} resizeMode="cover" />
     <VideoView player={player} style={[styles.filmView, { opacity: ready ? 1 : 0 }]} nativeControls={false} playsInline
       contentFit="cover" surfaceType="textureView" onFirstFrameRender={() => setReady(true)} />
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     paddingTop: 0, paddingBottom: 0, includeFontPadding: false, backgroundColor: 'transparent', borderWidth: 0 },
   footer: { paddingVertical: 10, paddingLeft: 46, paddingRight: 16, gap: 7 },
   noteHint: { fontSize: 13 },
-  film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end', backgroundColor: '#20263D' },
+  film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end' },
   filmView: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: '#43253CEB' },
   skipText: { color: '#F6EADA', fontWeight: '700' },
