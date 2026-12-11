@@ -1,0 +1,113 @@
+"""Community mothers: self sign-up and the clinic directory.
+
+A community mother signed up by herself, with no nurse. Nobody on staff can contact her,
+so she gets NO alert in the staff queue and the app never says staff were told.
+No names, phone numbers or other personal data are collected.
+"""
+import logging
+from datetime import timedelta
+from pathlib import Path
+from typing import Annotated, Literal
+
+import yaml
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from backend import config
+from backend.checkin.form import LANGUAGES
+from backend.checkin.mother_session import current_mother, issue_token
+from backend.auth import require_role
+from backend.db import COMMUNITY, AuditLog, Mother, get_session, now
+from backend.enrol import new_mother_id
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+CLINICS_FILE = Path(__file__).parent / "data" / "clinics.yaml"
+KINDS = ("PHC", "hospital", "counselling")
+FIELDS = ("name", "area", "district", "phone", "hours", "kind", "verified")
+CLINIC_HITS_PER_MINUTE = 30
+new_tries = {}      # IP address -> times of sign-ups (forgotten on restart)
+clinic_hits = {}    # IP address -> times of directory requests (forgotten on restart)
+
+
+def too_many(table, address, limit, minutes):
+    """Record one request from this address; True if it is over the limit."""
+    since = now() - timedelta(minutes=minutes)
+    recent = [when for when in table.get(address, []) if when > since]
+    table[address] = recent + [now()]
+    return len(recent) >= limit
+
+
+def address_of(request):
+    return request.client.host if request.client else "unknown"
+
+
+def is_community(session, mother_id):
+    mother = session.get(Mother, mother_id)
+    return mother is not None and mother.cohort == COMMUNITY
+
+
+def community_fields(session, mother_id, level):
+    """Extra check-in response fields for a community mother. Empty for everyone else."""
+    if not is_community(session, mother_id):
+        return {}
+    extra = {"notified_staff": False}       # nobody on staff is told, and we never say so
+    if level in ("REFER", "EMERGENCY"):
+        extra["suggested_care"] = {"kind": "clinic_list", "tier": level}
+    return extra
+
+
+# --- self sign-up ---
+
+class SelfEnrolIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")      # no names, phone numbers or anything else
+    days_postpartum: Annotated[StrictInt, Field(ge=0, le=365)]
+    language: Literal[LANGUAGES]
+
+
+@router.post("/mother/self-enrol")
+def self_enrol(body: SelfEnrolIn, request: Request, session: Session = Depends(get_session)):
+    """Make a community mother and give her a normal session token."""
+    if too_many(new_tries, address_of(request), config.MAX_PIN_ATTEMPTS, config.LOCK_MINUTES):
+        raise HTTPException(429, "Too many sign-ups. Try again in a few minutes.")
+    mother_id = new_mother_id(session)
+    # day 0 of the EPDS schedule, worked out from "days since the birth"
+    session.add(Mother(id=mother_id, cohort=COMMUNITY, discharge_date=now().date() - timedelta(days=body.days_postpartum)))
+    session.add(AuditLog(who="system", what=f"community mother {mother_id} signed up (language {body.language})"))
+    return {"mother_id": mother_id, "token": issue_token(mother_id, session), "language": body.language}
+
+
+@router.get("/staff/community/summary", dependencies=[Depends(require_role("nurse", "asha", "doctor"))])
+def community_summary(session: Session = Depends(get_session)):
+    """One anonymous number. These mothers have no alerts and nobody can contact them."""
+    count = session.scalar(select(func.count()).select_from(Mother).where(Mother.cohort == COMMUNITY))
+    return {"community_self_enrolled": count}
+
+
+# --- clinic directory ---
+
+def load_clinics():
+    """Read backend/data/clinics.yaml and check every entry."""
+    clinics = yaml.safe_load(CLINICS_FILE.read_text(encoding="utf-8"))["clinics"]
+    for row in clinics:
+        if set(row) != set(FIELDS) or row["kind"] not in KINDS or not isinstance(row["verified"], bool):
+            raise ValueError(f"bad clinic entry in {CLINICS_FILE.name}: {row.get('name')!r}")
+    return clinics
+
+
+@router.get("/clinics")
+def clinics(request: Request, district: str | None = None, mother_id: str = Depends(current_mother)):
+    """Clinics a community mother can go to. Needs any valid mother token."""
+    if too_many(clinic_hits, address_of(request), CLINIC_HITS_PER_MINUTE, 1):
+        raise HTTPException(429, "Too many requests. Please wait a minute.")
+    try:
+        rows = load_clinics()
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError):
+        log.exception("clinic directory could not be read")
+        raise HTTPException(500, "The clinic list is not available right now.")
+    if district:
+        rows = [row for row in rows if row["district"].casefold() == district.strip().casefold()]
+    return rows

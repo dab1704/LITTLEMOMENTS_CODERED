@@ -1,30 +1,23 @@
+// Diary: only the writing page and the voice recorder. Home is mother/home.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { View, Text } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import { sendDiary } from '../../../api';
-import { useAppearance } from '../../appearance';
-import { DiaryHome, DiaryNavigation } from '../../components/DiaryExperience';
 import { PaperDiary } from '../../components/PaperDiary';
-import { Action } from '../../components/Moments';
-import { Background, Message, Screen, ui } from '../../components/Screen';
 import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { useSession } from '../../session';
 
 export default function Diary() {
-  const { t } = useTranslation();
   const { entry } = useLocalSearchParams();
-  const { palette, setProfile } = useAppearance();
-  const { mother, safety, notice, bannerError, refreshBanner, lockMother } = useSession();
-  const [page, setPage] = useState(entry === 'write' ? 'write' : 'home');
+  const { mother, safety, notice, refreshBanner } = useSession();
+  // the diary has no home of its own: with no entry asked for we go to the one home
+  const page = entry === 'voice' ? 'voice' : 'write';
   const [draft, setDraft] = useState('');
   const [state, setState] = useState('');
-  const [earlyCheckin, setEarlyCheckin] = useState(false);
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
-  const backHome = useCallback(() => setPage('home'), []);
+  const backHome = useCallback((note = '') => router.replace(note ? { pathname: '/mother/home', params: { note } } : '/mother/home'), []);
 
-  if (!mother) return <Redirect href="/mother/pin" />;
+  if (!mother) return <Redirect href="/" />;
 
   async function save() {
     if (inFlight.current || !draft.trim()) return;
@@ -34,12 +27,13 @@ export default function Diary() {
     try {
       const response = await sendDiary(mother.id, draft.trim());
       setDraft('');
-      setPage('home');
+      notice(response);
       if (response.screen === 'emergency') {
-        notice(response);
-        router.push('/mother/emergency');
+        router.push('/mother/emergency'); // the emergency screen links on to "Find care"
+      } else if (response.suggested_care?.kind === 'clinic_list') {
+        router.push('/mother/find-care');
       } else {
-        setState('saved');
+        backHome('saved');
       }
     } catch {
       setState('error');
@@ -49,41 +43,9 @@ export default function Diary() {
     }
   }
 
-  function open(next) {
-    setState('');
-    setPage(next);
-  }
-
-  if (page === 'voice') return <VoiceRecorder motherId={mother.id} onBack={backHome} onDone={refreshBanner}
-    onSaved={(early, usable) => {
-      setEarlyCheckin(early);
-      setState(usable ? 'voiceSaved' : 'voiceUnclear');
-      backHome();
-    }} />;
+  if (page === 'voice') return <VoiceRecorder motherId={mother.id} onBack={() => backHome()} onDone={refreshBanner}
+    onSaved={(early, usable) => backHome(`${usable ? 'voiceSaved' : 'voiceUnclear'}${early ? ',early' : ''}`)} />;
 
   if (page === 'write') return <PaperDiary value={draft} onChange={setDraft} busy={busy} onSave={save}
-    onBack={backHome} error={state === 'error'} safety={safety} onHelp={() => router.push('/mother/emergency')} />;
-
-  return <View style={{ flex: 1, backgroundColor: palette.ground }}>
-    <Background start={palette.ground} end={palette.backdrop} />
-    <Screen color="transparent" footer={<DiaryNavigation openDiary={() => open('write')} />}>
-      {safety?.active ? <View style={[ui.stack, { backgroundColor: palette.tint, padding: 12, borderRadius: 16 }]}>
-        <Text style={{ color: palette.ink }}>{safety.message || t('emergency.reassurance')}</Text>
-        <Action label={t('diary.help')} onPress={() => router.push('/mother/emergency')} />
-      </View> : null}
-      {bannerError ? <View style={ui.stack}>
-        <Message>{t('emergency.refreshError')}</Message>
-        <Action secondary label={t('common.retry')} onPress={refreshBanner} />
-      </View> : null}
-      {state === 'saved' || state === 'voiceSaved' ? <Message good>{t(`diary.${state}`)}</Message> : null}
-      {state === 'voiceUnclear' ? <Message>{t('voice.unclear')}</Message> : null}
-      {earlyCheckin ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
-        <Text style={{ color: palette.ink }}>{t('voice.checkinEarly')}</Text>
-        <Action label={t('checkin.title')} onPress={() => { setEarlyCheckin(false); router.push('/mother/checkin'); }} />
-        <Action secondary label={t('voice.checkinLater')} onPress={() => setEarlyCheckin(false)} />
-      </View> : null}
-      <DiaryHome openDiary={() => open('write')} openVoice={() => open('voice')}
-        onLock={() => { lockMother(); setProfile(null); router.replace('/mother/pin'); }} />
-    </Screen>
-  </View>;
+    onBack={() => backHome()} error={state === 'error'} safety={safety} onHelp={() => router.push('/mother/emergency')} />;
 }

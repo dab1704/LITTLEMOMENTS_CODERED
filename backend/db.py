@@ -11,6 +11,9 @@ DB_FILE = "mindmom_demo.db" if os.getenv("MINDMOM_DEMO") == "1" else "mindmom.db
 DEFAULT_URL = f"sqlite:///{Path(__file__).parent / DB_FILE}"
 
 
+COMMUNITY = "community"     # Mother.cohort for mothers who signed up by themselves
+
+
 def now():
     """Current time in UTC (SQLite does not store the time zone)."""
     return datetime.now(timezone.utc).replace(tzinfo=None)
@@ -41,6 +44,7 @@ class Mother(Base):
     mother_age: Mapped[int | None]
     baby_outcome: Mapped[str | None]  # home / readmitted / lost
     bereavement: Mapped[bool] = mapped_column(default=False)  # set when the baby is recorded as lost
+    cohort: Mapped[str | None]  # "community" = signed up by herself; empty = the SNCU / nurse route
 
 
 class DiaryEntry(Base):
@@ -221,6 +225,7 @@ NEW_COLUMNS = {"mothers": {
     "mother_age": "INTEGER",
     "baby_outcome": "VARCHAR",
     "bereavement": "BOOLEAN NOT NULL DEFAULT 0",
+    "cohort": "VARCHAR",
 }, "alerts": {
     "kind": "VARCHAR",
     "stale": "BOOLEAN NOT NULL DEFAULT 0",

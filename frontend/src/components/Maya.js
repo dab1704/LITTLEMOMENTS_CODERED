@@ -43,9 +43,9 @@ export function MayaPortrait({ style, speaking = false, word = 0 }) {
   }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
     <Svg width="100%" height="100%" viewBox="0 0 128 132" accessible={false}>
       <Path fill="#322036" d="M28 68C14 51 24 22 39 14c9-10 26-12 37-7 20 2 34 21 33 37 0 12-4 20 3 30 4 7 7 19-4 26-11 6-25 2-43 3-25 0-42 5-47-7-4-10 7-20 10-28Z" />
-      <Path fill="#3B315B" d="M3 131c3-21 13-33 33-37l16-5h25l19 5c19 5 28 17 30 37Z" />
-      <Path fill="#B883D3" d="M5 131c6-19 16-27 32-31l17-7h22l18 6c15 5 23 14 29 32Z" />
-      <Path fill="#735091" d="M75 96c12 1 17 5 28 9 6 3 13 19 14 26H86l-14-24Z" />
+      <Path fill="#2F5855" d="M3 131c3-21 13-33 33-37l16-5h25l19 5c19 5 28 17 30 37Z" />
+      <Path fill="#3C706C" d="M5 131c6-19 16-27 32-31l17-7h22l18 6c15 5 23 14 29 32Z" />
+      <Path fill="#5A3447" d="M75 96c12 1 17 5 28 9 6 3 13 19 14 26H86l-14-24Z" />
       <Path fill="#D79879" d="M54 72h23v21c-1 9-10 14-14 14-5 0-15-5-16-13l7-5Z" />
       <Path fill="#BE775F" d="M55 78h22v12c-8 5-14 4-22 0Z" />
       <Path fill="#DB9678" d="M38 48c-12-8-13 17-2 19 4 10 11 17 24 20 14 4 28-6 34-20 10-3 12-21 2-20l-4-13-26-15-22 7Z" />
@@ -65,59 +65,72 @@ export function MayaPortrait({ style, speaking = false, word = 0 }) {
   </Animated.View>;
 }
 
-export function MayaBubble({ text, stem, language, enabled, onToggle }) {
+export function MayaBubble({ text, stem, language, enabled, onToggle, children }) {
   const { t } = useTranslation();
-  const [speech, setSpeech] = useState('idle');
+  const [speech, setSpeech] = useState(enabled ? 'pending' : 'idle');
   const [word, setWord] = useState(0);
   const { palette } = useAppearance();
   const speaking = speech === 'speaking' && enabled;
   useFocusEffect(useCallback(() => {
     if (!enabled || !text) return;
     let current = true;
-    const status = value => { if (current) setSpeech(value); };
+    const spoken = stem ? `${stem} ${text}` : text;
+    const finish = value => {
+      clearTimeout(deadline);
+      if (current) setSpeech(value);
+    };
+    const deadline = setTimeout(() => {
+      if (!current) return;
+      finish('error');
+      void Speech.stop().catch(() => {});
+    }, Math.max(12000, spoken.length * 160));
     Speech.stop().catch(() => {}).then(() => {
       if (!current) return;
-      Speech.speak(stem ? `${stem} ${text}` : text, {
+      setSpeech('pending');
+      Speech.speak(spoken, {
         language: language === 'kn' ? 'kn-IN' : 'en-IN', rate: .91,
         onBoundary: event => { if (current) setWord(event.charIndex ?? 0); },
-        onStart: () => status('speaking'), onDone: () => status('idle'),
-        onStopped: () => status('idle'), onError: () => status('error'),
+        onStart: () => { if (current) setSpeech('speaking'); }, onDone: () => finish('idle'),
+        onStopped: () => finish('idle'), onError: () => finish('error'),
       });
-    }).catch(() => status('error'));
-    return () => { current = false; void Speech.stop().catch(() => {}); };
+    }).catch(() => finish('error'));
+    return () => { current = false; clearTimeout(deadline); void Speech.stop().catch(() => {}); };
   }, [enabled, language, stem, text]));
 
+  const waitingForSpeech = enabled && (speech === 'pending' || speaking);
   return <View style={styles.scene}>
-    <View style={[styles.portraitPlate, { backgroundColor: palette.tint, borderColor: palette.edge }]}>
-      <MayaPortrait speaking={speaking} word={word} style={styles.portrait} />
-    </View>
     <View style={[styles.bubble, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
       <Text style={[styles.name, { color: palette.rose }]}>Maya</Text>
       {stem ? <Text style={[styles.stem, { color: palette.quiet }]}>{stem}</Text> : null}
       <Text accessibilityRole="header" style={[styles.question, { color: palette.ink }]}>{text}</Text>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: enabled }} style={styles.listen} onPress={() => {
-        setSpeech('idle');
-        onToggle();
-      }}>
-        <Icon name={enabled ? 'mute' : 'speaker'} size={17} color={palette.rose} />
-        <Text style={[styles.listenLabel, { color: palette.rose }]}>{t(enabled ? 'moments.stopMaya' : 'moments.hearMaya')}</Text>
-      </Pressable>
-      {speaking ? <Text accessibilityLiveRegion="polite" style={[styles.status, { color: palette.quiet }]}>{t('moments.mayaSpeaking')}</Text> : null}
-      {speech === 'error' && enabled ? <Text accessibilityRole="alert" style={[styles.status, { color: palette.quiet }]}>{t('moments.mayaReadingError')}</Text> : null}
+      <View pointerEvents="none" style={[styles.tail, { backgroundColor: palette.paper, borderColor: palette.edge }]} />
     </View>
+    <View style={styles.character}>
+      <View pointerEvents="none" style={[styles.light, { backgroundColor: palette.tint }]} />
+      <MayaPortrait speaking={speaking} word={word} style={styles.portrait} />
+    </View>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: enabled }} style={styles.listen} onPress={() => {
+      setSpeech(enabled ? 'idle' : 'pending');
+      onToggle();
+    }}>
+      <Icon name={enabled ? 'mute' : 'speaker'} size={17} color={palette.rose} />
+      <Text style={[styles.listenLabel, { color: palette.rose }]}>{t(enabled ? 'moments.stopMaya' : 'moments.hearMaya')}</Text>
+    </Pressable>
+    {waitingForSpeech ? <Text accessibilityLiveRegion="polite" style={{ color: palette.quiet }}>{t('moments.mayaSpeaking')}</Text> : children}
+    {speech === 'error' && enabled ? <Text accessibilityRole="alert" style={{ color: palette.quiet }}>{t('moments.mayaReadingError')}</Text> : null}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  scene: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  portraitPlate: { width: 75, height: 113, alignItems: 'center', justifyContent: 'flex-end', borderRadius: 19, overflow: 'hidden',
-    backgroundColor: '#48354F', borderColor: '#A47A9B', borderWidth: 1 },
-  portrait: { width: 79, height: 90, marginBottom: -1 },
-  bubble: { flex: 1, padding: 15, borderRadius: 22, borderTopLeftRadius: 6, gap: 7, borderWidth: 1 },
-  name: { color: '#824868', fontSize: 13, fontWeight: '800' },
-  stem: { color: '#644C61', fontSize: 13, lineHeight: 18 },
-  question: { color: '#301F35', fontSize: 21, lineHeight: 27, fontFamily: 'Figtree' },
-  listen: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', minHeight: 43, gap: 6 },
-  listenLabel: { color: '#603558', fontWeight: '700' },
-  status: { color: '#6D4963', fontSize: 12, lineHeight: 16 },
+  scene: { gap: 8 },
+  bubble: { padding: 15, borderRadius: 22, gap: 5, borderWidth: 1 },
+  tail: { position: 'absolute', width: 16, height: 16, bottom: -9, alignSelf: 'center', borderRightWidth: 1, borderBottomWidth: 1, transform: [{ rotate: '45deg' }] },
+  character: { height: 132, alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 },
+  light: { position: 'absolute', width: 123, height: 107, bottom: 3, borderRadius: 60, opacity: .83 },
+  portrait: { width: 120, height: 124 },
+  name: { fontSize: 13, fontWeight: '800' },
+  stem: { fontSize: 13, lineHeight: 18 },
+  question: { fontSize: 23, lineHeight: 29, fontFamily: 'Fraunces_500Medium' },
+  listen: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 12, gap: 6 },
+  listenLabel: { fontWeight: '700' },
 });

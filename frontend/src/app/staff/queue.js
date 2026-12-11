@@ -3,11 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getOnCall, getQueue, getThresholds } from '../../../api';
-import { Background, Brand, Busy, Button, Field, Heading, Message, Screen, ui } from '../../components/Screen';
+import { PlumButton, OutlineButton, Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../../components/Screen';
+import { useAppearance } from '../../appearance';
+import { Glass, Icon, Title } from '../../components/Moments';
 import { useSession } from '../../session';
+import { theme } from '../../theme';
 
 const tones = {
-  EMERGENCY: ['#FBE4EC', '#8B2040'], REFER: ['#FFEDD2', '#794718'], MONITOR: ['#DBEBFF', '#244F85'],
+  EMERGENCY: ['#FBE9E7', theme.alert], REFER: ['#F0E4E9', theme.primary], MONITOR: [theme.softTeal, '#2F5855'],
 };
 const path = { acknowledged: 'contacted', contacted: 'booked', booked: 'attended', attended: 'outcome' };
 const outcomes = ['helped', 'referred_on', 'declined', 'lost_to_followup'];
@@ -19,12 +22,21 @@ export default function StaffQueue() {
 
 function Priority({ level }) {
   const { t } = useTranslation();
-  const [backgroundColor, color] = tones[level] || ['#E8E6F7', '#493A76'];
+  const [backgroundColor, color] = tones[level] || [theme.ground2, theme.muted];
   return <Text style={[styles.priority, { backgroundColor, color }]}>{t(`level.${level}`, { defaultValue: level })}</Text>;
+}
+
+function ClinicScreen({ children, refreshControl = undefined }) {
+  const { palette } = useAppearance();
+  return <View style={{ flex: 1, backgroundColor: palette.ground }}>
+    <Background start={palette.ground} end={palette.backdrop} />
+    <Screen color="transparent" refreshControl={refreshControl}>{children}</Screen>
+  </View>;
 }
 
 function Queue({ staff, signOut }) {
   const { t, i18n } = useTranslation();
+  const { palette } = useAppearance();
   const { token } = staff;
   const [records, setRecords] = useState(null);
   const [thresholds, setThresholds] = useState(null);
@@ -95,42 +107,50 @@ function Queue({ staff, signOut }) {
       void load();
     }} onBack={() => setSelected(null)} handleError={handleError} refresh={load} />;
 
-  return <Screen color="#EEF1FC" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-    <View style={styles.mast}>
-      <Background start="#DAE0FF" end="#D9CDF2" radius={24} />
+  return <ClinicScreen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+    <Glass radius={30} style={styles.mast}>
       <Brand />
-      <Heading title={t('queue.title')} />
-    </View>
+      <Title size={41}>{t('queue.title')}</Title>
+    </Glass>
     {openEmergency > 0 ? <View style={styles.emergency}>
       <Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
     </View> : null}
-    {onCall.length > 0 ? <Text style={ui.body}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
-    <View style={ui.row}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
-      <Button key={value} label={t(`queue.${value}`)} mode="secondary" selected={filter === value}
-        onPress={() => { if (filter !== value) { setRecords(null); setFilter(value); } }} />
+    {onCall.length > 0 ? <Text style={[ui.body, { color: palette.ink }]}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
+    <View style={styles.filters}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
+      <View key={value} style={styles.filter}>
+        <Button themed label={t(`queue.${value}`)} mode="secondary" selected={filter === value}
+          onPress={() => { if (filter !== value) { setRecords(null); setFilter(value); } }} />
+      </View>
     )}</View>
-    {error ? <><Message>{error}</Message><Button mode="secondary" label={t('common.retry')} onPress={refresh} /></> : null}
+    {error ? <><Message>{error}</Message><Button themed mode="secondary" label={t('common.retry')} onPress={refresh} /></> : null}
     {!records && !error ? <Busy label={t('common.loading')} /> : null}
-    {records?.length === 0 ? <Text style={ui.small}>{t('queue.empty')}</Text> : null}
-    {records?.map(record => <Pressable accessibilityRole="button" key={record.id} style={ui.surface} onPress={() => setSelected(record)}>
-      <View style={ui.row}><Priority level={record.level} /><Text style={ui.small}>{t(`status.${record.status}`)}</Text></View>
-      <Text style={ui.h2}>{record.mother_id}</Text>
-      <Text style={ui.small}>{new Date(record.created_at).toLocaleString(i18n.language)}</Text>
-    </Pressable>)}
-    {thresholds ? <View style={ui.surface}>
-      <Text style={ui.h2}>{t('queue.thresholds')}</Text>
-      <Text style={ui.small}>{t('queue.escalationValues', { minutes: thresholds.escalate_after_minutes, hours: thresholds.escalate_refer_hours })}</Text>
-      <Text style={ui.small}>{t('queue.epdsValues', { monitor: thresholds.epds_monitor, refer: thresholds.epds_refer })}</Text>
-      <Text style={ui.small}>{t('queue.voiceValues', { clips: thresholds.voice_low_clips, days: thresholds.voice_days, track: thresholds.tracking_score_monitor })}</Text>
+    {records?.length === 0 ? <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.empty')}</Text> : null}
+    {records?.map(record => <Glass key={record.id} radius={25}>
+      <Pressable accessibilityRole="button" style={({ pressed }) => [styles.record, pressed && { opacity: .72 }]}
+        onPress={() => setSelected(record)}>
+        <View style={ui.row}><Priority level={record.level} /><Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text></View>
+        <View style={styles.recordName}>
+          <Text style={[ui.h2, { color: palette.ink }]}>{record.mother_id}</Text>
+          <Icon name="chevron" color={palette.rose} size={17} />
+        </View>
+        <Text style={[ui.small, { color: palette.quiet }]}>{new Date(record.created_at).toLocaleString(i18n.language)}</Text>
+      </Pressable>
+    </Glass>)}
+    {thresholds ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
+      <Text style={[ui.h2, { color: palette.ink }]}>{t('queue.thresholds')}</Text>
+      <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.escalationValues', { minutes: thresholds.escalate_after_minutes, hours: thresholds.escalate_refer_hours })}</Text>
+      <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.epdsValues', { monitor: thresholds.epds_monitor, refer: thresholds.epds_refer })}</Text>
+      <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.voiceValues', { clips: thresholds.voice_low_clips, days: thresholds.voice_days, track: thresholds.tracking_score_monitor })}</Text>
     </View> : null}
-    <View style={ui.row}>
-      <Button mode="secondary" label={t('queue.enrol')} onPress={() => router.push('/staff/enrol')} />
-      <Button mode="quiet" label={t('queue.signOut')} onPress={signOut} />
+    <View style={{ gap: 12 }}>
+      <PlumButton label={t('queue.enrol')} onPress={() => router.push('/staff/enrol')} />
+      <OutlineButton label={t('queue.signOut')} onPress={signOut} />
     </View>
-  </Screen>;
+  </ClinicScreen>;
 }
 
 function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
+  const { palette } = useAppearance();
   const { t } = useTranslation();
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState('');
@@ -192,54 +212,59 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   }
 
   const options = record.status === 'attended' ? outcomes : outcomes.slice(2);
-  return <Screen color="#F2F1FE">
-    <View style={ui.row}><Button mode="quiet" label={t('queue.back')} onPress={onBack} disabled={busy} /></View>
-    <Heading title={record.mother_id} description={t(`status.${record.status}`)} />
+  return <ClinicScreen>
+    <View style={ui.row}><Button themed mode="quiet" label={t('queue.back')} onPress={onBack} disabled={busy} /></View>
+    <Title>{record.mother_id}</Title>
+    <Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text>
     <View style={ui.row}><Priority level={record.level} /></View>
-    <View style={ui.surface}>
-      <Text style={ui.h2}>{t('queue.context')}</Text>
-      {evidence?.statement ? <Text style={ui.body}>{evidence.statement}</Text> : null}
-      {evidence?.reason || typeof record.why_flagged === 'string' ? <Text style={ui.body}>{evidence?.reason || record.why_flagged}</Text> : null}
-      {record.note ? <Text style={ui.body}>{record.note}</Text> : null}
-      {record.mismatch ? <Text style={ui.body}>{record.mismatch}</Text> : null}
-      {typeof evidence?.tracking_score === 'number' ? <Text style={ui.small}>{t('queue.tracking', { score: evidence.tracking_score })}</Text> : null}
-      {evidence?.epds ? <Text style={ui.small}>{t('queue.epdsScore', { score: evidence.epds.total })}{evidence.epds.provisional ? t('queue.provisional') : ''}</Text> : null}
-      {record.acknowledged_by ? <Text style={ui.small}>{t('status.acknowledged')}</Text> : null}
-      {record.outcome ? <Text style={ui.small}>{t(`outcome.${record.outcome}`)}</Text> : null}
+    <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
+      <Text style={[ui.h2, { color: palette.ink }]}>{t('queue.context')}</Text>
+      {evidence?.statement ? <Text style={[ui.body, { color: palette.ink }]}>{evidence.statement}</Text> : null}
+      {evidence?.reason || typeof record.why_flagged === 'string' ? <Text style={[ui.body, { color: palette.ink }]}>{evidence?.reason || record.why_flagged}</Text> : null}
+      {record.note ? <Text style={[ui.body, { color: palette.ink }]}>{record.note}</Text> : null}
+      {record.mismatch ? <Text style={[ui.body, { color: palette.ink }]}>{record.mismatch}</Text> : null}
+      {typeof evidence?.tracking_score === 'number' ? <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.tracking', { score: evidence.tracking_score })}</Text> : null}
+      {evidence?.epds ? <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.epdsScore', { score: evidence.epds.total })}{evidence.epds.provisional ? t('queue.provisional') : ''}</Text> : null}
+      {record.acknowledged_by ? <Text style={[ui.small, { color: palette.quiet }]}>{t('status.acknowledged')}</Text> : null}
+      {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
     {issue ? <Message>{issue}</Message> : null}
     {confirmation ? <Message good>{confirmation}</Message> : null}
-    {action ? <View style={ui.surface}>
+    {action ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
       {action === 'outcome' ? <View style={ui.stack}>{options.map(value =>
-        <Button key={value} label={t(`outcome.${value}`)} mode="secondary" selected={outcome === value} disabled={busy} onPress={() => setOutcome(value)} />
+        <Button themed key={value} label={t(`outcome.${value}`)} mode="secondary" selected={outcome === value} disabled={busy} onPress={() => setOutcome(value)} />
       )}</View> : null}
       <Field label={action === 'dismiss' ? t('queue.reason') : t('queue.note')} value={text} onChangeText={setText}
         multiline editable={!busy} maxLength={2000} />
-      <Button label={t('common.save')} onPress={save} disabled={!text.trim() || (action === 'outcome' && !outcome)} busy={busy} />
-      <Button label={t('common.cancel')} mode="quiet" disabled={busy} onPress={() => { setAction(''); setText(''); setOutcome(null); }} />
+      <Button themed label={t('common.save')} onPress={save} disabled={!text.trim() || (action === 'outcome' && !outcome)} busy={busy} />
+      <Button themed label={t('common.cancel')} mode="quiet" disabled={busy} onPress={() => { setAction(''); setText(''); setOutcome(null); }} />
     </View> : <>
-      {clinical && record.status === 'open' ? <Button label={t('queue.acknowledge')} busy={busy}
+      {clinical && record.status === 'open' ? <Button themed label={t('queue.acknowledge')} busy={busy}
         onPress={() => change(() => acknowledgeAlert(token, record.id))} /> : null}
-      {clinical && next && next !== 'outcome' ? <Button label={t(`queue.mark.${next}`)} onPress={() => setAction('next')} /> : null}
-      {clinical && next ? <Button label={t('queue.recordOutcome')} mode={next === 'outcome' ? 'primary' : 'secondary'} onPress={() => setAction('outcome')} /> : null}
+      {clinical && next && next !== 'outcome' ? <Button themed label={t(`queue.mark.${next}`)} onPress={() => setAction('next')} /> : null}
+      {clinical && next ? <Button themed label={t('queue.recordOutcome')} mode={next === 'outcome' ? 'primary' : 'secondary'} onPress={() => setAction('outcome')} /> : null}
       <View style={ui.row}>
-        <Button label={t('queue.addNote')} mode="secondary" disabled={busy} onPress={() => setAction('note')} />
-        {canDismiss ? <Button label={t('queue.dismiss')} mode="quiet" disabled={busy} onPress={() => setAction('dismiss')} /> : null}
+        <Button themed label={t('queue.addNote')} mode="secondary" disabled={busy} onPress={() => setAction('note')} />
+        {canDismiss ? <Button themed label={t('queue.dismiss')} mode="quiet" disabled={busy} onPress={() => setAction('dismiss')} /> : null}
       </View>
     </>}
     <View style={ui.stack}>
-      <Text style={ui.h2} accessibilityRole="header">{t('queue.notes')}</Text>
-      {notesError ? <><Message>{notesError}</Message><Button label={t('common.retry')} mode="secondary" onPress={mark} /></> : null}
-      {notes.map((note, index) => <View key={`${note.created_at}-${index}`} style={ui.surface}>
-        <Text style={ui.body}>{note.note}</Text>
+      <Text style={[ui.h2, { color: palette.ink }]} accessibilityRole="header">{t('queue.notes')}</Text>
+      {notesError ? <><Message>{notesError}</Message><Button themed label={t('common.retry')} mode="secondary" onPress={mark} /></> : null}
+      {notes.map((note, index) => <View key={`${note.created_at}-${index}`} style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
+        <Text style={[ui.body, { color: palette.ink }]}>{note.note}</Text>
       </View>)}
     </View>
-  </Screen>;
+  </ClinicScreen>;
 }
 
 const styles = StyleSheet.create({
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filter: { flexBasis: '48%', flexGrow: 1 },
+  record: { padding: 16, gap: 8 },
+  recordName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mast: { padding: 22, gap: 14, borderRadius: 24, overflow: 'hidden' },
-  emergency: { padding: 14, backgroundColor: '#FBE4EC', borderRadius: 16 },
-  emergencyText: { fontSize: 16, fontWeight: '700', color: '#7F1740' },
+  emergency: { padding: 14, backgroundColor: '#FBE9E7', borderRadius: 16 },
+  emergencyText: { fontSize: 16, fontWeight: '700', color: theme.alert },
   priority: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
 });
