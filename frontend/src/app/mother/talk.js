@@ -18,8 +18,10 @@ import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reani
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
 import { useSession } from '../../session';
+import { Icon } from '../../components/Moments';
 import Character from '../../components/talk/Character';
 import Glow from '../../components/talk/Glow';
+import { speak, stopSpeaking } from '../../speech';
 import { fonts, sizes, theme } from '../../theme';
 
 const MINIMUM_SECONDS = 15;
@@ -74,6 +76,10 @@ export default function Talk() {
   const [millis, setMillis] = useState(0);
   const [message, setMessage] = useState(null);
   const [checkInEarly, setCheckInEarly] = useState(false);
+  // Maya's scripted line: fixed text only, no AI. keys point at talk.maya.* in en.json.
+  const [line, setLine] = useState({ id: 1, keys: ['hello'] });
+  const [readAloud, setReadAloud] = useState(true); // she can mute Maya
+  const spokenId = useRef(0); // the last line Maya has started to say, so she never repeats it
   const level = useSharedValue(0);
   const smoothed = useRef(0);
   const fileUri = useRef(null);
@@ -97,6 +103,26 @@ export default function Talk() {
   // leaving the screen: remove any recording that was not sent
   useEffect(() => () => deleteFile(fileUri.current), []);
 
+  // Maya says her line. She stays silent while recording is in progress (recording or paused),
+  // and leaving the screen or starting to record stops her at once.
+  const quiet = phase === 'recording' || phase === 'paused' || phase === 'sending';
+  useEffect(() => {
+    if (!readAloud || quiet || spokenId.current === line.id) return undefined;
+    spokenId.current = line.id;
+    // playback mode, so she is heard at normal volume after any recording
+    setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
+    speak(line.keys.map((key) => t(`talk.maya.${key}`)).join(' '), 'en-IN', { onError: () => {} }).catch(() => {});
+    return undefined;
+  }, [line, readAloud, quiet, t]);
+  useEffect(() => { if (quiet || !readAloud) stopSpeaking(); }, [quiet, readAloud]);
+  useEffect(() => () => { stopSpeaking(); }, []);
+
+  const say = (...keys) => setLine((old) => ({ id: old.id + 1, keys }));
+  const toggleReadAloud = () => {
+    if (!readAloud) spokenId.current = 0; // turning her back on: say the current line again
+    setReadAloud((on) => !on);
+  };
+
   const once = async (action) => {
     if (busy.current) return;
     busy.current = true;
@@ -110,6 +136,7 @@ export default function Talk() {
   const start = () =>
     once(async () => {
       setMessage(null);
+      await stopSpeaking(); // Maya is quiet before any recording begins
       try {
         if (phase === 'paused') {
           recorder.record(); // carry on from where she stopped
@@ -147,7 +174,7 @@ export default function Talk() {
           await recorder.stop();
           stopped.current = true;
           fileUri.current = recorder.uri;
-          await setAudioModeAsync({ allowsRecording: false });
+          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
         }
         // her own saved id only (no fake id): without one she goes back to the start screen
         const motherId = mother?.id || (await SecureStore.getItemAsync('motherId'));
@@ -162,13 +189,17 @@ export default function Talk() {
         deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
         fileUri.current = null;
         setCheckInEarly(!!result.checkin_early);
+        if (result.usable) say('thanks', ...(result.checkin_early ? ['checkin'] : []));
+        else say(result.abstain_reason === 'duration_under_15s' ? 'short' : 'unclear');
         setPhase(result.usable ? 'sent' : 'unclear');
       } catch {
+        say('failed');
         setPhase('failed'); // keep the file so she can try again
       }
     });
 
   const again = () => {
+    setLine((old) => ({ id: old.id, keys: [] })); // clear the line; nothing is said
     setMillis(0);
     setPhase('idle');
   };
@@ -187,11 +218,25 @@ export default function Talk() {
         <Text accessibilityRole="header" style={S.question}>
           {t('talk.question')}
         </Text>
+        <Text style={S.body}>{t('talk.guide')}</Text>
 
         <View style={S.stage}>
           <Glow level={level} reduceMotion={reduceMotion} />
           <Character level={level} listening={recording} reduceMotion={reduceMotion} />
         </View>
+
+        {line.keys.length ? (
+          <View style={S.bubble}>
+            <Text style={S.name}>Maya</Text>
+            {line.keys.map((key) => (
+              <Text key={key} accessibilityLiveRegion="polite" style={S.line}>{t(`talk.maya.${key}`)}</Text>
+            ))}
+          </View>
+        ) : null}
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: readAloud }} onPress={toggleReadAloud} style={S.listen}>
+          <Icon name={readAloud ? 'mute' : 'speaker'} size={17} color={theme.accent} />
+          <Text style={S.listenText}>{t(readAloud ? 'moments.stopMaya' : 'moments.hearMaya')}</Text>
+        </Pressable>
 
         {phase === 'sending' ? (
           <View style={S.center}>
@@ -202,13 +247,10 @@ export default function Talk() {
 
         {phase === 'sent' || phase === 'unclear' ? (
           <View style={S.block}>
-            <Text accessibilityLiveRegion="polite" style={S.result}>
-              {t(phase === 'sent' ? 'talk.sent' : 'talk.unclear')}
-            </Text>
             {phase === 'unclear' ? <BigButton label={t('talk.again')} onPress={again} /> : null}
             {checkInEarly ? (
               <Link href="/mother/checkin" style={S.link}>
-                {t('talk.checkin')}
+                {t('talk.checkinLink')}
               </Link>
             ) : null}
           </View>
@@ -231,9 +273,6 @@ export default function Talk() {
 
         {phase === 'failed' ? (
           <View style={S.block}>
-            <Text accessibilityLiveRegion="polite" style={S.problem}>
-              {t('talk.failed')}
-            </Text>
             <BigButton label={t('talk.retry')} onPress={send} />
           </View>
         ) : null}
@@ -264,7 +303,11 @@ const S = StyleSheet.create({
   center: { alignItems: 'center', gap: 8 },
   block: { width: '100%', alignItems: 'center', gap: 12 },
   body: { fontSize: 16, color: theme.muted, textAlign: 'center' },
-  result: { textAlign: 'center', fontSize: 20, fontFamily: fonts.bold, color: theme.accent },
+  bubble: { width: '100%', gap: 4, padding: 16, borderRadius: sizes.radius, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card },
+  name: { fontSize: 13, fontFamily: fonts.bold, color: theme.accent },
+  line: { fontSize: 19, lineHeight: 26, fontFamily: fonts.display, color: theme.ink },
+  listen: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 12 },
+  listenText: { fontSize: 15, fontFamily: fonts.bold, color: theme.accent },
   problem: { textAlign: 'center', fontSize: 16, fontFamily: fonts.bold, color: theme.primary },
   link: { padding: 12, fontSize: 17, color: theme.accent, textDecorationLine: 'underline' },
   timer: { fontFamily: fonts.display, fontSize: 40, color: theme.ink },

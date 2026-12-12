@@ -5,6 +5,7 @@ import * as Speech from 'expo-speech';
 import { useTranslation } from 'react-i18next';
 import { Icon } from './Moments';
 import { useAppearance } from '../appearance';
+import { speechOptions } from '../speech';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 
 const mouthShapes = [
@@ -87,8 +88,11 @@ export function MayaBubble({ text, stem, language, enabled, onToggle, children }
     Speech.stop().catch(() => {}).then(() => {
       if (!current) return;
       setSpeech('pending');
+      return speechOptions(language === 'kn' ? 'kn-IN' : 'en-IN');
+    }).then(options => {
+      if (!current) return;
       Speech.speak(spoken, {
-        language: language === 'kn' ? 'kn-IN' : 'en-IN', rate: .91,
+        ...options,
         onBoundary: event => { if (current) setWord(event.charIndex ?? 0); },
         onStart: () => { if (current) setSpeech('speaking'); }, onDone: () => finish('idle'),
         onStopped: () => finish('idle'), onError: () => finish('error'),
