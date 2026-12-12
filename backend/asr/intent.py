@@ -10,7 +10,7 @@ PATTERNS = (
     ('overwhelmed', r"\b(?:can(?:not| t) cope|overwhelmed|too much to (?:do|handle))\b"),
     ('alone', r'\b(?:no one helps(?: me)?|nobody helps(?: me)?|no support)\b'),
     ('baby_feeding', r'\b(?:feeding|breastfeed\w*|latch\w*|feed the baby)\b'),
-    ('physical', r'\b(?:pain|stitches|headache|sore)\b'),
+    ('physical', r'\b(?:pain|painful|stitches|headache|sore)\b'),
     ('low_mood', r'\b(?:sad|empty|low mood|feel(?:ing)? low)\b'),
     ('worried', r'\b(?:worr\w*|anxious|anxiety)\b'),
     ('tired', r'\b(?:tired|exhausted|haven t slept|have not slept|cannot sleep|can t sleep)\b'),
@@ -21,7 +21,7 @@ PATTERNS = (
 
 def _negated(prefix):
     words = prefix.split()[-4:]
-    return any(word in {'not', 'never', 'without'} for word in words) or 'no longer' in ' '.join(words)
+    return any(word in {'not', 'never', 'without', 'no'} for word in words) or 'no longer' in ' '.join(words)
 
 
 def classify(text):
@@ -29,14 +29,20 @@ def classify(text):
         return 'unclear'
     for contraction, expanded in [("don't", 'do not'), ("didn't", 'did not'), ("isn't", 'is not'), ("wasn't", 'was not'), ("aren't", 'are not')]:
         text = text.lower().replace('’', "'").replace(contraction, expanded)
-    clean = re.sub(r"[^a-z\s.!?;]", ' ', text.lower().replace('’', "'")).strip()
+    text = re.sub(r'"[^"]*"', " ", text)
+    clean = re.sub(r"[^a-z\s,.!?;]", ' ', text.lower().replace('’', "'")).strip()
     if not re.search(r'[a-z]{2}', clean):
         return 'unclear'
     # Split at contrast/conjunction boundaries to avoid negating a later topic.
-    clauses = re.split(r'[.!?;]|\b(?:but|and|however)\b', clean)
+    clauses = re.split(r'[,.!?;]|\b(?:but|and|however)\b', clean)
     for intent, pattern in PATTERNS:
         for clause in clauses:
+            # Topic context only; this does not affect safety gate decisions.
+            if re.search(r'\b(?:had|was|were|felt)\b', clause) and re.search(r'\b(?:last week|yesterday|previously|before)\b', clause):
+                continue
             for match in re.finditer(pattern, clause):
+                if re.search(r'\b(?:my (?:sister|mother|friend|husband|baby)|she|he|they)\b', clause[:match.start()]):
+                    continue
                 if not _negated(clause[:match.start()]):
                     return intent
     return 'neutral'
