@@ -15,7 +15,7 @@ import time
 import wave
 
 
-def worker(pipe, model_path):
+def worker(pipe, model_path, keywords=None):
     os.environ['CACTUS_TELEMETRY'] = '0'
     try:
         from cactus import Whistle, set_threads
@@ -29,7 +29,7 @@ def worker(pipe, model_path):
                 break
             start = time.perf_counter()
             try:
-                result = model.transcribe(path, language='en')
+                result = model.transcribe(path, language='en', keywords=keywords or None)
                 text = str(result.get('text') or '').strip()
                 rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
                 pipe.send({'heard': bool(text), 'text': text or None,
@@ -49,13 +49,32 @@ def validate_wav(path):
     with wave.open(str(path), 'rb') as audio:
         if (audio.getnchannels(), audio.getframerate(), audio.getsampwidth(), audio.getcomptype()) != (1, 16000, 2, 'NONE'):
             raise ValueError('Use PCM16 mono WAV at 16000 Hz')
+        if not audio.getnframes():
+            raise ValueError('Empty WAV is not a benchmark clip')
         return audio.getnframes() / audio.getframerate()
 
 
-def run_experiment(paths, model_path, timeout=20, repeats=1):
+def validate_keywords(values):
+    import re
+    if not isinstance(values, (list, tuple)) or any(not isinstance(value, str) for value in values):
+        raise ValueError('Hints must be a list of strings')
+    if len(values) > 16:
+        raise ValueError('At most 16 experimental hints are allowed')
+    clean = []
+    for value in values:
+        word = value.strip().lower()
+        if not re.fullmatch(r"[a-z]+(?:[ '-][a-z]+){0,3}", word) or len(word) > 48:
+            raise ValueError('Hints must be short English words or phrases')
+        if word not in clean:
+            clean.append(word)
+    return clean
+
+
+def run_experiment(paths, model_path, timeout=20, repeats=1, *, keywords=None):
+    keywords = validate_keywords(keywords or [])
     ctx = mp.get_context('spawn')
     parent, child = ctx.Pipe()
-    process = ctx.Process(target=worker, args=(child, str(model_path)), daemon=True)
+    process = ctx.Process(target=worker, args=(child, str(model_path), keywords), daemon=True)
     process.start()
     child.close()
     try:
@@ -91,16 +110,25 @@ def main():
     parser.add_argument('--model', type=Path, default=os.environ.get('ASR_MODEL_PATH'))
     parser.add_argument('--timeout', type=float, default=20)
     parser.add_argument('--repeats', type=int, default=1)
+    parser.add_argument('--keywords', nargs='*', default=[], help='Experimental hints only; no automatic substitutions')
+    parser.add_argument('--metrics-only', action='store_true', help='Omit transcript and filenames from output')
     args = parser.parse_args()
     if not args.model or not args.model.is_file():
         parser.error('Set ASR_MODEL_PATH or --model to the downloaded .cact file outside Git')
     if args.timeout <= 0 or args.repeats < 1:
         parser.error('Timeout and repeat count must be positive')
+    try:
+        args.keywords = validate_keywords(args.keywords)
+    except ValueError as error:
+        parser.error(str(error))
     paths = [path.resolve(strict=True) for path in args.wav]
     for path in paths:
         validate_wav(path)
     try:
-        for result in run_experiment(paths, args.model.resolve(), args.timeout, args.repeats):
+        for result in run_experiment(paths, args.model.resolve(), args.timeout, args.repeats, keywords=args.keywords):
+            if args.metrics_only:
+                result.pop('text', None)
+                result.pop('file', None)
             print(json.dumps(result), flush=True)
     except (TimeoutError, RuntimeError, EOFError) as error:
         print(json.dumps({'heard': False, 'text': None, 'error': str(error)}), file=sys.stderr)
