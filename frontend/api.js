@@ -58,6 +58,10 @@ export const demoLogin = (motherId) => request('/demo/login', { method: 'POST', 
 export const sendDiary = (motherId, text) =>
   request('/diary', { method: 'POST', body: { mother_id: motherId, text } });
 
+// The local day's UTC boundaries are supplied by the phone; identity comes from the token.
+export const getDiaryEntries = (token, start, end) =>
+  request(`/diary/entries?start=${id(start)}&end=${id(end)}`, { token });
+
 export const getEpdsForm = (lang) => request(`/checkin/epds/form?lang=${id(lang)}`);
 
 // lang = the form she saw ("en" or "kn"); motherToken = her own session token
