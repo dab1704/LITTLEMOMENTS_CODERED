@@ -4,7 +4,6 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
-  useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
 import { Link, useRouter } from 'expo-router';
@@ -13,13 +12,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
 import { useSession } from '../../session';
-import Character from '../../components/talk/Character';
-import Glow from '../../components/talk/Glow';
+import { MayaPortrait } from '../../components/Maya';
+import { emptyWave, VoiceWave } from '../../components/talk/Glow';
 import { fonts, sizes, theme } from '../../theme';
 
 const MINIMUM_SECONDS = 15;
@@ -36,7 +35,7 @@ function deleteFile(uri) {
 }
 
 // microphone level in decibels (about -160 silent, 0 very loud) to 0..1
-const loudness = (db) => Math.min(1, Math.max(0, ((db ?? -160) + 50) / 40));
+const loudness = (db) => Number.isFinite(db) ? Math.pow(Math.min(1, Math.max(0, (db + 52) / 40)), .8) : 0;
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -67,7 +66,7 @@ export default function Talk() {
   }, [mother, router]);
   const reduceMotion = useReducedMotion();
   const recorder = useAudioRecorder(OPTIONS);
-  const recorderState = useAudioRecorderState(recorder, 80);
+
 
   // idle, recording, paused, sending, failed, sent, unclear
   const [phase, setPhase] = useState('idle');
@@ -75,7 +74,7 @@ export default function Talk() {
   const [message, setMessage] = useState(null);
   const [checkInEarly, setCheckInEarly] = useState(false);
   const level = useSharedValue(0);
-  const smoothed = useRef(0);
+  const samples = useSharedValue(emptyWave());
   const fileUri = useRef(null);
   const stopped = useRef(false); // the recording is finished and saved to the file
   const busy = useRef(false); // stops a double tap starting two actions
@@ -84,18 +83,34 @@ export default function Talk() {
   const seconds = Math.floor(millis / 1000);
   const longEnough = seconds >= MINIMUM_SECONDS;
 
-  // follow the timer and the voice level while recording
+  // Poll native metering without re-rendering the screen on each audio sample.
   useEffect(() => {
-    if (recording) setMillis(recorderState.durationMillis);
-    const target = recording ? loudness(recorderState.metering) : 0;
-    // rise quickly, fall slowly, so the glow does not flicker
-    const speed = target > smoothed.current ? 0.5 : 0.2;
-    smoothed.current += (target - smoothed.current) * speed;
-    level.value = withTiming(smoothed.current, { duration: 80 });
-  }, [recording, recorderState, level]);
+    if (!recording) { level.value = 0; samples.value = emptyWave(); return; }
+    let lastSecond = -1;
+    const tick = () => {
+      try {
+        const status = recorder.getStatus();
+        const duration = status.durationMillis || 0;
+        const second = Math.floor(duration / 1000);
+        if (second !== lastSecond) { lastSecond = second; setMillis(duration); }
+        const value = status.isRecording ? loudness(status.metering) : 0;
+        level.value = value;
+        samples.value = [...samples.value.slice(1), value];
+        if (status.mediaServicesDidReset || (!status.isRecording && duration > 0)) {
+          setPhase('paused');
+        }
+      } catch { level.value = 0; setPhase('paused'); }
+    };
+    const timer = setInterval(tick, 60);
+    return () => { clearInterval(timer); level.value = 0; };
+  }, [recording, recorder, level, samples]);
 
-  // leaving the screen: remove any recording that was not sent
-  useEffect(() => () => deleteFile(fileUri.current), []);
+  useEffect(() => () => {
+    void (async () => {
+      try { if (fileUri.current && !stopped.current) await recorder.stop(); } catch {}
+      deleteFile(fileUri.current);
+    })();
+  }, [recorder]);
 
   const once = async (action) => {
     if (busy.current) return;
@@ -134,12 +149,17 @@ export default function Talk() {
 
   const stop = () =>
     once(async () => {
-      recorder.pause();
+      try {
+        setMillis(recorder.getStatus().durationMillis);
+        recorder.pause();
+        level.value = 0;
+      } catch { setMessage(t('talk.noRecord')); return; }
       setPhase('paused');
     });
 
   const send = () =>
     once(async () => {
+      if (!longEnough || !fileUri.current) return;
       setPhase('sending');
       setMessage(null);
       try {
@@ -183,14 +203,14 @@ export default function Talk() {
         <BackButton />
       </View>
       <ScrollView contentContainerStyle={S.page}>
-        <Text style={S.demo}>DEMO / SYNTHETIC DATA</Text>
         <Text accessibilityRole="header" style={S.question}>
           {t('talk.question')}
         </Text>
+        <Text style={S.body}>This records a clip for a voice check-in. Maya does not listen or respond live.</Text>
 
         <View style={S.stage}>
-          <Glow level={level} reduceMotion={reduceMotion} />
-          <Character level={level} listening={recording} reduceMotion={reduceMotion} />
+          <Text accessibilityLiveRegion="polite" style={S.recordingLabel}>{recording ? 'RECORDING' : phase === 'paused' ? 'PAUSED' : 'YOUR VOICE, YOUR SPACE'}</Text>
+          <MayaPortrait style={S.maya} /><VoiceWave samples={samples} reduceMotion={reduceMotion} />
         </View>
 
         {phase === 'sending' ? (
@@ -260,7 +280,9 @@ const S = StyleSheet.create({
   page: { alignItems: 'center', gap: 16, padding: sizes.screenPadding, paddingBottom: 48 },
   demo: { borderRadius: 999, backgroundColor: '#FBEFC8', color: '#6B4E00', paddingHorizontal: 12, paddingVertical: 4, fontSize: 11, fontFamily: fonts.bold, overflow: 'hidden' },
   question: { textAlign: 'center', fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: theme.ink },
-  stage: { height: 384, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  recordingLabel: { color: '#875376', fontSize: 11, letterSpacing: 1.6, fontFamily: fonts.bold, marginBottom: 8 },
+  stage: { minHeight: 360, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  maya: { width: 270, height: 300 },
   center: { alignItems: 'center', gap: 8 },
   block: { width: '100%', alignItems: 'center', gap: 12 },
   body: { fontSize: 16, color: theme.muted, textAlign: 'center' },

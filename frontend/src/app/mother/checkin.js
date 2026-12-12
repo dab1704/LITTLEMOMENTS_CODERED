@@ -8,8 +8,7 @@ import { useAppearance } from '../../appearance';
 import { Back, Busy, Button, Field, Heading, Message, PlumButton, Screen, ui } from '../../components/Screen';
 import { useSession } from '../../session';
 import { DiaryNavigation } from '../../components/DiaryExperience';
-import { MayaBubble, MayaPortrait } from '../../components/Maya';
-import { theme } from '../../theme';
+import { MayaBubble, MayaPortrait, MayaEntrance } from '../../components/Maya';
 
 export default function CheckIn() {
   const { mother } = useSession();
@@ -18,7 +17,8 @@ export default function CheckIn() {
 
 function Questions({ mother }) {
   const { t, i18n } = useTranslation();
-  const { palette } = useAppearance();
+  const { palette: basePalette } = useAppearance();
+  const palette = { ...basePalette, ground: '#FCF4F2', tint: '#F0DFEB', rose: '#68254F', accent: '#9B5888', edge: '#E4D0DB', paper: '#FFF9F8', ink: '#422137', quiet: '#76586B' };
   const { notice, safety } = useSession();
   const [questions, setQuestions] = useState(null);
   const [index, setIndex] = useState(0);
@@ -172,15 +172,23 @@ function Questions({ mother }) {
       </Pressable>}
     {safety?.active ? <Button themed label={t('diary.help')} onPress={() => router.push('/mother/emergency')} disabled={busy} /> : null}
     {mode === 'overview' ? <>
-      <View style={[styles.hero, { backgroundColor: palette.tint }]}>
-        <MayaPortrait style={styles.portrait} />
-        <View style={styles.heroCopy}><Heading title={t('moments.mayaCheckin')} /></View>
-      </View>
-      <Heading title={t('moments.weeklyTitle')} description={t('moments.weeklyBody')} />
-      {due ? <PlumButton label={t('moments.openWeekly')} onPress={() => openForm(lang)} disabled={loading} /> : null}
-      {due === false && !dueError ? <Text style={[ui.body, { color: palette.ink }]}>{t('moments.weeklyNotDue')}</Text> : null}
+      <MayaEntrance>
+        <View style={styles.welcomeScene}>
+          <View style={styles.sceneHalo} />
+          <View style={styles.welcomeBubble}><Text style={styles.heroEyebrow}>A MOMENT WITH MAYA</Text><Text style={styles.welcomeTitle}>How are you, really?</Text><Text style={styles.heroDescription}>Take a seat. We can go one question at a time.</Text></View>
+          <MayaPortrait style={styles.welcomePortrait} />
+        </View>
+        <View style={styles.choices}>
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: loading || !due }} disabled={loading || !due} onPress={() => openForm(lang)} style={({ pressed }) => [styles.pathCard, pressed && styles.pathPressed]}>
+            <Text style={styles.pathNumber}>01  /  REFLECT</Text><Text style={styles.pathTitle}>Your questionnaire</Text><Text style={styles.pathBody}>A guided check-in about the past seven days.</Text><Text style={styles.pathAction}>{loading ? 'Checking…' : dueError ? 'Unavailable' : due ? 'Begin together  →' : 'Not due yet'}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/mother/talk')} style={({ pressed }) => [styles.pathCard, styles.voiceCard, pressed && styles.pathPressed]}>
+            <Text style={styles.pathNumber}>02  /  EXPRESS</Text><Text style={styles.pathTitle}>Voice check-in</Text><Text style={styles.pathBody}>Record a short clip in your own words.</Text><Text style={styles.pathAction}>Use my voice  →</Text>
+          </Pressable>
+        </View>
+      </MayaEntrance>
       {dueError ? <><Message>{t('moments.weeklyUnavailable')}</Message><Button themed mode="secondary" label={t('common.retry')} onPress={refreshDue} /></> : null}
-      <Button themed mode="secondary" label={t('moments.adaptiveEntry')} onPress={openAdaptive} disabled={loading} />
+      <Text style={[ui.small, { color: palette.quiet }]}>Maya is your digital guide. She can read the questions aloud. Voice check-ins send a recording for analysis.</Text>
     </> : <Title size={32}>{t(mode === 'adaptive' ? 'moments.adaptiveTitle' : 'moments.weeklyTitle')}</Title>}
     {count && mode !== 'overview' && mode !== 'complete' ? <View accessibilityRole="progressbar"
       accessibilityLabel={t('checkin.progress', { current: Math.min(position, count), count })}
@@ -238,10 +246,28 @@ function Questions({ mother }) {
 }
 
 const styles = StyleSheet.create({
+  welcomeScene: { height: 345, alignItems: 'center', justifyContent: 'flex-end' },
+  sceneHalo: { position: 'absolute', width: 260, height: 230, bottom: 0, borderRadius: 130, backgroundColor: '#EEDDE9' },
+  welcomeBubble: { alignSelf: 'stretch', backgroundColor: '#FFFDFC', borderWidth: 1, borderColor: '#E8D7E2', borderRadius: 24, padding: 18, gap: 7, marginBottom: 8 },
+  welcomeTitle: { fontFamily: 'Fraunces_500Medium', fontSize: 29, color: '#422137' },
+  welcomePortrait: { width: 205, height: 226 },
+  choices: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  pathCard: { flex: 1, borderRadius: 23, borderWidth: 1, borderColor: '#E1C9DB', backgroundColor: '#E9CEE2', padding: 15, gap: 10 },
+  voiceCard: { backgroundColor: '#F5D8CA', borderColor: '#E4BBAB' },
+  pathPressed: { transform: [{ scale: .97 }], opacity: .85 },
+  pathNumber: { fontSize: 10, letterSpacing: .7, fontWeight: '700', color: '#8A607B' },
+  pathTitle: { fontFamily: 'Fraunces_500Medium', fontSize: 22, lineHeight: 27, color: '#422137' },
+  pathBody: { fontSize: 13, lineHeight: 19, color: '#76586B' },
+  pathAction: { fontWeight: '700', fontSize: 13, color: '#68254F', marginTop: 'auto', paddingTop: 8 },
   back: { alignSelf: 'flex-start', minHeight: 45, justifyContent: 'center', paddingRight: 18 },
-  hero: { height: 192, backgroundColor: theme.softTeal, borderRadius: 20, overflow: 'hidden', justifyContent: 'flex-end' },
-  portrait: { width: 190, height: 211, resizeMode: 'contain', position: 'absolute', right: 0, bottom: -19 },
-  heroCopy: { width: '60%', paddingHorizontal: 15, paddingBottom: 17 },
+  hero: { minHeight: 220, borderRadius: 24, overflow: 'hidden', justifyContent: 'center' },
+  portrait: { width: 190, height: 208, position: 'absolute', right: -12, bottom: -4 },
+  heroCopy: { width: '58%', paddingHorizontal: 18, paddingVertical: 22, gap: 8 },
+  heroEyebrow: { color: '#8F5A79', fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  heroDescription: { color: '#76586B', fontSize: 14, lineHeight: 20 },
+  choiceCard: { backgroundColor: '#FFF9F8', borderWidth: 1, borderColor: '#E9D9E2', borderRadius: 24, padding: 18, gap: 12 },
+  voiceSection: { gap: 12, backgroundColor: '#F2E5EF', borderWidth: 1, borderColor: '#E8D4E2', borderRadius: 24, padding: 18 },
+  voiceTitle: { fontFamily: 'Fraunces_500Medium', color: '#422137', fontSize: 23 },
   track: { height: 4, borderRadius: 2, overflow: 'hidden' },
   fill: { height: 4 },
   option: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 15,
