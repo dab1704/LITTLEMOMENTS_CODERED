@@ -58,3 +58,59 @@ First command deliberately prints a transcript to the terminal for explicit loca
 5. Promote a candidate only after agreed review. If errors remain material, benchmark another local model on the same frozen evaluation rather than assume fine-tuning will fix them.
 
 No safety severity rules, thresholds or clinical claims were introduced. Debangshu retains live integration and concern-level decisions.
+
+
+## Critical stress audit — 13 December 2026
+
+This increment was tested offline, not through a live phone-to-Shruti connection. Existing safety/voice/API regressions were run unchanged. Prinshu's intent/evaluator files were not edited.
+
+### Confirmed defects fixed
+
+- WAV validation trusted declared frame counts. Both the tool and adapter now verify complete PCM frames in bounded chunks before model loading; truncated files abstain/reject cleanly.
+- Direct tool callers could bypass volunteer-path exclusion with a symlink. Resolve the real path before checking path components.
+- The experiment coerced a non-string model result into apparent transcript text. Non-string, blank and oversized results now abstain. The adapter also caps text at 4000 characters without truncation, so a risk sentence is never silently cut away.
+- Experiment CLI accepted NaN/infinite timeouts and leaked traceback details for bad input. Validate finite positive budgets and reject invalid WAVs with a controlled error.
+- Runtime benchmarks could exit successfully despite a per-call model error. They now return failure for such runs.
+- Experiment process-start failure now closes both pipe ends.
+
+Additional regression cases cover these paths, preservation of raw negated hypotheses and failure-status reporting. Selected suite: 159 passed; one pre-existing Starlette/httpx deprecation warning. Runtime defaults remain baseline English with no keyword hints, ASR disabled unless explicitly enabled.
+
+### Expanded development experiment
+
+160 synthetic clips = 40 scripts x 2 macOS en-IN voices (Aman, Tara) x 2 conditions (quiet and simulated 10 dB low-pass noise). All three configurations used identical clips. These are short development clips, not 15–25-second natural user narratives, a held-out evaluation, or medical validation. Most new scripts are different from the prior experiment, but this is not claimed to be an independent test set. Audio/references remain local and outside Git. The summary file contains counts/case IDs, not audio or human transcripts.
+
+| Metric | Baseline | Hints: pain/headache | 16-term hints |
+| --- | --- | --- | --- |
+| WER across 1036 reference words | 8.59% | 7.92% | 5.98% |
+| Exact normalised clips / 160 | 104 | 108 | 122 |
+| pain literal mentions recovered / 16 | 6 | 12 | 12 |
+| cope literal mentions recovered / 12 | 9 | 9 | 12 |
+| bleeding literal mentions recovered / 8 | 0 | 0 | 4 |
+| dizzy literal mentions recovered / 8 | 0 | 0 | 5 |
+| stitches literal mentions recovered / 8 | 6 | 6 | 8 |
+
+The broad list was fixed before decoding: pain, headache, dizzy, bleeding, breathing, tired, exhausted, sleep, worried, anxious, cope, overwhelmed, alone, feeding, hopeless, stitches. It is experimental vocabulary, not a list of emergency triggers. The model sometimes confused bleeding with feeding/reading/pleading and pain with been/fain/praying. One broad-hint output falsely inserted feeding. No pain insertion was observed on 144 non-pain clips, which is only a finite synthetic observation.
+
+No reference negator token was lost in 44 negated cases under the stated normalisation. This is NOT proof of preserved meaning: a sentence can keep 'not' while losing the symptom, speaker or time context. Prinshu's evaluator should measure complete minimal-pair meaning separately. Normalisation lowercased and removed punctuation and treated cannot/can't as can not, preserving the negator.
+
+Seven synthetic nonspeech controls were tested with baseline and broad hints. Both returned text on two controls: modulated tone and varying tones. The output was unrelated short text, not a demonstrated risk phrase. We did NOT add a dictionary hack to suppress those exact strings. This is an integration blocker to review: model text alone does not establish real speech or user intent. A calibrated voice-activity/quality check and real noisy-speech evaluation are needed before changing runtime acceptance. Any proposed rejection policy must be checked for lost quiet speech and agreed with Debangshu; no live safety/voice wiring was changed.
+
+### Additional vocabulary to evaluate
+
+Recognition targets already exercised: pain/painful, headache, dizzy, bleeding, breathing, tired/exhausted, sleep/sleeping, worried/anxious, cope/overwhelmed, alone, feeding, hopeless and stitches. Benign controls include pen, pan, plane, paint, coat, soap, bags and ordinary activities.
+
+Next candidates, not yet measured here: soreness, numbness, faint/fainting, fever, chest, blurred vision, latch, appetite, panic and the existing gate's approved English risk phrases. Include symptom denial, past symptoms, another person's symptoms and quoted questions for every group. Do not use a candidate term to introduce a new severity rule.
+
+### Data expansion and the 98–99% goal
+
+First define the target: overall WER, literal critical-term recall, phrase/negation meaning, topic accuracy and unchanged-gate outcomes are different measurements. Current pain recall of 12/16 and bleeding recall of 4/8 plainly do not support a 98–99% claim.
+
+Practical next collection: 160 development clips (20 prompts x 4 consenting speakers x 2 conditions), plus 40 held-out clips (10 NEW prompts x 2 NEW speakers x 2 conditions). At 20 seconds per clip, 200 clips require about 67 minutes of recorded speech, plus recording/annotation overhead. Use consenting people describing invented scenarios, not actual patient history. Keep WAVs, human references and consent records outside Git and never reuse data/voice/. Use generic IDs. Capture quiet/fan/distance/device variation; note age/accent/device diversity without publishing identities.
+
+Two people should independently check important reference wording, particularly not/cannot, speaker and timing. Freeze the holdout before decoding/tuning. Do not put transformed copies of the same speech into both splits. Synthetic augmentation is useful for testing robustness but does not add independent speakers or justify a 99% claim.
+
+For scale: with ZERO misses in 299 independent relevant cases, the exact one-sided 95% lower confidence bound on recall is about 99%. This is an illustrative binomial calculation, not a medical release rule; repeated words from one speaker/recording are not independent. Observing some misses requires more evidence. Finite test success cannot guarantee emergency detection. Method reference: https://www.itl.nist.gov/div898/software/dataplot/refman2/auxillar/exacbici.htm
+
+A relevant external English evaluation is AI4Bharat Svarah: 9.6 hours, 117 speakers, 65 districts/19 states, CC BY 4.0 per its current card. It is gated and needs access-condition review; none was downloaded. Use it as a separate benchmark after checking access, attribution and model-training overlap, not as a replacement for domain speech. Source: https://huggingface.co/datasets/ai4bharat/Svarah
+
+If the frozen natural-speech results remain poor, benchmark a stronger local English recogniser before fine-tuning. Any training needs separate, rights-cleared training/development/held-out speakers. Do not train on the evaluation benchmark or label hinted predictions as ground truth. Existing lightweight Shruti hints help some terms but do not solve the known misses.

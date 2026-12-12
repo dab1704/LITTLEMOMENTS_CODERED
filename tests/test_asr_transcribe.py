@@ -162,3 +162,97 @@ def test_experiment_passes_hints_without_rewriting_hypothesis(monkeypatch, keywo
 def test_hint_api_rejects_wrong_types(value):
     with pytest.raises(ValueError):
         validate_keywords(value)
+
+
+def test_truncated_wav_is_rejected_before_model_load(tmp_path, monkeypatch):
+    path = make_wav(tmp_path/'truncated.wav', frames=2000)
+    path.write_bytes(path.read_bytes()[:-500])
+    with pytest.raises(ValueError, match='Truncated'):
+        validate_wav(path)
+    model = tmp_path/'fake.cact'
+    model.write_bytes(b'fake')
+    monkeypatch.setenv('ASR_ENABLED', '1')
+    monkeypatch.setenv('ASR_MODEL_PATH', str(model))
+    monkeypatch.setattr(asr, '_Runtime', lambda _: pytest.fail('Truncated input reached model'))
+    assert asr.transcribe(path) is None
+
+
+def test_symlink_cannot_bypass_volunteer_exclusion(tmp_path):
+    original = make_wav(tmp_path/'data'/'voice'/'excluded.wav')
+    link = tmp_path/'innocent.wav'
+    link.symlink_to(original)
+    with pytest.raises(ValueError, match='Volunteer'):
+        validate_wav(link)
+
+
+@pytest.mark.parametrize('timeout', [float('nan'), float('inf'), 0, -1])
+def test_experiment_rejects_nonfinite_or_nonpositive_deadline(tmp_path, timeout):
+    from tools.try_asr import run_experiment
+    with pytest.raises(ValueError):
+        list(run_experiment([make_wav(tmp_path/'ok.wav')], tmp_path/'fake', timeout))
+
+
+def test_experiment_rejects_empty_input_batch():
+    from tools.try_asr import run_experiment
+    with pytest.raises(ValueError, match='At least one'):
+        list(run_experiment([], 'unused'))
+
+
+@pytest.mark.parametrize('hypothesis', [None, 12, ['pain'], ' ', 'x'*4001, 'I have no pain'])
+def test_experiment_never_stringifies_or_truncates_model_output(monkeypatch, hypothesis):
+    import sys
+    from types import SimpleNamespace
+    from tools.try_asr import worker
+    class Model:
+        def __init__(self, path):
+            pass
+        def transcribe(self, path, **options):
+            return {'text': hypothesis}
+    class Pipe:
+        def __init__(self):
+            self.commands = iter(['synthetic.wav', None])
+            self.messages = []
+        def send(self, message):
+            self.messages.append(message)
+        def recv(self):
+            return next(self.commands)
+        def close(self):
+            pass
+    monkeypatch.setitem(sys.modules, 'cactus', SimpleNamespace(Whistle=Model, set_threads=lambda _: None))
+    pipe = Pipe()
+    worker(pipe, 'fake')
+    if hypothesis == 'I have no pain':
+        assert pipe.messages[1]['text'] == hypothesis
+    else:
+        assert pipe.messages[1]['heard'] is False and pipe.messages[1]['text'] is None
+
+
+def test_benchmark_exits_failed_when_a_native_call_errors(tmp_path, monkeypatch, capsys):
+    import sys
+    from tools import benchmark_asr_runtime as bench
+    wav = make_wav(tmp_path/'sample.wav')
+    model = tmp_path/'model.cact'
+    model.write_bytes(b'fake')
+    monkeypatch.setattr(sys, 'argv', ['benchmark_asr_runtime.py', str(wav), '--model', str(model), '--repeats', '1'])
+    monkeypatch.setattr(bench, 'version', lambda _: 'test')
+    monkeypatch.setattr(bench, 'run_experiment', lambda *args, **kwargs: iter([{'heard': False, 'error': 'RuntimeError', 'load_s': .1}]))
+    assert bench.main() == 1
+    report = json.loads(capsys.readouterr().out)
+    assert report['variants'][0]['failure'] == 'runtime_call_failed'
+    assert str(wav) not in json.dumps(report)
+
+
+def test_runtime_abstains_on_oversized_output_without_truncating(tmp_path, monkeypatch):
+    wav = make_wav(tmp_path/'synthetic.wav')
+    model = tmp_path/'model.cact'
+    model.write_bytes(b'fake')
+    monkeypatch.setenv('ASR_ENABLED', '1')
+    monkeypatch.setenv('ASR_MODEL_PATH', str(model))
+    class FakeRuntime:
+        model_path = str(model)
+        def run(self, path, deadline):
+            return 'x'*4001
+        def close(self):
+            pass
+    monkeypatch.setattr(asr, '_runtime', FakeRuntime())
+    assert asr.transcribe(wav) is None
