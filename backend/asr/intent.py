@@ -29,7 +29,7 @@ def classify(text):
         return 'unclear'
     for contraction, expanded in [("don't", 'do not'), ("didn't", 'did not'), ("isn't", 'is not'), ("wasn't", 'was not'), ("aren't", 'are not')]:
         text = text.lower().replace('’', "'").replace(contraction, expanded)
-    text = re.sub(r'"[^"]*"', " ", text)
+    text = re.sub(r'\bcan\s+not\b', 'cannot', text)
     clean = re.sub(r"[^a-z\s,.!?;]", ' ', text.lower().replace('’', "'")).strip()
     if not re.search(r'[a-z]{2}', clean):
         return 'unclear'
@@ -38,10 +38,12 @@ def classify(text):
     for intent, pattern in PATTERNS:
         for clause in clauses:
             # Topic context only; this does not affect safety gate decisions.
-            if re.search(r'\b(?:had|was|were|felt)\b', clause) and re.search(r'\b(?:last week|yesterday|previously|before)\b', clause):
+            if re.search(r'\b(?:had|was|were|felt)\b', clause) and re.search(r'\b(?:last week|yesterday|previously|before)\b', clause) and not re.search(r'\b(?:now|today|still|worse)\b', clause):
                 continue
             for match in re.finditer(pattern, clause):
-                if re.search(r'\b(?:my (?:sister|mother|friend|husband|baby)|she|he|they)\b', clause[:match.start()]):
+                prefix = clause[:match.start()]
+                if (re.search(r'\b(?:my (?:sister|mother|friend|husband|baby)|she|he|they)\b', prefix)
+                        and not re.search(r'\b(?:making me|makes me)\b', prefix)):
                     continue
                 if not _negated(clause[:match.start()]):
                     return intent

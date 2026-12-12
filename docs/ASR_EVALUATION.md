@@ -23,7 +23,7 @@ The report includes only aggregate metrics, non-identifying case IDs, outcomes a
 
 ## Metrics and limits
 
-Tokenization case-folds, normalizes curly apostrophes, expands selected contractions, and retains alphanumeric tokens; punctuation is removed. It preserves negation, speaker and time words. WER is total Levenshtein word edits divided by total reference words within each split. An empty reference has undefined per-case WER and its hypothesized words are reported separately as empty-reference insertions. The aggregate edit total includes those insertions, while the denominator remains all reference words; if the total denominator is zero WER is null.
+Tokenization case-folds, normalizes curly apostrophes, expands selected contractions, normalizes can not and cannot to cannot, and retains alphanumeric tokens; punctuation is removed. It preserves negation, speaker and time words. WER is total Levenshtein word edits divided by total reference words within each split. An empty reference has undefined per-case WER and its hypothesized words are reported separately as empty-reference insertions. The aggregate edit total includes those insertions, while the denominator remains all reference words; if the total denominator is zero WER is null.
 
 Critical phrase recall counts case/phrase occurrences present in each reference and checks exact contiguous tokens in the hypothesis. False insertions count annotated phrases absent from the reference but present in the hypothesis; this is not a general hallucination rate. All cases, including abstentions and failures, remain in the reference and critical-recall denominators.
 

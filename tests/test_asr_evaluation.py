@@ -107,3 +107,12 @@ def test_invalid_manifest(manifest, tmp_path):
 def test_minimal_pair_reversals(reference, hypothesis, required, forbidden):
     assert not meaning_preserved(hypothesis, required, forbidden)
     assert meaning_preserved(reference, required, forbidden)
+
+
+@pytest.mark.parametrize("reference,hypothesis", [
+    ("I can not cope", "I cannot cope"),
+    ("I cannot cope", "I can't cope"),
+])
+def test_cannot_spelling_equivalence(reference, hypothesis):
+    assert word_error(reference, hypothesis)["wer"] == 0
+    assert meaning_preserved(hypothesis, ["cannot cope"], ["can cope"])

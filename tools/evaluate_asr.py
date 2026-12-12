@@ -23,6 +23,7 @@ def tokens(text):
     text = text.casefold().replace("’", "'")
     for old, new in CONTRACTIONS.items():
         text = re.sub(r"(?<!\w)" + re.escape(old) + r"(?!\w)", new, text)
+    text = re.sub(r"\bcan\s+not\b", "cannot", text)
     return re.findall(r"[a-z0-9]+", text)
 
 

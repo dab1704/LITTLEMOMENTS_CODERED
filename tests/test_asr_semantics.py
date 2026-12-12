@@ -25,3 +25,19 @@ def test_boundaries(text, topic):
 
 def test_mother_concern_about_baby_is_not_other_speaker():
     assert classify("I am worried about my baby") == "worried"
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("My baby is making me anxious", "worried"),
+    ("My sister feels anxious", "neutral"),
+    ("I feel 'overwhelmed' today", "overwhelmed"),
+    ('I feel "overwhelmed" today', "overwhelmed"),
+    ('She said "I feel overwhelmed"', "neutral"),
+    ("I had pain yesterday which is worse today", "physical"),
+    ("I had pain yesterday but now I am fine", "positive"),
+    ("I can not cope", "overwhelmed"),
+    ("I cannot cope", "overwhelmed"),
+    ("I can cope", "neutral"),
+])
+def test_reported_context_cases(text, expected):
+    assert classify(text) == expected
