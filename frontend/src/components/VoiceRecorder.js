@@ -136,7 +136,9 @@ function Trace({ trace, active, reduced, width, height }) {
   </View>;
 }
 
-export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
+// The optional props let the welcome flow reuse this screen with its own words: title, description,
+// guide, backLabel ("Not now"), unclearText, and onUnusable (called when a clip could not be used).
+export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable }) {
   const { t } = useTranslation();
   const { palette } = useAppearance();
   const recorder = useAudioRecorder(options);
@@ -263,8 +265,9 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
       if (!result.usable && !result.checkin_early) {
         setClip(null);
         setTrace(quietTrace);
-        setIssue(t('voice.unclear'));
+        setIssue(unclearText ?? t('voice.unclear'));
         setPhase('idle');
+        onUnusable?.();
         return;
       }
       onSaved(result.checkin_early === true, result.usable);
@@ -278,7 +281,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   }
 
   const label = recording ? t('voice.recording') : phase === 'stopping'
-    ? t('voice.finishing') : clip ? t('voice.ready') : t('voice.title');
+    ? t('voice.finishing') : clip ? t('voice.ready') : title ?? t('voice.title');
 
   return <View style={[styles.fill, { backgroundColor: palette.ground }]} onLayout={({ nativeEvent: { layout } }) => {
     setSize(previous => previous.width === layout.width && previous.height === layout.height ? previous : layout);
@@ -300,14 +303,14 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
         </>
           : <>
             <Action icon="mic" label={t('voice.start')} onPress={start} busy={busy} />
-            <Action secondary label={t('common.backToDiary')} onPress={onBack} disabled={busy} />
+            <Action secondary label={backLabel ?? t('common.backToDiary')} onPress={onBack} disabled={busy} />
           </>}
     </View>}>
       <View style={styles.composition}>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: palette.ink }]}>{label}</Text>
         {phase === 'idle' && !clip ? <>
-          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.description')}</Text>
-          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.guide')}</Text>
+          <Text style={[styles.hint, { color: palette.quiet }]}>{description ?? t('voice.description')}</Text>
+          <Text style={[styles.hint, { color: palette.quiet }]}>{guide ?? t('voice.guide')}</Text>
         </> : null}
         <Text accessibilityLabel={t('voice.elapsed', { count: seconds })} style={[styles.timer, { color: palette.ink }]}>{clock(seconds)}</Text>
         <View pointerEvents="none" style={{ height: Math.min(345, size.height * .44) }} />

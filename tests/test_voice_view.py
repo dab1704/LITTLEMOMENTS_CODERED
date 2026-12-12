@@ -99,7 +99,7 @@ def test_seeding_twice_leaves_one_voice_alert(db, monkeypatch):
     assert (alert.level, alert.entry_id, alert.epds_id) == ("MONITOR", None, None)
     with Session(db) as session:
         notes = [n.note for n in session.scalars(select(AlertNote).where(AlertNote.alert_id == alert.id))]
-        assert len(session.scalars(select(VoiceMeasure)).all()) == 12
+        assert len(session.scalars(select(VoiceMeasure).where(VoiceMeasure.mother_id == "DEMO-VOICE")).all()) == 12
     assert len(notes) == 2
     assert notes[0].startswith("[DEMO DATA, SYNTHETIC] scripted day-40 voice mother")
     assert notes[1].startswith("Voice measures that moved most: ") and "pitch_spread_st" in notes[1]
@@ -117,7 +117,7 @@ def test_queue_explains_the_seeded_voice_alert(client, db, monkeypatch):
         {"pitch_spread_st", "pause_share", "speech_rate", "energy_db"}] * 3
     assert all(c["top_movers"] and c["recorded_at"].endswith("Z") for c in why["voice"]["clips"])
     # other alert types have no "voice" key
-    assert all("voice" not in a["why_flagged"] for a in queue if a["mother_id"] != "DEMO-VOICE")
+    assert all("voice" not in a["why_flagged"] for a in queue if a["mother_id"] not in ("DEMO-VOICE", "DEMO-ARC") and a.get("kind") != "voice")
 
 
 def test_thresholds_report_the_v2_values(client):

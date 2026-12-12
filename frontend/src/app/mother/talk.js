@@ -256,21 +256,6 @@ export default function Talk() {
           </View>
         ) : null}
 
-        {phase === 'idle' || phase === 'recording' || phase === 'paused' ? (
-          <View style={S.block}>
-            <Text accessibilityLabel={t('talk.timer', { count: seconds })} style={S.timer}>
-              {clock(seconds)}
-            </Text>
-            {recording ? (
-              <BigButton label={t('talk.stop')} onPress={stop} />
-            ) : (
-              <BigButton label={t(phase === 'paused' ? 'talk.continue' : 'talk.start')} onPress={start} />
-            )}
-            <BigButton label={t('talk.send')} onPress={send} disabled={!longEnough} />
-            {hint ? <Text style={S.body}>{hint}</Text> : null}
-          </View>
-        ) : null}
-
         {phase === 'failed' ? (
           <View style={S.block}>
             <BigButton label={t('talk.retry')} onPress={send} />
@@ -290,17 +275,33 @@ export default function Talk() {
 
         <Text style={S.footer}>{t('talk.footer')}</Text>
       </ScrollView>
+      {/* the record controls stay pinned, so Start is always on screen */}
+      {phase === 'idle' || phase === 'recording' || phase === 'paused' ? (
+        <View style={[S.pinned, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <Text accessibilityLabel={t('talk.timer', { count: seconds })} style={S.timer}>
+            {clock(seconds)}
+          </Text>
+          {recording ? (
+            <BigButton label={t('talk.stop')} onPress={stop} />
+          ) : (
+            <BigButton label={t(phase === 'paused' ? 'talk.continue' : 'talk.start')} onPress={start} />
+          )}
+          <BigButton label={t('talk.send')} onPress={send} disabled={!longEnough} />
+          {hint ? <Text style={S.body}>{hint}</Text> : null}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 // Styles come from theme.js (plum and teal on ivory).
 const S = StyleSheet.create({
-  page: { alignItems: 'center', gap: 16, padding: sizes.screenPadding, paddingBottom: 48 },
+  page: { alignItems: 'center', gap: 12, padding: sizes.screenPadding, paddingBottom: 16 },
   demo: { borderRadius: 999, backgroundColor: '#FBEFC8', color: '#6B4E00', paddingHorizontal: 12, paddingVertical: 4, fontSize: 11, fontFamily: fonts.bold, overflow: 'hidden' },
   question: { textAlign: 'center', fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: theme.ink },
-  stage: { height: 384, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  stage: { height: 300, width: '100%', alignItems: 'center', justifyContent: 'center' },
   center: { alignItems: 'center', gap: 8 },
+  pinned: { width: '100%', alignItems: 'center', gap: 8, paddingTop: 8, paddingHorizontal: sizes.screenPadding },
   block: { width: '100%', alignItems: 'center', gap: 12 },
   body: { fontSize: 16, color: theme.muted, textAlign: 'center' },
   bubble: { width: '100%', gap: 4, padding: 16, borderRadius: sizes.radius, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card },

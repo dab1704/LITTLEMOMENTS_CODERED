@@ -189,8 +189,11 @@ def staff_enrol(
 def add_voice_clip(
     mother_id: Annotated[Filled, Form()],
     audio: Annotated[UploadFile, File()],
+    source: Annotated[str, Form()] = "talk",      # "talk" or "baby" (a copy of a baby-diary message)
     session: Session = Depends(get_session),
 ):
+    if source not in ("talk", "baby"):
+        raise HTTPException(400, "source must be talk or baby")
     # the upload and its wav copy live only inside this folder, which is always deleted
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"clip{Path(audio.filename or '').suffix.lower()}"
@@ -198,7 +201,7 @@ def add_voice_clip(
             with open(path, "wb") as f:
                 shutil.copyfileobj(audio.file, f)
             wav = convert_to_wav(path, folder)
-            result = voice_adapter.process_voice(session, mother_id, wav)
+            result = voice_adapter.process_voice(session, mother_id, wav, source=source)
         except ValueError as error:
             raise HTTPException(400, str(error))
         except ImportError:

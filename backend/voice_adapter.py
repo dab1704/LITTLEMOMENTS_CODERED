@@ -11,7 +11,7 @@ from backend.db import Alert, AlertNote, AuditLog, Mother, VoiceMeasure
 from backend.db import now as utc_now
 from backend.loop import IS_VOICE, VOICE_ALERT_DAYS, raise_voice_alert, refresh_stale_alerts, run_safely
 from backend.postpartum import days_postpartum
-from backend.voice_view import measures, row_to_clip
+from backend.voice_view import SOURCES, measures, row_to_clip
 
 BASELINE_DAYS = 56
 RECENT_DAYS = 7
@@ -25,7 +25,7 @@ def _v2():
     return analyse_clip, should_voice_monitor
 
 
-def _clip_to_row(mother_id, clip, when):
+def _clip_to_row(mother_id, clip, when, source="talk"):
     """One clip returned by analyse_clip, as a database row. No audio, no path."""
     # ASSUMPTION: confirm the keys against backend/voice/v2/README.md after the merge
     recorded = clip.get("recorded_at") or when
@@ -37,7 +37,7 @@ def _clip_to_row(mother_id, clip, when):
         mother_id=mother_id, recorded_at=recorded, duration_s=clip.get("duration_s") or 0.0,
         usable=bool(clip.get("usable")), abstain_reason=clip.get("abstain_reason"),
         features=clip.get("features"), z=clip.get("z"),
-        p_voice_concern=clip.get("p_voice_concern"), engine=clip.get("engine") or "unknown",
+        p_voice_concern=clip.get("p_voice_concern"), engine=clip.get("engine") or "unknown", source=source,
     )
 
 
@@ -64,12 +64,12 @@ def _fire(decision):
     return decision
 
 
-def _clips(session, mother_id, since, usable_only=False):
-    return [row_to_clip(row) for row in measures(session, mother_id, since)
+def _clips(session, mother_id, since, usable_only=False, source=None):
+    return [row_to_clip(row) for row in measures(session, mother_id, since, source)
             if row.usable or not usable_only]
 
 
-def raise_with_note(session, mother_id, latest):
+def raise_with_note(session, mother_id, latest, sources=("talk",)):
     raise_voice_alert(session, mother_id)      # at most one per week
     alert_id = session.scalar(select(Alert.id).where(
         Alert.mother_id == mother_id, IS_VOICE,
@@ -78,15 +78,22 @@ def raise_with_note(session, mother_id, latest):
     if alert_id is None:      # a community mother makes no alert, so there is nothing to add a note to
         return
     movers = ", ".join(str(m) for m in latest.get("top_movers") or []) or "not given"
-    session.add(AlertNote(alert_id=alert_id, by="system", note=f"Voice measures that moved most: {movers}"))
+    where = " and ".join("baby diary" if name == "baby" else "Talk" for name in sources)
+    session.add(AlertNote(alert_id=alert_id, by="system",
+                          note=f"Voice measures that moved most: {movers}. Source: {where}."))
     session.add(AuditLog(who="system", what=f"added a voice note to alert {alert_id}"))
 
 
-def process_voice(session, mother_id, wav_path, now=None):
+def process_voice(session, mother_id, wav_path, now=None, source="talk"):
     """Analyse one wav, store its numbers, maybe ask for an early check-in.
+
+    source is "talk" or "baby". Each source has its own baseline and its own 3-low-clips check;
+    the two are never mixed. If either fires, the usual MONITOR alert is made.
 
     Saves its own changes. Returns no level and no score.
     """
+    if source not in SOURCES:
+        raise ValueError("source must be talk or baby")
     when = now or utc_now()
     analyse_clip, should_voice_monitor = _v2()
     mother = session.get(Mother, mother_id)
@@ -96,21 +103,23 @@ def process_voice(session, mother_id, wav_path, now=None):
         session.flush()
 
     # read the baseline first, so the new clip is not part of it
-    baseline = _clips(session, mother_id, when - timedelta(days=BASELINE_DAYS), usable_only=True)
+    baseline = _clips(session, mother_id, when - timedelta(days=BASELINE_DAYS), usable_only=True, source=source)
     returned = analyse_clip(wav_path, baseline, language=None)
     returned = [returned] if isinstance(returned, dict) else list(returned)
     returned = [_baseline_building(clip) for clip in returned]
-    session.add_all([_clip_to_row(mother_id, clip, when) for clip in returned])
+    session.add_all([_clip_to_row(mother_id, clip, when, source) for clip in returned])
     session.flush()
 
     days = days_postpartum(mother, when.date())
     # should_voice_monitor wants her whole recent history (it counts the clips that
     # make her baseline, and looks at the last 7 days by itself)
-    history = _clips(session, mother_id, when - timedelta(days=BASELINE_DAYS))
-    fire = _fire(should_voice_monitor(history, days, when)) and days > NOT_BEFORE_DAY
+    # each source is judged on its own clips only; either one firing is enough
+    firing = [name for name in SOURCES
+              if _fire(should_voice_monitor(_clips(session, mother_id, when - timedelta(days=BASELINE_DAYS), source=name), days, when))]
+    fire = bool(firing) and days > NOT_BEFORE_DAY
     latest = returned[-1] if returned else {"abstain_reason": "no result"}
     if fire:
-        raise_with_note(session, mother_id, latest)
+        raise_with_note(session, mother_id, latest, firing)
     session.commit()      # save the clip first, so a failed stale check cannot lose it
     run_safely(session, refresh_stale_alerts, now=when, mother_id=mother_id)
     return {"usable": bool(latest.get("usable")), "abstain_reason": latest.get("abstain_reason"),
