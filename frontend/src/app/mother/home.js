@@ -1,117 +1,102 @@
-// Mother home: a calm 2x2 grid. Check-in, journal and voice note are Mayank's screens; Talk is the voice check-in.
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-
+import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 import { useAppearance } from '../../appearance';
-import { Heading, Page, type } from '../../components/auth';
-import { DiaryNavigation } from '../../components/DiaryExperience';
 import { Icon } from '../../components/Moments';
 import { OutlineButton, PlumButton } from '../../components/Screen';
 import { useSession } from '../../session';
-import { fonts, shadow, sizes, theme } from '../../theme';
+import { fonts, shadow } from '../../theme';
 
-const TILES = [
-  { label: 'Check in with Maya', icon: 'maya', href: '/mother/checkin' },
-  { label: 'Write in my journal', icon: 'book', href: { pathname: '/mother/diary', params: { entry: 'write' } } },
-  { label: 'Record a voice note', icon: 'mic', href: { pathname: '/mother/diary', params: { entry: 'voice' } } },
-  { label: 'Talk', icon: 'speaker', href: '/mother/talk' },
-];
-
+const ink = '#42152F';
+function WeekStrip({ router }) {
+  const [weekOffset, setWeekOffset] = useState(0);
+  const today = new Date();
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (today.getDay() + 6) % 7 + weekOffset * 7);
+  return <View><View style={styles.weekHeader}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Previous week" onPress={() => setWeekOffset(value => value - 1)} style={styles.weekArrow}><Icon name="back" color={ink} size={17} /></Pressable>
+    <Text style={styles.weekCaption}>{monday.toLocaleDateString('en', { month: 'long', year: 'numeric' })}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel="Next week" onPress={() => setWeekOffset(value => value + 1)} style={styles.weekArrow}><Icon name="chevron" color={ink} size={17} /></Pressable>
+  </View><View style={styles.week} accessibilityLabel={`Week of ${monday.toLocaleDateString()}`}>
+    {Array.from({ length: 7 }, (_, i) => {
+      const day = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      const current = day.toDateString() === today.toDateString();
+      const key = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+      return <Pressable key={key} accessibilityRole="button" onPress={() => router.push({ pathname: '/mother/journal-day', params: { date: key } })} style={[styles.day, current && styles.currentDay]} accessibilityLabel={`Open diary entries for ${day.toDateString()}${current ? ', today' : ''}`}>
+        <Text style={[styles.dayName, current && styles.daySelected]}>{day.toLocaleDateString('en', { weekday: 'short' })}</Text>
+        <Text style={[styles.dayNumber, current && styles.daySelected]}>{day.getDate()}</Text>
+      </Pressable>;
+    })}
+  </View></View>;
+}
+function HomeTabs({ router }) {
+  const tabs = [{ name: 'home', label: 'Today', active: true }, { name: 'book', label: 'Diary', href: '/mother/diary?entry=write' }, { name: 'maya', label: 'Maya', href: '/mother/checkin' }, { name: 'help', label: 'Help', href: '/mother/emergency' }];
+  return <View style={styles.nav} accessibilityRole="tablist">{tabs.map(tab => <Pressable key={tab.name} accessibilityRole="tab" accessibilityLabel={tab.label}
+    accessibilityState={{ selected: !!tab.active }} onPress={() => tab.href && router.push(tab.href)} style={({ pressed }) => [styles.navItem, tab.active && styles.navActive, pressed && { opacity: .65 }]}>
+    <Icon name={tab.name} size={23} color={tab.active ? '#A14485' : ink} /><Text style={[styles.navLabel, tab.active && { color: '#913C79' }]}>{tab.label}</Text>
+  </Pressable>)}</View>;
+}
 export default function MotherHome() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { profile } = useAppearance();
   const { mother, restoreMother, lockMother, signOutMother } = useSession();
-  const { note } = useLocalSearchParams(); // e.g. "saved" or "voiceSaved,early" sent back by the diary
+  const { note } = useLocalSearchParams();
   const [problem, setProblem] = useState(false);
   const [menu, setMenu] = useState(false);
-  const leaving = useRef(false); // set when she locks or signs out, so we do not log her straight back in
+  const leaving = useRef(false);
   const notes = String(note || '').split(',');
-
-  // Lock keeps her login and PIN on the phone; sign out forgets them. Both go to the start screen.
   const lock = () => { leaving.current = true; setMenu(false); lockMother(); router.replace('/'); };
   const signOut = async () => { leaving.current = true; setMenu(false); await signOutMother(); router.replace('/'); };
-
-  // pick up the login saved by the link-code, self sign-up or demo screens
-  useEffect(() => {
-    if (!mother && !leaving.current) restoreMother().then((ok) => setProblem(!ok));
-  }, [mother, restoreMother]);
-
-  return (
-    <Page back={false} footer={<DiaryNavigation active="home" />}>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={() => setMenu(true)} style={styles.menuButton}>
-          <Icon name="more" color={theme.primary} size={22} />
-        </Pressable>
+  useEffect(() => { if (!mother && !leaving.current) restoreMother().then(ok => setProblem(!ok)); }, [mother, restoreMother]);
+  return <View style={styles.root}>
+    <Image source={require('../../../assets/moments/home-light-background.png')} resizeMode="cover" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} />
+    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 12) + 104 }]}>
+      <View style={styles.top}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={() => setMenu(true)} style={styles.menuButton}><Icon name="menu" color={ink} size={26} /></Pressable>
+        <View style={styles.brand} accessibilityLabel="LittleMoments"><Svg width="22" height="16" viewBox="0 0 22 16" accessible={false}><Path d="M11 15C5 14 2 10 1 4c5 0 9 3 10 8C12 6 16 2 22 1c-1 7-5 12-11 14Z" fill="#AA5B95" /></Svg><Text style={styles.brandText}>LittleMoments</Text></View>
+        <View style={styles.menuButton} />
       </View>
-      <Heading title={profile?.name ? `Hello, ${profile.name}` : 'Hello'} sub="Take your time. Pick whatever feels right today." />
-      <View style={styles.grid}>
-        {TILES.map((tile) => (
-          <Pressable
-            key={tile.label}
-            accessibilityRole="button"
-            accessibilityLabel={tile.label}
-            onPress={() => router.push(tile.href)}
-            style={({ pressed }) => [styles.tile, pressed && { transform: [{ scale: 0.97 }] }]}
-          >
-            <View style={styles.icon}>
-              <Icon name={tile.icon} color={theme.primary} size={26} />
-            </View>
-            <Text style={styles.label}>{tile.label}</Text>
-          </Pressable>
-        ))}
+      <View style={styles.greeting}><Text accessibilityRole="header" style={styles.hello}>{profile?.name ? `Hello, ${profile.name}` : 'Hello'} <Text style={styles.wave}>👋</Text></Text><Text style={styles.tagline}>A little space for you</Text></View>
+      <WeekStrip router={router} />
+      <View style={styles.diaryCard}>
+        <View style={styles.diaryHeader}><View style={styles.diaryCopy}><Text accessibilityRole="header" style={styles.diaryTitle}>Your diary</Text><View style={styles.accentLine} /><Text style={styles.diarySubtitle}>Your thoughts, in your own time.</Text></View><Image source={require('../../../assets/moments/plum-journal.png')} resizeMode="contain" style={styles.diaryImage} accessible={false} /></View>
+        <View style={styles.diaryActions}>{[{ label: 'Write a note', icon: 'book', entry: 'write' }, { label: 'Record a voice note', icon: 'mic', entry: 'voice' }].map(action => <Pressable key={action.entry} accessibilityRole="button" accessibilityLabel={action.label} onPress={() => router.push({ pathname: '/mother/diary', params: { entry: action.entry } })} style={({ pressed }) => [styles.diaryAction, pressed && { opacity: .7 }]}><Icon name={action.icon} color={ink} size={20} /><Text style={styles.diaryActionText}>{action.label}</Text></Pressable>)}</View>
       </View>
-      <Pressable
-        accessibilityRole="link"
-        accessibilityLabel="Find care near you"
-        onPress={() => router.push('/mother/find-care')}
-        style={{ minHeight: 48, justifyContent: 'center', marginTop: 16 }}
-      >
-        <Text style={[type.sub, { color: theme.accent, textDecorationLine: 'underline' }]}>Find care near you</Text>
-      </Pressable>
+      <View style={styles.mayaCard}>
+        <Image source={require('../../../assets/moments/maya-home.png')} resizeMode="contain" style={styles.mayaImage} accessible={false} />
+        <View style={styles.mayaCopy}><Text accessibilityRole="header" style={styles.mayaTitle}>{'A moment\nwith Maya'}</Text><View style={styles.accentLine} /><Text style={styles.mayaSubtitle}>How are you feeling today?</Text><Pressable accessibilityRole="button" accessibilityLabel="Check in with Maya" onPress={() => router.push('/mother/checkin')} style={({ pressed }) => [styles.mayaButton, pressed && { opacity: .7 }]}><Text style={styles.mayaButtonText}>Check in</Text></Pressable></View>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Find care near you" onPress={() => router.push('/mother/find-care')} style={({ pressed }) => [styles.care, pressed && { transform: [{ scale: .97 }] }]}><Text style={styles.careText}>⌖  Find care near you  →</Text></Pressable>
       {notes.includes('saved') ? <Text style={styles.note}>Your note was saved.</Text> : null}
       {notes.includes('voiceSaved') ? <Text style={styles.note}>Your voice note was saved.</Text> : null}
       {notes.includes('voiceUnclear') ? <Text style={styles.note}>We could not hear that well. Try again somewhere quiet.</Text> : null}
-      {notes.includes('early') ? (
-        <Pressable accessibilityRole="button" onPress={() => router.push('/mother/checkin')} style={{ minHeight: 48, justifyContent: 'center' }}>
-          <Text style={[type.sub, { color: theme.accent, textDecorationLine: 'underline' }]}>Would you like to do your check-in now?</Text>
-        </Pressable>
-      ) : null}
-      {problem ? (
-        <Text style={[type.sub, { color: theme.primary, fontFamily: fonts.bold, marginTop: 20 }]}>
-          We could not open your account on this phone. Please sign in again from the start screen.
-        </Text>
-      ) : null}
-      <Modal transparent visible={menu} animationType="fade" onRequestClose={() => setMenu(false)}>
-        <Pressable style={styles.scrim} onPress={() => setMenu(false)} accessibilityRole="button" accessibilityLabel="Close menu">
-          <View style={styles.sheet}>
-            <PlumButton label="Lock diary" onPress={lock} />
-            <OutlineButton label="Edit my profile" onPress={() => { setMenu(false); router.push('/mother/profile?edit=1'); }} />
-            <OutlineButton label="Sign out" onPress={signOut} />
-          </View>
-        </Pressable>
-      </Modal>
-    </Page>
-  );
+      {notes.includes('early') ? <Pressable accessibilityRole="button" onPress={() => router.push('/mother/checkin')} style={styles.noticeButton}><Text style={styles.note}>Would you like to do your check-in now?</Text></Pressable> : null}
+      {problem ? <Text accessibilityRole="alert" style={styles.note}>We could not open your account on this phone. Please sign in again from the start screen.</Text> : null}
+    </ScrollView>
+    <View style={[styles.navWrap, { bottom: Math.max(insets.bottom, 12) }]}><HomeTabs router={router} /></View>
+    <Modal transparent visible={menu} animationType="fade" onRequestClose={() => setMenu(false)}><View style={styles.scrim}>
+      <Pressable style={StyleSheet.absoluteFill} onPress={() => setMenu(false)} accessibilityRole="button" accessibilityLabel="Close menu" />
+      <View style={styles.sheet}><PlumButton label="Lock diary" onPress={lock} /><OutlineButton label="Edit my profile" onPress={() => { setMenu(false); router.push('/mother/profile?edit=1'); }} /><OutlineButton label="Voice check-in" onPress={() => { setMenu(false); router.push('/mother/talk'); }} /><OutlineButton label="Sign out" onPress={signOut} /></View>
+    </View></Modal>
+  </View>;
 }
-
 const styles = StyleSheet.create({
-  menuButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border },
-  note: { fontFamily: fonts.bold, fontSize: 15, color: theme.accent, marginTop: 16 },
-  scrim: { flex: 1, backgroundColor: 'rgba(46,26,38,.55)', justifyContent: 'flex-end', padding: sizes.screenPadding },
-  sheet: { backgroundColor: theme.card, borderRadius: sizes.radius, padding: 20, gap: 12, marginBottom: 24 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 24 },
-  tile: {
-    width: '47.5%',
-    minHeight: 150,
-    borderRadius: sizes.radius,
-    backgroundColor: theme.card,
-    borderWidth: 1,
-    borderColor: theme.border,
-    padding: 18,
-    justifyContent: 'space-between',
-    ...shadow,
-  },
-  icon: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.softTeal, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.display, fontSize: 19, lineHeight: 24, color: theme.ink },
+  root: { flex: 1, backgroundColor: '#F9DEDE' },
+  content: { paddingHorizontal: 20, maxWidth: 600, width: '100%', alignSelf: 'center' }, top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  menuButton: { width: 44, height: 48, justifyContent: 'center' }, brand: { alignItems: 'center' }, brandText: { fontFamily: fonts.display, color: ink, fontSize: 21, letterSpacing: -.5 },
+  greeting: { marginTop: 20 }, hello: { fontFamily: fonts.display, color: ink, fontSize: 36, lineHeight: 43 }, wave: { fontFamily: undefined, fontSize: 30 }, tagline: { fontFamily: fonts.display, color: '#9D5B87', fontSize: 19, lineHeight: 26, fontStyle: 'italic' },
+  weekHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10 }, weekArrow: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }, weekCaption: { minWidth: 110, textAlign: 'center', fontFamily: fonts.body, color: '#814C70', fontSize: 12 },
+  week: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 0, marginBottom: 20 }, day: { minHeight: 65, flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 17 },
+  currentDay: { backgroundColor: '#C17CB5', borderWidth: 1, borderColor: 'rgba(255,255,255,.75)', shadowColor: '#A3478C', shadowOpacity: .22, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  dayName: { fontFamily: fonts.body, fontSize: 12, color: ink }, dayNumber: { fontFamily: fonts.display, fontSize: 19, color: ink }, daySelected: { color: '#FFFFFF' },
+  diaryCard: { padding: 18, borderRadius: 24, backgroundColor: 'rgba(255,247,245,.64)', borderWidth: 1, borderColor: 'rgba(255,255,255,.9)', ...shadow },
+  diaryHeader: { minHeight: 128, flexDirection: 'row', alignItems: 'center' }, diaryCopy: { flex: 1 }, diaryTitle: { fontFamily: fonts.display, fontSize: 29, color: ink },
+  accentLine: { width: 30, height: 3, borderRadius: 2, backgroundColor: '#D18FB4', marginTop: 10, marginBottom: 10 }, diarySubtitle: { fontFamily: fonts.display, fontSize: 17, lineHeight: 23, color: ink }, diaryImage: { width: 130, height: 132 },
+  diaryActions: { flexDirection: 'row', gap: 8, marginTop: 10 }, diaryAction: { flex: 1, minHeight: 50, paddingHorizontal: 7, borderRadius: 16, backgroundColor: 'rgba(255,255,255,.46)', borderColor: 'rgba(255,255,255,.85)', borderWidth: 1, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6 }, diaryActionText: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 12, color: ink, textAlign: 'center' },
+  mayaCard: { minHeight: 208, marginTop: 14, borderRadius: 24, backgroundColor: '#EED3E9', borderWidth: 1, borderColor: 'rgba(255,255,255,.9)', overflow: 'hidden', ...shadow }, mayaImage: { position: 'absolute', right: -17, bottom: -6, width: '59%', height: '95%' }, mayaCopy: { width: '58%', padding: 18, alignItems: 'flex-start' }, mayaTitle: { fontFamily: fonts.display, fontSize: 25, lineHeight: 30, color: ink }, mayaSubtitle: { fontFamily: fonts.display, fontSize: 16, lineHeight: 21, color: ink }, mayaButton: { marginTop: 13, minHeight: 43, minWidth: 100, paddingHorizontal: 18, borderRadius: 24, backgroundColor: '#68224F', justifyContent: 'center', alignItems: 'center' }, mayaButtonText: { fontFamily: fonts.bold, fontSize: 14, color: '#FFF8FC' },
+  care: { alignSelf: 'center', minHeight: 48, justifyContent: 'center', marginVertical: 16, paddingHorizontal: 20, backgroundColor: '#F4C8C1', borderRadius: 25, borderWidth: 1, borderColor: '#F5BEB8' }, careText: { fontFamily: fonts.bold, fontSize: 14, color: '#943D34' },
+  navWrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: 20, alignItems: 'center' }, nav: { width: '100%', maxWidth: 560, flexDirection: 'row', padding: 5, borderRadius: 30, backgroundColor: 'rgba(255,255,255,.78)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,.95)', ...shadow }, navItem: { flex: 1, minHeight: 55, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 24 }, navActive: { backgroundColor: '#F1D4E9' }, navLabel: { fontFamily: fonts.body, fontSize: 10, color: ink },
+  note: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: ink, marginBottom: 12 }, noticeButton: { minHeight: 44, justifyContent: 'center' }, scrim: { flex: 1, backgroundColor: 'rgba(46,26,38,.55)', justifyContent: 'flex-end', padding: 20 }, sheet: { backgroundColor: '#FFF9F8', borderRadius: 24, padding: 20, gap: 12, marginBottom: 24 },
 });
