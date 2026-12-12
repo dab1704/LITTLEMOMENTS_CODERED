@@ -54,6 +54,9 @@ class _Runtime:
         self.ready = False
         try:
             self.process.start()
+        except Exception:
+            self.pipe.close()
+            raise
         finally:
             child.close()
 
@@ -110,6 +113,8 @@ def transcribe(wav_path, language='en'):
     acquired = False
     try:
         path = Path(wav_path).resolve(strict=True)
+        if any(path.parts[index:index + 2] == ('data', 'voice') for index in range(len(path.parts) - 1)):
+            return None
         model = Path(os.environ['ASR_MODEL_PATH']).resolve(strict=True)
         if not model.is_file() or not path.is_file():
             return None
