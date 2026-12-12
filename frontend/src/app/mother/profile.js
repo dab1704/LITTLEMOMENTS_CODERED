@@ -19,7 +19,9 @@ export default function Profile() {
   const [age, setAge] = useState(edit ? profile?.age ?? '' : '');
   const [avatar, setAvatar] = useState(edit ? profile?.avatar ?? null : null);
   const [photoError, setPhotoError] = useState(false);
-  const validAge = !age || (/^\d{1,3}$/.test(age) && Number(age) >= 1 && Number(age) <= 120);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const validAge = (/^\d{1,3}$/.test(age) && Number(age) >= 1 && Number(age) <= 120);
 
   async function choosePhoto() {
     setPhotoError(false);
@@ -30,9 +32,14 @@ export default function Profile() {
       setPhotoError(true);
     }
   }
-  function finish() {
-    setProfile({ name: name.trim(), age, avatar });
-    router.replace(edit ? '/mother/home' : '/');
+  async function finish() {
+    if (saving || !name.trim() || !validAge) return;
+    setSaving(true);
+    setSaveError(false);
+    try {
+      await setProfile({ name: name.trim(), age, avatar });
+      router.replace(edit ? '/mother/home' : '/');
+    } catch { setSaveError(true); } finally { setSaving(false); }
   }
 
   return <Screen color={palette.ground}>
@@ -60,7 +67,8 @@ export default function Profile() {
       </Pressable>)}</View>}
     {step === 2 ? <Action secondary icon="image" label={t('moments.pickPhoto')} onPress={choosePhoto} /> : null}
     {photoError ? <Text accessibilityRole="alert" style={{ color: palette.rose }}>{t('moments.photoError')}</Text> : null}
-    <Action label={t(step < 2 ? 'common.next' : edit ? 'common.save' : 'moments.finish')} disabled={step === 0 ? !name.trim() : step === 1 && !validAge}
+    {saveError ? <Text accessibilityRole="alert" style={{ color: palette.rose }}>Your profile could not be saved. Please try again.</Text> : null}
+    <Action busy={saving} label={t(step < 2 ? 'common.next' : edit ? 'common.save' : 'moments.finish')} disabled={step === 0 ? !name.trim() : step === 1 && !validAge}
       onPress={() => step < 2 ? setStep(step + 1) : finish()} />
     {step === 2 && (avatar || edit) ? <Action secondary label={t('moments.noAvatar')} onPress={() => setAvatar(null)} /> : null}
   </Screen>;
