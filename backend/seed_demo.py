@@ -262,6 +262,25 @@ def seed_silent_mother(session):
     check_missed_days(session)
 
 
+# fake, gentle "getting to know you" answers (age band, first baby, baby location, help at home)
+CONTEXT_ANSWERS = {
+    ARC_MOTHER: ("25_29", "no", "home", "partner"),
+    VOICE_MOTHER: ("30_34", "yes", "sncu", "family"),      # baby in special care
+    "DEMO-M3": ("18_24", "yes", "home", "friends"),
+}
+
+
+def seed_context_answers(session):
+    """Fill the answers once. Only empty rows are touched, so running it twice changes nothing,
+    and no alert, score or outcome is involved."""
+    for mother_id, values in CONTEXT_ANSWERS.items():
+        mother = session.get(Mother, mother_id)
+        if mother is not None and mother.age_band is None and mother.first_baby is None \
+                and mother.baby_location is None and mother.home_help is None:
+            mother.age_band, mother.first_baby, mother.baby_location, mother.home_help = values
+    session.commit()
+
+
 def seed(session):
     if not config.DEMO_MODE:
         sys.exit("Refusing to seed: set MINDMOM_DEMO=1 first (demo PINs are public).")
@@ -279,6 +298,7 @@ def seed(session):
     seed_enrolled_mothers(session)
     seed_silent_mother(session)
     seed_arc_mother(session)
+    seed_context_answers(session)
     # demo mode only: a session token for each demo mother (new ones on every run)
     return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER, *ENROLLED_MOTHERS, SILENT_MOTHER, ARC_MOTHER]}
 

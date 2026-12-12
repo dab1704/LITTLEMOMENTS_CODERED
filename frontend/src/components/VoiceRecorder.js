@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, RadialGradie
 import { useAppearance } from '../appearance';
 import { Action } from './Moments';
 import { sendVoice } from '../../api';
+import { setMayaBlocked, stopMaya } from '../mayaVoice';
 import { Background, Button, Message, Screen, ui } from './Screen';
 import { fonts, theme } from '../theme';
 
@@ -152,6 +153,10 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
   const lock = useRef(false);
   const pendingClip = useRef(null);
   const recording = phase === 'recording';
+  // Maya is silent from the moment she starts until the recording is finished and sent
+  const noMaya = ['starting', 'recording', 'stopping', 'sending'].includes(phase);
+  useEffect(() => { setMayaBlocked(noMaya); }, [noMaya]);
+  useEffect(() => () => setMayaBlocked(false), []);
   const busy = ['starting', 'stopping', 'sending'].includes(phase);
   const seconds = recording ? Math.floor(meter.durationMillis / 1000) : clip?.seconds ?? 0;
   const remaining = Math.max(0, minimumSeconds - seconds);
@@ -221,6 +226,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
 
   async function start() {
     if (lock.current) return;
+    stopMaya(); // stop any clip at once, before the recording begins
     lock.current = true;
     setPhase('starting');
     setIssue('');

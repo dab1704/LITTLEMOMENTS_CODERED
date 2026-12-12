@@ -9,6 +9,7 @@ import { Pressable, Text, View } from 'react-native';
 import { sendVoice } from '../../../api';
 import { saveMessage } from '../../baby-diary';
 import { sendBabyCopy } from '../../baby-copy';
+import { playMaya } from '../../mayaVoice';
 import { ChoiceCard, Choices, Heading, Page, PrimaryButton, type } from '../../components/auth';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
@@ -74,7 +75,7 @@ export default function BabyRecord() {
     await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
     removeFile(recorder.uri || uri.current);
     uri.current = null;
-    router.back();
+    if (router.canGoBack()) router.back(); else router.replace('/mother/baby-diary');
   });
 
   const save = (kind) => guard(async () => {
@@ -86,6 +87,8 @@ export default function BabyRecord() {
       // shown to her, and cannot change the saved message. Singing is never sent.
       void sendBabyCopy(sendVoice, mother.id, keep.uri, kind);
       removeFile(uri.current); // the copy in the diary folder is the keepsake
+      // the only line Maya has on this screen: "I understand." when she chose Singing (waits, so it is heard)
+      if (kind === 'singing') await playMaya('understand');
       router.replace('/mother/baby-diary');
     } catch {
       setPhase('choose');
