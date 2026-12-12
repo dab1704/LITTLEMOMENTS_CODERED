@@ -122,8 +122,8 @@ def _normalise_response(value):
     # Accept legacy strings/None so existing test doubles and callers keep working.
     if isinstance(value, dict):
         status, reason, text = value.get('status'), value.get('reason'), value.get('text')
-        if status == 'recognized':
-            return _normalise_response(text) if isinstance(text, str) else _outcome('failed', 'invalid_output')
+        if status == 'recognized' and reason is None and isinstance(text, str) and text.strip():
+            return _normalise_response(text)
         if status == 'abstained' and reason == 'no_text' and text is None:
             return _outcome('abstained', 'no_text')
         if status == 'failed' and reason in ('decoder_error', 'invalid_output') and text is None:
