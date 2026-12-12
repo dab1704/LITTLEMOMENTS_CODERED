@@ -1,0 +1,82 @@
+{
+  "synthetic_cases": 10,
+  "exact_cases": 8,
+  "word_errors": 4,
+  "reference_words": 90,
+  "wer": 0.044444444444444446,
+  "twenty_second_clip_duration": 19.9670625,
+  "twenty_second_clip_median_inference_s": 0.1380560839897953,
+  "peak_process_mb": 146.484375,
+  "details": [
+    {
+      "case": "tired",
+      "reference": "I am so tired and I have not slept well.",
+      "hypothesis": "i am so tired and i have not slept well",
+      "word_errors": 0,
+      "reference_words": 10
+    },
+    {
+      "case": "negation",
+      "reference": "I am not feeling sad. I am not worried today.",
+      "hypothesis": "i am not feeling sad i am not worried today",
+      "word_errors": 0,
+      "reference_words": 10
+    },
+    {
+      "case": "alone",
+      "reference": "I feel alone because no one helps me.",
+      "hypothesis": "i feel alone because no one helps me",
+      "word_errors": 0,
+      "reference_words": 8
+    },
+    {
+      "case": "baby_feeding",
+      "reference": "Feeding the baby has been hard this week.",
+      "hypothesis": "feeding the baby has been hard this week",
+      "word_errors": 0,
+      "reference_words": 8
+    },
+    {
+      "case": "low_mood",
+      "reference": "I feel sad and empty today.",
+      "hypothesis": "i feel sad and empty today",
+      "word_errors": 0,
+      "reference_words": 6
+    },
+    {
+      "case": "neutral",
+      "reference": "Today I walked around the house and watched the rain.",
+      "hypothesis": "today i walked around the house and watched the rain",
+      "word_errors": 0,
+      "reference_words": 10
+    },
+    {
+      "case": "overwhelmed",
+      "reference": "I cannot cope with everything I need to do today.",
+      "hypothesis": "i cannot cope with everything i need to do today",
+      "word_errors": 0,
+      "reference_words": 10
+    },
+    {
+      "case": "physical",
+      "reference": "I have pain and a headache today.",
+      "hypothesis": "i have pen in a headache today",
+      "word_errors": 2,
+      "reference_words": 7
+    },
+    {
+      "case": "positive",
+      "reference": "I felt better today and enjoyed time with my baby.",
+      "hypothesis": "i felt better today in enjoy time with my baby",
+      "word_errors": 2,
+      "reference_words": 10
+    },
+    {
+      "case": "worried",
+      "reference": "I keep worrying about the baby even when everything seems fine.",
+      "hypothesis": "i keep worrying about the baby even when everything seems fine",
+      "word_errors": 0,
+      "reference_words": 11
+    }
+  ]
+}
