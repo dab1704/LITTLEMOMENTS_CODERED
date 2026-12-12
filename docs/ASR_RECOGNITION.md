@@ -153,3 +153,11 @@ PR: https://github.com/dab1704/LITTLEMOMENTS_CODERED/pull/7
 Prinshu's unchanged evaluator was additionally run locally against cached outputs from the existing 160 synthetic development clips. Under his normalization, baseline Shruti WER was 8.62%, with 102/136 literal critical-term references recognized; the fixed experimental broad hints produced WER 6.01%, 124/136 recognized and one false critical-term insertion. These differ slightly from earlier one-off WER normalization and must not be mixed. No meaning annotations were supplied for this replay, so it establishes no meaning-preservation accuracy. No files containing audio paths or reference/hypothesis text are committed.
 
 This is still inadequate evidence for 98–99% real-world recognition. The next accuracy decision needs frozen, independently annotated natural-speech cases from unseen consenting speakers. More synthetic voices are diagnostics, not independent human validation.
+
+## Integration hardening and longer synthetic clips
+
+A worker response claiming recognition while carrying a failure reason, empty text, or no text is now rejected as invalid output. It cannot become accepted text or be confused with a legitimate decoder abstention. The existing text/None interface and default decoder remain unchanged. Regression suite: 184 passed (one existing deprecation warning).
+
+An additional exploratory test joined 40 previously used Rishi synthetic utterances into eight longer quiet clips (five utterances each, separated by quarter-second silence). This is one synthetic voice, reused development material, and artificial concatenation, not a natural conversation or independent holdout. Using the unchanged Prinshu evaluator: baseline made 7 edits across 258 reference words and recognized 19/20 annotated critical term occurrences as counted per clip; fixed broad hints made 7 edits, recognized 20/20, and produced one false critical-term insertion. The latter count is distinct phrase presence per clip, not necessarily every spoken occurrence. These observations do not establish real-world accuracy or justify enabling hints by default. No audio or references were committed.
+
+Live /voice integration and safety ordering remain Debangshu's responsibility under the handoff. This branch changes only the isolated adapter, its tests and owned documentation.

@@ -463,3 +463,14 @@ def test_legacy_text_contract_stays_unchanged(detailed_runtime):
     wav, install = detailed_runtime
     install({'status':'recognized','reason':None,'text':'I have no pain'})
     assert asr.transcribe(wav) == 'I have no pain'
+
+
+@pytest.mark.parametrize('response', [
+    {'status': 'recognized', 'reason': 'decoder_error', 'text': 'I am fine'},
+    {'status': 'recognized', 'reason': None, 'text': '  '},
+    {'status': 'recognized', 'reason': None, 'text': None},
+])
+def test_malformed_recognized_worker_response_fails_closed(response):
+    assert asr._normalise_response(response) == {
+        'status': 'failed', 'reason': 'invalid_output', 'text': None
+    }
