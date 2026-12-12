@@ -2,10 +2,11 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getOnCall, getQueue, getThresholds } from '../../../api';
+import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
 import { PlumButton, OutlineButton, Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../../components/Screen';
 import { useAppearance } from '../../appearance';
 import { Glass, Icon, Title } from '../../components/Moments';
+import VoiceTrend from '../../components/VoiceTrend';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
 
@@ -154,6 +155,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   const { t } = useTranslation();
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState('');
+  const [trend, setTrend] = useState(null);
   const [issue, setIssue] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [action, setAction] = useState('');
@@ -177,6 +179,8 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       setNotesError(t('common.networkError'));
     }), [record.id, token, handleError, t]);
   useEffect(() => { void mark(); }, [mark]);
+  // her stored voice numbers; a 404 (no consent, community mother) or no clips simply shows nothing
+  useEffect(() => { getVoiceTrend(token, record.mother_id).then(setTrend).catch(error => { setTrend(null); handleError(error); }); }, [token, record.mother_id, handleError]);
 
   async function change(run) {
     if (sending.current) return;
@@ -228,6 +232,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       {record.acknowledged_by ? <Text style={[ui.small, { color: palette.quiet }]}>{t('status.acknowledged')}</Text> : null}
       {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
+    <VoiceTrend trend={trend} />
     {issue ? <Message>{issue}</Message> : null}
     {confirmation ? <Message good>{confirmation}</Message> : null}
     {action ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
