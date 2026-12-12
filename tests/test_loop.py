@@ -304,5 +304,6 @@ def test_seed_creates_labelled_demo_data_once(client, db, monkeypatch):
         assert sorted(s.role for s in staff) == ["asha", "doctor", "nurse", "on_call_phc"]
         assert all(s.name.startswith("Demo ") for s in staff)
         assert [a.level for a in session.scalars(select(Alert).order_by(Alert.id))] == [
-            "EMERGENCY", "REFER", "MONITOR", "MONITOR", "MONITOR"]    # last two: DEMO-VOICE, DEMO-SILENT
+            "EMERGENCY", "REFER", "MONITOR", "MONITOR", "MONITOR",
+            "MONITOR", "MONITOR", "MONITOR"]    # DEMO-VOICE, DEMO-SILENT, then DEMO-ARC: two EPDS and one voice
     assert "DEMO DATA, SYNTHETIC" in backend.seed_demo.LABEL

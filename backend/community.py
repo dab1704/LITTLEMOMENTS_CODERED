@@ -80,6 +80,25 @@ def self_enrol(body: SelfEnrolIn, request: Request, session: Session = Depends(g
     return {"mother_id": mother_id, "token": issue_token(mother_id, session), "language": body.language}
 
 
+# --- welcome questions (context only: nothing here decides a safety level) ---
+
+class WelcomeContextIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")      # tap choices only, no free text
+    home_help: Literal["partner", "family", "friends", "alone"] | None = None
+    sleep_last_night: Literal["well", "some", "little"] | None = None
+
+
+@router.post("/mother/welcome-context")
+def welcome_context(body: WelcomeContextIn, mother_id: str = Depends(current_mother),
+                    session: Session = Depends(get_session)):
+    """Save her two optional welcome answers. Her own token decides who she is."""
+    mother = session.get(Mother, mother_id)
+    mother.home_help = body.home_help
+    mother.sleep_last_night = body.sleep_last_night
+    session.commit()
+    return {"saved": True}
+
+
 @router.get("/staff/community/summary", dependencies=[Depends(require_role("nurse", "asha", "doctor"))])
 def community_summary(session: Session = Depends(get_session)):
     """One anonymous number. These mothers have no alerts and nobody can contact them."""

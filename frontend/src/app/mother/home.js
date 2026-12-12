@@ -52,7 +52,7 @@ export default function MotherHome() {
   useEffect(() => { if (!mother && !leaving.current) restoreMother().then(ok => setProblem(!ok)); }, [mother, restoreMother]);
   return <View style={styles.root}>
     <Image source={require('../../../assets/moments/home-light-background.png')} resizeMode="cover" style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} />
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12, paddingBottom: Math.max(insets.bottom, 12) + 104 }]}>
+    <ScrollView showsVerticalScrollIndicator={false} style={{ marginTop: insets.top }} contentContainerStyle={[styles.content, { paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12) + 104 }]}>
       <View style={styles.top}>
         <Pressable accessibilityRole="button" accessibilityLabel="Menu" onPress={() => setMenu(true)} style={styles.menuButton}><Icon name="menu" color={ink} size={26} /></Pressable>
         <View style={styles.brand} accessibilityLabel="LittleMoments"><Svg width="22" height="16" viewBox="0 0 22 16" accessible={false}><Path d="M11 15C5 14 2 10 1 4c5 0 9 3 10 8C12 6 16 2 22 1c-1 7-5 12-11 14Z" fill="#AA5B95" /></Svg><Text style={styles.brandText}>LittleMoments</Text></View>
@@ -62,7 +62,7 @@ export default function MotherHome() {
       <WeekStrip router={router} />
       <View style={styles.diaryCard}>
         <View style={styles.diaryHeader}><View style={styles.diaryCopy}><Text accessibilityRole="header" style={styles.diaryTitle}>Your diary</Text><View style={styles.accentLine} /><Text style={styles.diarySubtitle}>Your thoughts, in your own time.</Text></View><Image source={require('../../../assets/moments/plum-journal.png')} resizeMode="contain" style={styles.diaryImage} accessible={false} /></View>
-        <View style={styles.diaryActions}>{[{ label: 'Write a note', icon: 'book', entry: 'write' }, { label: 'Record a voice note', icon: 'mic', entry: 'voice' }].map(action => <Pressable key={action.entry} accessibilityRole="button" accessibilityLabel={action.label} onPress={() => router.push({ pathname: '/mother/diary', params: { entry: action.entry } })} style={({ pressed }) => [styles.diaryAction, pressed && { opacity: .7 }]}><Icon name={action.icon} color={ink} size={20} /><Text style={styles.diaryActionText}>{action.label}</Text></Pressable>)}</View>
+        <View style={styles.diaryActions}>{[{ label: 'Write a note', icon: 'book', entry: 'write' }, { label: 'Message for baby', icon: 'mic', entry: 'baby' }].map(action => <Pressable key={action.entry} accessibilityRole="button" accessibilityLabel={action.label} onPress={() => router.push(action.entry === 'baby' ? '/mother/baby-diary' : { pathname: '/mother/diary', params: { entry: action.entry } })} style={({ pressed }) => [styles.diaryAction, pressed && { opacity: .7 }]}><Icon name={action.icon} color={ink} size={20} /><Text style={styles.diaryActionText}>{action.label}</Text></Pressable>)}</View>
       </View>
       <View style={styles.mayaCard}>
         <Image source={require('../../../assets/moments/maya-home.png')} resizeMode="contain" style={styles.mayaImage} accessible={false} />

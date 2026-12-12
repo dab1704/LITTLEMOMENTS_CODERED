@@ -44,6 +44,10 @@ export const linkMother = (linkCode) =>
 export const selfEnrol = (daysPostpartum, language) =>
   request('/mother/self-enrol', { method: 'POST', body: { days_postpartum: daysPostpartum, language } });
 
+// the two optional welcome answers (tap choices); needs HER token
+export const saveWelcomeContext = (token, answers) =>
+  request('/mother/welcome-context', { method: 'POST', token, body: answers });
+
 // clinics a mother can go to (needs HER token); district is optional
 export const getClinics = (token, district) =>
   request(`/clinics${district ? `?district=${id(district)}` : ''}`, { token });
@@ -97,9 +101,11 @@ export const getNotes = (token, alertId) => request(`/alerts/${id(alertId)}/note
 export const addNote = (token, alertId, note) =>
   request(`/alerts/${id(alertId)}/notes`, { method: 'POST', body: { note }, token });
 
-export async function sendVoice(motherId, uri, web) {
+// source: 'talk' (the Talk screen, the default) or 'baby' (a copy of a "Talking to baby" message)
+export async function sendVoice(motherId, uri, web, source = 'talk') {
   const form = new FormData();
   form.append('mother_id', motherId);
+  form.append('source', source);
   if (web) {
     const blob = await (await fetch(uri)).blob();
     form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
@@ -110,4 +116,5 @@ export async function sendVoice(motherId, uri, web) {
 }
 
 // Staff only: her stored voice numbers for the last 56 days (no audio, no transcript).
-export const getVoiceTrend = (token, motherId) => request(`/staff/mothers/${id(motherId)}/voice-trend`, { token });
+export const getVoiceTrend = (token, motherId, source = 'talk') =>
+  request(`/staff/mothers/${id(motherId)}/voice-trend?source=${id(source)}`, { token });

@@ -156,6 +156,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState('');
   const [trend, setTrend] = useState(null);
+  const [source, setSource] = useState('talk'); // 'talk' or 'baby': each has its own baseline
   const [issue, setIssue] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [action, setAction] = useState('');
@@ -180,7 +181,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
     }), [record.id, token, handleError, t]);
   useEffect(() => { void mark(); }, [mark]);
   // her stored voice numbers; a 404 (no consent, community mother) or no clips simply shows nothing
-  useEffect(() => { getVoiceTrend(token, record.mother_id).then(setTrend).catch(error => { setTrend(null); handleError(error); }); }, [token, record.mother_id, handleError]);
+  useEffect(() => { getVoiceTrend(token, record.mother_id, source).then(setTrend).catch(error => { if (error.status === 404) setTrend(null); handleError(error); }); }, [token, record.mother_id, source, handleError]);
 
   async function change(run) {
     if (sending.current) return;
@@ -232,7 +233,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       {record.acknowledged_by ? <Text style={[ui.small, { color: palette.quiet }]}>{t('status.acknowledged')}</Text> : null}
       {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
-    <VoiceTrend trend={trend} />
+    <VoiceTrend trend={trend} source={source} onSource={setSource} />
     {issue ? <Message>{issue}</Message> : null}
     {confirmation ? <Message good>{confirmation}</Message> : null}
     {action ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
