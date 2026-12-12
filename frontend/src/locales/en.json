@@ -35,7 +35,17 @@
     "lock": "Lock diary"
   },
   "talk": {
-    "question": "Tell me about your day, in any language you like.",
+    "question": "Say how you feel.",
+    "guide": "Speak the way you normally would, about how you are feeling today.",
+    "checkinLink": "Open my check-in",
+    "maya": {
+      "hello": "Hello. Tell me how you are feeling today. Take your time.",
+      "thanks": "Thank you for talking with me.",
+      "unclear": "I couldn't quite hear that. Could we try once more somewhere quiet?",
+      "short": "Let's keep going a little longer, about fifteen seconds.",
+      "failed": "That didn't send. Please check your connection and try again.",
+      "checkin": "Would you like to do your check-in now?"
+    },
     "start": "Start",
     "stop": "Stop",
     "continue": "Continue",
@@ -162,7 +172,8 @@
     "checkinEarly": "Would you like to do your check-in now?",
     "checkinLater": "Later",
     "title": "Voice note",
-    "description": "A few words about today.",
+    "description": "A few words about your day.",
+    "guide": "Speak the way you normally would, about how you are feeling today.",
     "start": "Start recording",
     "recording": "Recording",
     "stop": "Stop recording",

@@ -200,7 +200,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
       setIssue(t('voice.interrupted'));
       setPhase('idle');
     } finally {
-      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
       lock.current = false;
     }
   }, [recorder, recording, t]);
@@ -238,7 +238,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
     } catch {
       setPhase('idle');
       setIssue(t('voice.interrupted'));
-      await setAudioModeAsync({ allowsRecording: false }).catch(() => {});
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
     } finally {
       lock.current = false;
     }
@@ -305,6 +305,10 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
     </View>}>
       <View style={styles.composition}>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: palette.ink }]}>{label}</Text>
+        {phase === 'idle' && !clip ? <>
+          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.description')}</Text>
+          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.guide')}</Text>
+        </> : null}
         <Text accessibilityLabel={t('voice.elapsed', { count: seconds })} style={[styles.timer, { color: palette.ink }]}>{clock(seconds)}</Text>
         <View pointerEvents="none" style={{ height: Math.min(345, size.height * .44) }} />
         {!recording && phase !== 'stopping' ? <Text style={[styles.hint, { color: palette.quiet }]}>
