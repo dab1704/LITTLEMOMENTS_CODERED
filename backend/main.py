@@ -5,7 +5,7 @@ import shutil
 import tempfile
 import time
 from contextlib import asynccontextmanager, suppress
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -119,6 +119,25 @@ app.include_router(community.router)
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/diary/entries")
+def diary_entries(start: datetime, end: datetime, mother_id: str = Depends(current_mother),
+                  session: Session = Depends(get_session)):
+    """Return only this mother's written entries within one local-day UTC window."""
+    if start.tzinfo is None or end.tzinfo is None:
+        raise HTTPException(422, "Timestamps must include a timezone")
+    start = start.astimezone(timezone.utc).replace(tzinfo=None)
+    end = end.astimezone(timezone.utc).replace(tzinfo=None)
+    if end <= start or end - start > timedelta(hours=26):
+        raise HTTPException(422, "Select a window of at most 26 hours")
+    entries = session.scalars(select(DiaryEntry).where(
+        DiaryEntry.mother_id == mother_id,
+        DiaryEntry.created_at >= start, DiaryEntry.created_at < end,
+        ~DiaryEntry.id.in_(select(AdaptiveAnswer.entry_id)),
+    ).order_by(DiaryEntry.created_at.desc(), DiaryEntry.id.desc())).all()
+    return {"entries": [{"id": entry.id, "text": entry.text,
+                         "created_at": entry.created_at.isoformat() + "Z"} for entry in entries]}
 
 
 @app.post("/diary")

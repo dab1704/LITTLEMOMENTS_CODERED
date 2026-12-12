@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEventListener } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { AccessibilityInfo, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -10,9 +10,11 @@ import { Action, Icon } from './Moments';
 import { Background, Message } from './Screen';
 import { fonts, theme } from '../theme';
 
-const films = { light: require('../../assets/moments/journal-portrait.mp4') };
-const posters = { light: require('../../assets/moments/journal-poster.png') };
 const grain = require('../../assets/moments/paper-grain.png');
+const journalOpen = require('../../assets/moments/journal-plum-open.mp4');
+const journalClose = require('../../assets/moments/journal-plum-close.mp4');
+const journalPoster = require('../../assets/moments/journal-plum-poster.png');
+const journalLast = require('../../assets/moments/journal-plum-last.png');
 const lineHeight = 32;
 const serif = fonts.display;
 
@@ -37,7 +39,7 @@ function Bookmark({ color }) {
   </View>;
 }
 
-export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safety, onHelp }) {
+export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safety, onHelp, closing, onClosed, draftStatus }) {
   const { t, i18n } = useTranslation();
   const { mode } = useAppearance();
   const sheet = paper[mode];
@@ -45,20 +47,35 @@ export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safet
   const [contentHeight, setContentHeight] = useState(0);
   const hasActiveSafety = !!safety?.active;
   const [opening, setOpening] = useState(hasActiveSafety ? 'finished' : 'checking');
+  const [closeFilm, setCloseFilm] = useState(false);
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
+  useEffect(() => {
+    if (!closing) return;
+    let active = true;
+    Keyboard.dismiss();
+    AccessibilityInfo.isReduceMotionEnabled().then(reduced => {
+      if (!active) return;
+      if (reduced || hasActiveSafety) onClosedRef.current();
+      else setCloseFilm(true);
+    }).catch(() => { if (active) onClosedRef.current(); });
+    return () => { active = false; };
+  }, [closing, hasActiveSafety]);
   const dismiss = useCallback(() => setOpening('finished'), []);
   const showFilm = opening === 'playing' && !hasActiveSafety;
-  const editorLocked = !hasActiveSafety && opening !== 'finished';
+  const editorLocked = closing || (!hasActiveSafety && opening !== 'finished');
   useEffect(() => {
     let mounted = true;
     AccessibilityInfo.isReduceMotionEnabled()
       .then(reduced => {
-        if (mounted) setOpening(previous => previous === 'checking' && !reduced ? 'playing' : 'finished');
+        if (!mounted) return;
+        if (reduced || hasActiveSafety) dismiss();
+        else setOpening(previous => previous === 'checking' ? 'playing' : previous);
       })
       .catch(dismiss);
     const changes = AccessibilityInfo.addEventListener('reduceMotionChanged', reduced => { if (reduced) dismiss(); });
     return () => { mounted = false; changes.remove(); };
-  }, [dismiss]);
-  if (hasActiveSafety && opening !== 'finished') setOpening('finished');
+  }, [dismiss, hasActiveSafety]);
 
   const date = new Intl.DateTimeFormat(i18n.language === 'kn' ? 'kn-IN' : 'en-IN', { dateStyle: 'full' }).format(new Date());
   const height = Math.max(contentHeight, 220, viewport - 82);
@@ -108,53 +125,53 @@ export function PaperDiary({ value, onChange, busy, onSave, onBack, error, safet
       </ScrollView>
       <View style={styles.footer}>
         {error ? <Message>{t('common.networkError')}</Message> : null}
+        {draftStatus === 'error' ? <Text style={styles.draftError}>Could not save your draft on this device. Keep this screen open and try editing again.</Text> : null}
+        {value.trim() && draftStatus !== 'error' ? <Text style={[styles.noteHint, { color: sheet.aside }]} accessibilityLiveRegion="polite">{draftStatus === 'saving' ? 'Saving draft…' : draftStatus === 'saved' ? 'Draft saved on this device' : ''}</Text> : null}
         {!value.trim() ? <Text style={[styles.noteHint, { color: sheet.aside }]}>{t('moments.emptyNote')}</Text> : null}
         <Action label={busy ? t('moments.sendingNote') : t('diary.send')} onPress={onSave} disabled={!value.trim() || editorLocked} busy={busy} />
       </View>
     </KeyboardAvoidingView>
     {opening === 'checking' && !hasActiveSafety ? <View style={[StyleSheet.absoluteFill, { backgroundColor: sheet.page }]} /> : null}
-    {showFilm ? <JournalFilm mode={mode} onDone={dismiss} /> : null}
+    {showFilm ? <JournalFilm onDone={dismiss} /> : null}
+    {closeFilm ? <JournalFilm closing onDone={() => onClosedRef.current()} /> : null}
   </SafeAreaView>;
 }
 
-function JournalFilm({ mode, onDone }) {
+function JournalFilm({ closing = false, onDone }) {
   const { t } = useTranslation();
   const [ready, setReady] = useState(false);
-  const [opacity] = useState(() => new Animated.Value(1));
-  const transition = useRef(null);
-  const player = useVideoPlayer(films[mode], instance => {
+  const opacity = useRef(new Animated.Value(closing ? 0 : 1)).current;
+  const done = useRef(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const player = useVideoPlayer(closing ? journalClose : journalOpen, instance => {
     instance.muted = true;
     instance.timeUpdateEventInterval = .033;
     if (Platform.OS !== 'web') instance.play();
   });
-  const reveal = useCallback(() => {
-    if (transition.current) return;
-    transition.current = Animated.timing(opacity, {
-      toValue: 0, duration: 240, useNativeDriver: Platform.OS !== 'web', easing: Easing.inOut(Easing.quad),
-    });
-    transition.current.start(({ finished }) => { if (finished) onDone(); });
-  }, [onDone, opacity]);
-
-  useEventListener(player, 'playToEnd', reveal);
-  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (player.duration > 0 && player.duration - currentTime < .22) reveal();
-  });
+  const finish = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    if (closing) { onDoneRef.current(); return; }
+    Animated.timing(opacity, { toValue: 0, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start(({ finished }) => { if (finished) onDoneRef.current(); });
+  }, [closing, opacity]);
+  useEventListener(player, 'playToEnd', finish);
   useEventListener(player, 'statusChange', ({ status }) => {
-    if (status === 'error') onDone();
+    if (status === 'error') finish();
     if (Platform.OS === 'web' && status === 'readyToPlay') player.play();
   });
   useEffect(() => {
-    const timeout = setTimeout(reveal, 3300);
-    return () => { clearTimeout(timeout); transition.current?.stop(); };
-  }, [reveal]);
-
-  return <Animated.View style={[styles.film, { opacity }]} accessibilityViewIsModal accessibilityLabel={t('moments.journalOpening')}>
-    <Image source={posters[mode]} style={styles.filmView} resizeMode="cover" />
+    if (closing) Animated.timing(opacity, { toValue: 1, duration: 160, useNativeDriver: Platform.OS !== 'web' }).start();
+    const timeout = setTimeout(finish, 3500);
+    return () => clearTimeout(timeout);
+  }, [closing, finish, opacity]);
+  return <Animated.View style={[styles.film, { opacity }]} accessibilityViewIsModal accessibilityLabel={closing ? 'Closing diary' : t('moments.journalOpening')}>
+    <Image source={closing ? journalLast : journalPoster} style={styles.filmView} resizeMode="cover" />
     <VideoView player={player} style={[styles.filmView, { opacity: ready ? 1 : 0 }]} nativeControls={false} playsInline
       contentFit="cover" surfaceType="textureView" onFirstFrameRender={() => setReady(true)} />
-    <Pressable accessibilityRole="button" onPress={reveal} style={styles.skip}>
+    {!closing ? <Pressable accessibilityRole="button" onPress={finish} style={styles.skip}>
       <Text style={styles.skipText}>{t('moments.skipJournalOpening')}</Text>
-    </Pressable>
+    </Pressable> : null}
   </Animated.View>;
 }
 
@@ -177,8 +194,9 @@ const styles = StyleSheet.create({
     paddingTop: 0, paddingBottom: 0, includeFontPadding: false, backgroundColor: 'transparent', borderWidth: 0 },
   footer: { paddingVertical: 10, paddingLeft: 46, paddingRight: 16, gap: 7 },
   noteHint: { fontSize: 13 },
-  film: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end', alignItems: 'flex-end', backgroundColor: theme.ink },
+  draftError: { fontSize: 13, color: '#9B2730' },
+  film: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FBF8F3' },
   filmView: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
-  skip: { minHeight: 46, paddingHorizontal: 18, marginRight: 18, marginBottom: 23, justifyContent: 'center', borderRadius: 24, backgroundColor: 'rgba(90,52,71,.92)' },
+  skip: { position: 'absolute', bottom: 23, right: 18, minHeight: 46, paddingHorizontal: 18, justifyContent: 'center', borderRadius: 24, backgroundColor: 'rgba(90,52,71,.92)' },
   skipText: { color: '#F6EADA', fontWeight: '700' },
 });
