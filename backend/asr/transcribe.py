@@ -12,6 +12,7 @@ import time
 import wave
 
 TIMEOUT_SECONDS = 20
+MAX_TRANSCRIPT_CHARS = 4000
 _lock = threading.Lock()
 _runtime = None
 
@@ -33,7 +34,7 @@ def _worker(pipe, model_path):
             try:
                 result = model.transcribe(path, language='en')
                 text = result.get('text')
-                pipe.send(text.strip() if isinstance(text, str) and text.strip() else None)
+                pipe.send(text.strip() if isinstance(text, str) and 0 < len(text.strip()) <= MAX_TRANSCRIPT_CHARS else None)
             except Exception:
                 pipe.send(None)
     except Exception:
@@ -121,6 +122,13 @@ def transcribe(wav_path, language='en'):
         with wave.open(str(path), 'rb') as audio:
             if (audio.getnchannels(), audio.getframerate(), audio.getsampwidth(), audio.getcomptype()) != (1, 16000, 2, 'NONE') or not audio.getnframes():
                 return None
+            # Do not trust a WAV header whose declared frames are missing.
+            remaining = audio.getnframes()
+            while remaining:
+                frames = min(remaining, 16000)
+                if len(audio.readframes(frames)) != frames * 2:
+                    return None
+                remaining -= frames
         acquired = _lock.acquire(timeout=max(0, deadline-time.monotonic()))
         if not acquired:
             return None
@@ -128,7 +136,7 @@ def transcribe(wav_path, language='en'):
             _reset()
             _runtime = _Runtime(str(model))
         result = _runtime.run(str(path), deadline)
-        return result.strip() if isinstance(result, str) and result.strip() else None
+        return result.strip() if isinstance(result, str) and 0 < len(result.strip()) <= MAX_TRANSCRIPT_CHARS else None
     except Exception:
         if acquired:
             _reset()

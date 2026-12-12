@@ -13,6 +13,7 @@ from pathlib import Path
 import platform
 import statistics
 import time
+import wave
 
 try:
     from .try_asr import run_experiment, validate_keywords, validate_wav
@@ -58,14 +59,14 @@ def main():
     args = parser.parse_args()
     if not args.model or not args.model.is_file():
         parser.error('Supply --model or ASR_MODEL_PATH')
-    if args.repeats < 1 or args.timeout <= 0:
+    if args.repeats < 1 or not math.isfinite(args.timeout) or args.timeout <= 0:
         parser.error('Repeats and timeout must be positive')
     try:
         keywords = validate_keywords(args.keywords)
         paths = [path.resolve(strict=True) for path in args.wav]
         fixtures = [{'case_id': f'clip_{index:03}', 'sha256': digest(path), 'duration_s': validate_wav(path)}
                     for index, path in enumerate(paths, 1)]
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, EOFError, wave.Error) as error:
         parser.error(type(error).__name__ + ': invalid benchmark input')
     report = {
         'scope': 'local_runtime_not_accuracy_or_clinical_validation',
@@ -87,6 +88,8 @@ def main():
                 rows.append(row)
         except (TimeoutError, RuntimeError, EOFError, OSError):
             failure = 'runtime_failed_or_timed_out'
+        if failure is None and any('error' in row for row in rows):
+            failure = 'runtime_call_failed'
         report['variants'].append({'name': label, 'keywords': hints,
                                    'wall_s': time.perf_counter() - start,
                                    'failure': failure, **summarise(rows, len(paths) * args.repeats)})
