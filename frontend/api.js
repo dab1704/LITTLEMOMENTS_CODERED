@@ -104,3 +104,6 @@ export async function sendVoice(motherId, uri, web) {
   }
   return request('/voice', { method: 'POST', form });
 }
+
+// Staff only: her stored voice numbers for the last 56 days (no audio, no transcript).
+export const getVoiceTrend = (token, motherId) => request(`/staff/mothers/${id(motherId)}/voice-trend`, { token });

@@ -1,0 +1,57 @@
+"""GET /staff/mothers/{mother_id}/voice-trend: her stored voice numbers, for the staff chart.
+
+Read only. It sends numbers and reasons, never audio, a file path or a transcript.
+Voice change from her own baseline is a pilot signal, not a diagnosis.
+"""
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from backend.auth import current_staff
+from backend.db import COMMUNITY, Mother, get_session, now as utc_now
+from backend.postpartum import days_postpartum
+from backend.voice.v2.baseline import FEATURES, baseline_stats
+from backend.voice_view import HISTORY_DAYS, measures, row_to_clip, top_movers, voice_decision
+
+router = APIRouter()
+BAND_WIDTH = 1.0   # the normal band is her median +/- 1 floor (the same unit her z scores use)
+
+
+def may_see(mother):
+    """Same people as the rest of the staff screens: enrolled, consented, not a community mother."""
+    return (mother is not None and mother.enrolled_by is not None
+            and mother.consent_care_team and mother.cohort != COMMUNITY)
+
+
+def baseline_view(clips):
+    """Per feature {"median", "band_low", "band_high"}, or None while she has fewer than 5 usable clips."""
+    stats = baseline_stats(clips)
+    if stats is None:
+        return None
+    return {name: {"median": s["median"],
+                   "band_low": s["median"] - BAND_WIDTH * s["floor"],
+                   "band_high": s["median"] + BAND_WIDTH * s["floor"]} for name, s in stats.items()}
+
+
+def clip_view(row):
+    """One clip as numbers only. An abstained clip keeps its reason and has no features."""
+    features = row.features or {}
+    return {"recorded_at": row.recorded_at.isoformat() + "Z", "usable": row.usable,
+            "abstain_reason": row.abstain_reason, "p_voice_concern": row.p_voice_concern,
+            "features": {name: features.get(name) for name in FEATURES}}
+
+
+@router.get("/staff/mothers/{mother_id}/voice-trend", dependencies=[Depends(current_staff)])
+def voice_trend(mother_id: str, session: Session = Depends(get_session)):
+    mother = session.get(Mother, mother_id)
+    if not may_see(mother):
+        raise HTTPException(404, "Mother not found")      # same answer as the other staff endpoints
+    when = utc_now()
+    rows = measures(session, mother_id, when - timedelta(days=HISTORY_DAYS))
+    latest_z = next((row.z for row in reversed(rows) if row.usable and row.z), None)
+    return {"mother_id": mother_id, "days": HISTORY_DAYS, "days_postpartum": days_postpartum(mother, when.date()),
+            "clips": [clip_view(row) for row in rows],
+            "baseline": baseline_view([row_to_clip(row) for row in rows]),
+            "top_movers": top_movers(latest_z),
+            "voice_decision": voice_decision(session, mother_id, when)}
