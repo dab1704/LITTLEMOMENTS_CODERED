@@ -256,3 +256,210 @@ def test_runtime_abstains_on_oversized_output_without_truncating(tmp_path, monke
             pass
     monkeypatch.setattr(asr, '_runtime', FakeRuntime())
     assert asr.transcribe(wav) is None
+
+
+def test_disabling_feature_releases_idle_worker(monkeypatch):
+    import threading
+    class Runtime:
+        closed = False
+        def close(self):
+            self.closed = True
+    runtime = Runtime()
+    monkeypatch.setattr(asr, '_runtime', runtime)
+    monkeypatch.setattr(asr, '_lock', threading.Lock())
+    monkeypatch.delenv('ASR_ENABLED', raising=False)
+    assert asr.transcribe('unused') is None
+    assert runtime.closed and asr._runtime is None
+
+
+def test_disabling_does_not_kill_inflight_request(monkeypatch):
+    import threading
+    class Runtime:
+        closed = False
+        def close(self):
+            self.closed = True
+    runtime = Runtime()
+    lock = threading.Lock()
+    lock.acquire()
+    monkeypatch.setattr(asr, '_runtime', runtime)
+    monkeypatch.setattr(asr, '_lock', lock)
+    monkeypatch.delenv('ASR_ENABLED', raising=False)
+    try:
+        assert asr.transcribe('unused') is None
+        assert not runtime.closed
+    finally:
+        lock.release()
+
+
+def test_model_replacement_at_same_path_reloads_worker(tmp_path, monkeypatch):
+    import threading
+    wav = make_wav(tmp_path/'input.wav')
+    model = tmp_path/'model.cact'
+    model.write_bytes(b'first-version')
+    made = []
+    class Runtime:
+        def __init__(self, model_path):
+            self.model_path = model_path
+            self.closed = False
+            made.append(self)
+        def run(self, path, deadline):
+            return 'I have no pain'
+        def close(self):
+            self.closed = True
+    monkeypatch.setenv('ASR_ENABLED', '1')
+    monkeypatch.setenv('ASR_MODEL_PATH', str(model))
+    monkeypatch.setattr(asr, '_runtime', None)
+    monkeypatch.setattr(asr, '_runtime_signature', None)
+    monkeypatch.setattr(asr, '_lock', threading.Lock())
+    monkeypatch.setattr(asr, '_Runtime', Runtime)
+    try:
+        assert asr.transcribe(wav) == 'I have no pain'
+        assert asr.transcribe(wav) == 'I have no pain'
+        assert len(made) == 1
+        model.write_bytes(b'second-model-version-longer')
+        assert asr.transcribe(wav) == 'I have no pain'
+        assert len(made) == 2 and made[0].closed
+    finally:
+        asr._reset()
+
+
+# Top-level functions are picklable by multiprocessing spawn. No ASR dependency.
+def _test_hanging_worker(pipe, path):
+    import time
+    time.sleep(60)
+
+
+def _test_crashing_worker(pipe, path):
+    import os
+    os._exit(3)
+
+
+def _test_healthy_worker(pipe, path):
+    pipe.send(True)
+    try:
+        while True:
+            pipe.recv()
+            pipe.send('I have no pain')
+    except EOFError:
+        pass
+    finally:
+        pipe.close()
+
+
+@pytest.mark.parametrize('bad_worker', [_test_hanging_worker, _test_crashing_worker])
+def test_real_worker_failure_is_cleaned_and_next_request_recovers(tmp_path, monkeypatch, bad_worker):
+    import threading
+    wav = make_wav(tmp_path/'input.wav')
+    model = tmp_path/'fake.cact'
+    model.write_bytes(b'fake')
+    created = []
+    original = asr._Runtime
+    def create(path):
+        runtime = original(path)
+        created.append(runtime)
+        return runtime
+    monkeypatch.setenv('ASR_ENABLED', '1')
+    monkeypatch.setenv('ASR_MODEL_PATH', str(model))
+    monkeypatch.setattr(asr, '_runtime', None)
+    monkeypatch.setattr(asr, '_runtime_signature', None)
+    monkeypatch.setattr(asr, '_lock', threading.Lock())
+    monkeypatch.setattr(asr, '_Runtime', create)
+    monkeypatch.setattr(asr, '_worker', bad_worker)
+    monkeypatch.setattr(asr, 'TIMEOUT_SECONDS', .3)
+    try:
+        start = time.monotonic()
+        assert asr.transcribe(wav) is None
+        assert time.monotonic()-start < 3
+        assert asr._runtime is None
+        assert not created[0].process.is_alive()
+        monkeypatch.setattr(asr, '_worker', _test_healthy_worker)
+        monkeypatch.setattr(asr, 'TIMEOUT_SECONDS', 5)
+        assert asr.transcribe(wav) == 'I have no pain'
+        assert len(created) == 2
+    finally:
+        asr._reset()
+
+
+@pytest.fixture
+def detailed_runtime(tmp_path, monkeypatch):
+    import threading
+    wav = make_wav(tmp_path/'synthetic.wav')
+    model = tmp_path/'fake.cact'
+    model.write_bytes(b'fake')
+    monkeypatch.setenv('ASR_ENABLED', '1')
+    monkeypatch.setenv('ASR_MODEL_PATH', str(model))
+    monkeypatch.setattr(asr, '_runtime', None)
+    monkeypatch.setattr(asr, '_runtime_signature', None)
+    monkeypatch.setattr(asr, '_lock', threading.Lock())
+    def install(reply):
+        class Runtime:
+            closed = False
+            def __init__(self, model_path):
+                self.model_path = model_path
+            def run(self, path, deadline):
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+            def close(self):
+                self.closed = True
+        monkeypatch.setattr(asr, '_Runtime', Runtime)
+    yield wav, install
+    asr._reset()
+
+
+@pytest.mark.parametrize('reply,status,reason', [
+    ('I have no pain', 'recognized', None),
+    (None, 'abstained', 'no_text'),
+    ('   ', 'abstained', 'no_text'),
+    ({'status':'recognized','text':'I cannot cope','reason':None}, 'recognized', None),
+    ({'status':'abstained','text':None,'reason':'no_text'}, 'abstained', 'no_text'),
+    ({'status':'failed','text':None,'reason':'decoder_error'}, 'failed', 'decoder_error'),
+    ({'status':'failed','text':None,'reason':'invalid_output'}, 'failed', 'invalid_output'),
+    ({'status':'failed','text':None,'reason':'private path secret'}, 'failed', 'invalid_output'),
+    (['pain'], 'failed', 'invalid_output'),
+    ('x'*4001, 'failed', 'invalid_output'),
+    (TimeoutError('private filename'), 'failed', 'timeout'),
+    (EOFError('private filename'), 'failed', 'worker_unavailable'),
+    (RuntimeError('private transcript'), 'failed', 'runtime_error'),
+    (asr._ModelUnavailable('private model path'), 'failed', 'model_unavailable'),
+])
+def test_detailed_outcomes_distinguish_failures_without_leaking_details(detailed_runtime, reply, status, reason):
+    wav, install = detailed_runtime
+    install(reply)
+    result = asr.transcribe_detailed(wav)
+    assert result['status'] == status and result['reason'] == reason
+    assert set(result) == {'status', 'reason', 'text'}
+    assert 'private' not in json.dumps(result)
+    if status == 'recognized':
+        assert isinstance(result['text'], str)
+    else:
+        assert result['text'] is None
+
+
+def test_detailed_configuration_and_input_failures(detailed_runtime, monkeypatch):
+    wav, install = detailed_runtime
+    install('I have no pain')
+    assert asr.transcribe_detailed(wav, language='hi')['reason'] == 'unsupported_language'
+    assert asr.transcribe_detailed('/missing/input.wav')['reason'] == 'invalid_audio'
+    monkeypatch.delenv('ASR_MODEL_PATH')
+    assert asr.transcribe_detailed(wav)['reason'] == 'model_unavailable'
+    monkeypatch.setenv('ASR_ENABLED','0')
+    assert asr.transcribe_detailed(wav)['reason'] == 'disabled'
+    assert asr.transcribe(wav) is None
+
+
+def test_detailed_busy_is_not_confused_with_no_speech(detailed_runtime, monkeypatch):
+    wav, install = detailed_runtime
+    install(None)
+    monkeypatch.setattr(asr, 'TIMEOUT_SECONDS', .01)
+    asr._lock.acquire()
+    try:
+        assert asr.transcribe_detailed(wav)['reason'] == 'busy'
+    finally:
+        asr._lock.release()
+
+
+def test_legacy_text_contract_stays_unchanged(detailed_runtime):
+    wav, install = detailed_runtime
+    install({'status':'recognized','reason':None,'text':'I have no pain'})
+    assert asr.transcribe(wav) == 'I have no pain'
