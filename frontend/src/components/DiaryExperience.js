@@ -27,7 +27,7 @@ export function DiaryNavigation({ active = 'home', openDiary }) {
         accessibilityState={{ selected: on }} onPress={() => {
           if (on) return;
           if (item.opensDiary && openDiary) openDiary();
-          else if (item.icon === 'home') { try { router.dismissAll(); } catch {} router.replace('/mother/home'); } // Today = the one home
+          else if (item.icon === 'home') { try { if (router.canDismiss?.()) router.dismissAll(); } catch {} router.replace('/mother/home'); } // Today = the one home
           else router.push(item.opensDiary ? '/mother/diary?entry=write' : item.href);
         }} style={({ pressed }) => [styles.tab, on && { backgroundColor: theme.softTeal }, pressed && { opacity: .68 }]}>
         <Icon name={item.icon} color={color} size={22} />

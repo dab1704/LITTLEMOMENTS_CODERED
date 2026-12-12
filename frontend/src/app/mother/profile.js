@@ -37,7 +37,7 @@ export default function Profile() {
 
   return <Screen color={palette.ground}>
     <View style={styles.top}>
-      <Pressable accessibilityLabel={t('common.back')} accessibilityRole="button" style={styles.back} onPress={() => step ? setStep(step - 1) : router.back()}>
+      <Pressable accessibilityLabel={t('common.back')} accessibilityRole="button" style={styles.back} onPress={() => step ? setStep(step - 1) : (router.canGoBack() ? router.back() : router.replace('/mother/home'))}>
         <Icon name="back" color={palette.ink} />
       </Pressable>
       {[0, 1, 2].map(index => <View key={index} style={[styles.segment, { backgroundColor: index <= step ? palette.rose : palette.edge }]} />)}
