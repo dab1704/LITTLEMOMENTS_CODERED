@@ -48,6 +48,10 @@ class Mother(Base):
     # optional answers from the welcome screens. Context only: nothing reads them for safety.
     home_help: Mapped[str | None]
     sleep_last_night: Mapped[str | None]
+    # "getting to know you" answers: a band, never an exact age. Context only, never read for safety.
+    age_band: Mapped[str | None]
+    first_baby: Mapped[str | None]      # yes / no
+    baby_location: Mapped[str | None]   # home / hospital / sncu
 
 
 class DiaryEntry(Base):
@@ -233,6 +237,9 @@ NEW_COLUMNS = {"mothers": {
     "cohort": "VARCHAR",
     "home_help": "VARCHAR",
     "sleep_last_night": "VARCHAR",
+    "age_band": "VARCHAR",
+    "first_baby": "VARCHAR",
+    "baby_location": "VARCHAR",
 }, "alerts": {
     "kind": "VARCHAR",
     "stale": "BOOLEAN NOT NULL DEFAULT 0",

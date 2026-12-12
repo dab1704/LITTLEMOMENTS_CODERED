@@ -116,5 +116,9 @@ export async function sendVoice(motherId, uri, web, source = 'talk') {
 }
 
 // Staff only: her stored voice numbers for the last 56 days (no audio, no transcript).
+// what she chose to share while getting to know the app (staff token; 404 when staff may not see her)
+export const getMotherContext = (token, motherId) =>
+  request(`/staff/mothers/${id(motherId)}/context`, { token });
+
 export const getVoiceTrend = (token, motherId, source = 'talk') =>
   request(`/staff/mothers/${id(motherId)}/voice-trend?source=${id(source)}`, { token });

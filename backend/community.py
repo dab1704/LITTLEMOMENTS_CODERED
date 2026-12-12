@@ -86,6 +86,10 @@ class WelcomeContextIn(BaseModel):
     model_config = ConfigDict(extra="forbid")      # tap choices only, no free text
     home_help: Literal["partner", "family", "friends", "alone"] | None = None
     sleep_last_night: Literal["well", "some", "little"] | None = None
+    # "getting to know you": tap choices. "Prefer not to say" is simply not sent. Her name is never sent.
+    age_band: Literal["under_18", "18_24", "25_29", "30_34", "35_plus"] | None = None
+    first_baby: Literal["yes", "no"] | None = None
+    baby_location: Literal["home", "hospital", "sncu"] | None = None
 
 
 @router.post("/mother/welcome-context")
@@ -93,8 +97,9 @@ def welcome_context(body: WelcomeContextIn, mother_id: str = Depends(current_mot
                     session: Session = Depends(get_session)):
     """Save her two optional welcome answers. Her own token decides who she is."""
     mother = session.get(Mother, mother_id)
-    mother.home_help = body.home_help
-    mother.sleep_last_night = body.sleep_last_night
+    # only the answers that were sent are written, so a later call never wipes an earlier one
+    for field in body.model_fields_set:
+        setattr(mother, field, getattr(body, field))
     session.commit()
     return {"saved": True}
 

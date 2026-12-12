@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, community, loop, sncu, voice_adapter, voice_trend
+from backend import auth, community, loop, mother_context, sncu, voice_adapter, voice_trend
 from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
@@ -115,6 +115,7 @@ app.include_router(loop.router)
 app.include_router(sncu.router)
 app.include_router(community.router)
 app.include_router(voice_trend.router)
+app.include_router(mother_context.router)
 
 
 @app.get("/health")

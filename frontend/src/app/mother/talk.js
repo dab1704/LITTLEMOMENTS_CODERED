@@ -21,7 +21,7 @@ import { useSession } from '../../session';
 import { Icon } from '../../components/Moments';
 import Character from '../../components/talk/Character';
 import Glow from '../../components/talk/Glow';
-import { speak, stopSpeaking } from '../../speech';
+import { isMayaMuted, MAYA_TEXT, playMaya, setMayaBlocked, setMayaMuted, stopMaya } from '../../mayaVoice';
 import { fonts, sizes, theme } from '../../theme';
 
 const MINIMUM_SECONDS = 15;
@@ -76,9 +76,9 @@ export default function Talk() {
   const [millis, setMillis] = useState(0);
   const [message, setMessage] = useState(null);
   const [checkInEarly, setCheckInEarly] = useState(false);
-  // Maya's scripted line: fixed text only, no AI. keys point at talk.maya.* in en.json.
-  const [line, setLine] = useState({ id: 1, keys: ['hello'] });
-  const [readAloud, setReadAloud] = useState(true); // she can mute Maya
+  // Maya's scripted line: fixed recordings only, no AI. keys are clip names in mayaVoice.js.
+  const [line, setLine] = useState({ id: 1, keys: ['open'] });
+  const [readAloud, setReadAloud] = useState(!isMayaMuted()); // she can mute Maya
   const spokenId = useRef(0); // the last line Maya has started to say, so she never repeats it
   const level = useSharedValue(0);
   const smoothed = useRef(0);
@@ -106,16 +106,14 @@ export default function Talk() {
   // Maya says her line. She stays silent while recording is in progress (recording or paused),
   // and leaving the screen or starting to record stops her at once.
   const quiet = phase === 'recording' || phase === 'paused' || phase === 'sending';
+  useEffect(() => { setMayaBlocked(quiet); }, [quiet]); // blocked: nothing plays, and anything playing stops
+  useEffect(() => { setMayaMuted(!readAloud); }, [readAloud]);
   useEffect(() => {
-    if (!readAloud || quiet || spokenId.current === line.id) return undefined;
+    if (!readAloud || quiet || !line.keys.length || spokenId.current === line.id) return;
     spokenId.current = line.id;
-    // playback mode, so she is heard at normal volume after any recording
-    setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
-    speak(line.keys.map((key) => t(`talk.maya.${key}`)).join(' '), 'en-IN', { onError: () => {} }).catch(() => {});
-    return undefined;
-  }, [line, readAloud, quiet, t]);
-  useEffect(() => { if (quiet || !readAloud) stopSpeaking(); }, [quiet, readAloud]);
-  useEffect(() => () => { stopSpeaking(); }, []);
+    void playMaya(line.keys); // two keys play in order, e.g. accepted then checkin
+  }, [line, readAloud, quiet]);
+  useEffect(() => () => { setMayaBlocked(false); stopMaya(); }, []); // leaving the screen
 
   const say = (...keys) => setLine((old) => ({ id: old.id + 1, keys }));
   const toggleReadAloud = () => {
@@ -136,7 +134,7 @@ export default function Talk() {
   const start = () =>
     once(async () => {
       setMessage(null);
-      await stopSpeaking(); // Maya is quiet before any recording begins
+      stopMaya(); // Maya is quiet before any recording begins
       try {
         if (phase === 'paused') {
           recorder.record(); // carry on from where she stopped
@@ -189,7 +187,7 @@ export default function Talk() {
         deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
         fileUri.current = null;
         setCheckInEarly(!!result.checkin_early);
-        if (result.usable) say('thanks', ...(result.checkin_early ? ['checkin'] : []));
+        if (result.usable) say('accepted', ...(result.checkin_early ? ['checkin'] : []));
         else say(result.abstain_reason === 'duration_under_15s' ? 'short' : 'unclear');
         setPhase(result.usable ? 'sent' : 'unclear');
       } catch {
@@ -229,7 +227,7 @@ export default function Talk() {
           <View style={S.bubble}>
             <Text style={S.name}>Maya</Text>
             {line.keys.map((key) => (
-              <Text key={key} accessibilityLiveRegion="polite" style={S.line}>{t(`talk.maya.${key}`)}</Text>
+              <Text key={key} accessibilityLiveRegion="polite" style={S.line}>{MAYA_TEXT[key]}</Text>
             ))}
           </View>
         ) : null}

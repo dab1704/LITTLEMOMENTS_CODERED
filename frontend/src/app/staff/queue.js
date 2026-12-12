@@ -2,10 +2,11 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
+import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getMotherContext, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
 import { PlumButton, OutlineButton, Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../../components/Screen';
 import { useAppearance } from '../../appearance';
 import { Glass, Icon, Title } from '../../components/Moments';
+import SharedByHer from '../../components/SharedByHer';
 import VoiceTrend from '../../components/VoiceTrend';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
@@ -156,6 +157,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState('');
   const [trend, setTrend] = useState(null);
+  const [shared, setShared] = useState(null);
   const [source, setSource] = useState('talk'); // 'talk' or 'baby': each has its own baseline
   const [issue, setIssue] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -182,6 +184,9 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   useEffect(() => { void mark(); }, [mark]);
   // her stored voice numbers; a 404 (no consent, community mother) or no clips simply shows nothing
   useEffect(() => { getVoiceTrend(token, record.mother_id, source).then(setTrend).catch(error => { if (error.status === 404) setTrend(null); handleError(error); }); }, [token, record.mother_id, source, handleError]);
+
+  // what she chose to share; a 404 (no consent, community mother) or nothing shared simply shows nothing
+  useEffect(() => { getMotherContext(token, record.mother_id).then(setShared).catch(error => { if (error.status === 404) setShared(null); else handleError(error); }); }, [token, record.mother_id, handleError]);
 
   async function change(run) {
     if (sending.current) return;
@@ -233,6 +238,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       {record.acknowledged_by ? <Text style={[ui.small, { color: palette.quiet }]}>{t('status.acknowledged')}</Text> : null}
       {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
+    <SharedByHer context={shared} />
     <VoiceTrend trend={trend} source={source} onSource={setSource} />
     {issue ? <Message>{issue}</Message> : null}
     {confirmation ? <Message good>{confirmation}</Message> : null}
