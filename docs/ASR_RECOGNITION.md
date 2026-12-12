@@ -114,3 +114,42 @@ For scale: with ZERO misses in 299 independent relevant cases, the exact one-sid
 A relevant external English evaluation is AI4Bharat Svarah: 9.6 hours, 117 speakers, 65 districts/19 states, CC BY 4.0 per its current card. It is gated and needs access-condition review; none was downloaded. Use it as a separate benchmark after checking access, attribution and model-training overlap, not as a replacement for domain speech. Source: https://huggingface.co/datasets/ai4bharat/Svarah
 
 If the frozen natural-speech results remain poor, benchmark a stronger local English recogniser before fine-tuning. Any training needs separate, rights-cleared training/development/held-out speakers. Do not train on the evaluation benchmark or label hinted predictions as ground truth. Existing lightweight Shruti hints help some terms but do not solve the known misses.
+
+## Runtime interface and Prinshu review — recognition v2
+
+Shruti remains the primary local recognizer. No alternative recognizer or new model dependency is shipped. Model size is a deployment advantage, not evidence of word accuracy. Experimental keyword hints remain confined to the local experiment tool; the runtime does not repair hypotheses into symptom words.
+
+### Additive result contract
+
+`transcribe(wav_path, language='en')` still returns transient text or None, so existing callers remain compatible. New optional `transcribe_detailed(...)` returns exactly `status`, `reason`, and `text`:
+
+- recognized: reason None and raw trimmed text.
+- abstained: reason no_text and text None. This means no usable decoder output; it does NOT establish silence.
+- failed: text None and a fixed reason: disabled, unsupported_language, invalid_audio, excluded_audio, model_unavailable, busy, timeout, decoder_error, invalid_output, worker_unavailable, or runtime_error.
+
+No exceptions, audio paths or transcripts are logged by this interface. Prinshu can adopt the optional interface in a future evaluator revision; his current evaluator still uses the compatible text/None wrapper and therefore still cannot distinguish those failure causes. This does not change the public /voice response or wire ASR into the app.
+
+Workers now reload when the model file is replaced at the same path, and an idle worker is released when ASR is disabled. Disabling does not interrupt an in-flight request. Actual spawned-process tests cover a hung worker and a crashed worker, bounded cleanup and successful subsequent recovery. Failure responses reset the worker instead of reusing a potentially broken decoder.
+
+Validation: 181 selected runtime, intent, safety, voice-adapter, voice-view and API tests passed, with one existing Starlette/httpx deprecation warning. A real local Shruti inference on a synthetic normal-rate English clip returned recognized through the new interface. No human audio was used. These are correctness checks, not an ASR accuracy claim.
+
+### Read-only review of draft PR 7
+
+Reviewed `prinshu/shruti-evaluation` at 0eea5e86843485775663f31cba504f7437cefcc0, against frozen mayank/shruti. Reproduced all 83 focused tests. The same 83 passed in a separate temporary compatibility copy with only our transcriber replaced. No Prinshu files were changed, and nothing was merged.
+
+Confirmed issues for Prinshu:
+
+1. `backend/asr/intent.py:44`: other-speaker filtering applies to any earlier mention in the clause. `My baby is making me anxious` and `They told me I have pain` return neutral, losing the current speaker's concern.
+2. `backend/asr/intent.py:32`: deleting every double-quoted span drops self-description too. `I feel "overwhelmed" today` returns neutral.
+3. `backend/asr/intent.py:41`: skipping entire past-marked clauses drops current worsening. `I had pain yesterday which is worse today` returns neutral.
+4. `tools/evaluate_asr.py:14`: cannot/can't normalize together, but can not does not. The meaning check rejects `I can not cope` when required wording is `cannot cope`, despite equivalent negation. Topic matching also needs a regression for this form.
+
+These findings concern topic selection and evaluation normalization. They do not demonstrate a safety-gate downgrade: the existing gate remains separate and runs first. Keep severity ownership unchanged. Proposed regressions should include both true other-speaker quotations and first-person feelings with quoted words, both resolved past symptoms and current worsening, and all three negated cope forms.
+
+PR: https://github.com/dab1704/LITTLEMOMENTS_CODERED/pull/7
+
+### Cached-output scoring, not human validation
+
+Prinshu's unchanged evaluator was additionally run locally against cached outputs from the existing 160 synthetic development clips. Under his normalization, baseline Shruti WER was 8.62%, with 102/136 literal critical-term references recognized; the fixed experimental broad hints produced WER 6.01%, 124/136 recognized and one false critical-term insertion. These differ slightly from earlier one-off WER normalization and must not be mixed. No meaning annotations were supplied for this replay, so it establishes no meaning-preservation accuracy. No files containing audio paths or reference/hypothesis text are committed.
+
+This is still inadequate evidence for 98–99% real-world recognition. The next accuracy decision needs frozen, independently annotated natural-speech cases from unseen consenting speakers. More synthetic voices are diagnostics, not independent human validation.

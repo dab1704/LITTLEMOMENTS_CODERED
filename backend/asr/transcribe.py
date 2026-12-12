@@ -15,6 +15,7 @@ TIMEOUT_SECONDS = 20
 MAX_TRANSCRIPT_CHARS = 4000
 _lock = threading.Lock()
 _runtime = None
+_runtime_signature = None
 
 
 def store_transcript_enabled():
@@ -34,9 +35,16 @@ def _worker(pipe, model_path):
             try:
                 result = model.transcribe(path, language='en')
                 text = result.get('text')
-                pipe.send(text.strip() if isinstance(text, str) and 0 < len(text.strip()) <= MAX_TRANSCRIPT_CHARS else None)
+                if text is not None and not isinstance(text, str):
+                    pipe.send(_outcome('failed', 'invalid_output'))
+                elif isinstance(text, str) and len(text.strip()) > MAX_TRANSCRIPT_CHARS:
+                    pipe.send(_outcome('failed', 'invalid_output'))
+                elif not text or not text.strip():
+                    pipe.send(_outcome('abstained', 'no_text'))
+                else:
+                    pipe.send(_outcome('recognized', None, text.strip()))
             except Exception:
-                pipe.send(None)
+                pipe.send(_outcome('failed', 'decoder_error'))
     except Exception:
         try:
             pipe.send(False)
@@ -44,6 +52,10 @@ def _worker(pipe, model_path):
             pass
     finally:
         pipe.close()
+
+
+class _ModelUnavailable(RuntimeError):
+    pass
 
 
 class _Runtime:
@@ -70,7 +82,7 @@ class _Runtime:
     def run(self, wav_path, deadline):
         if not self.ready:
             if self.receive(deadline) is not True:
-                raise RuntimeError('ASR runtime unavailable')
+                raise _ModelUnavailable('ASR runtime unavailable')
             self.ready = True
         self.pipe.send(wav_path)
         return self.receive(deadline)
@@ -88,8 +100,9 @@ class _Runtime:
 
 
 def _reset():
-    global _runtime
+    global _runtime, _runtime_signature
     runtime, _runtime = _runtime, None
+    _runtime_signature = None
     if runtime is not None:
         try:
             runtime.close()
@@ -100,47 +113,111 @@ def _reset():
 atexit.register(_reset)
 
 
-def transcribe(wav_path, language='en'):
-    """Return ephemeral text or None. Never updates alerts or imports safety rules.
+def _outcome(status, reason, text=None):
+    # Reason is a fixed code, never exception text, filenames or transcript logs.
+    return {'status': status, 'reason': reason, 'text': text}
 
-    The 20-second budget includes lock wait, lazy model load and inference.
-    Requires PCM16 mono 16 kHz WAV. Call the existing gate on returned text
-    before classifying it. A timeout or failure must not replace a voice result.
+
+def _normalise_response(value):
+    # Accept legacy strings/None so existing test doubles and callers keep working.
+    if isinstance(value, dict):
+        status, reason, text = value.get('status'), value.get('reason'), value.get('text')
+        if status == 'recognized':
+            return _normalise_response(text) if isinstance(text, str) else _outcome('failed', 'invalid_output')
+        if status == 'abstained' and reason == 'no_text' and text is None:
+            return _outcome('abstained', 'no_text')
+        if status == 'failed' and reason in ('decoder_error', 'invalid_output') and text is None:
+            return _outcome('failed', reason)
+        return _outcome('failed', 'invalid_output')
+    if value is None or isinstance(value, str) and not value.strip():
+        return _outcome('abstained', 'no_text')
+    if not isinstance(value, str) or len(value.strip()) > MAX_TRANSCRIPT_CHARS:
+        return _outcome('failed', 'invalid_output')
+    return _outcome('recognized', None, value.strip())
+
+
+def transcribe_detailed(wav_path, language='en'):
+    """Optional evaluation interface. No exception/path data or persistence.
+
+    status is recognized/abstained/failed. no_text does NOT prove silence:
+    it means the decoder returned no usable text. Operational failures have
+    separate fixed reason codes. The legacy transcribe() wrapper is unchanged.
     """
-    global _runtime
-    if os.getenv('ASR_ENABLED', '0') != '1' or language != 'en':
-        return None
+    global _runtime, _runtime_signature
+    if os.getenv('ASR_ENABLED', '0') != '1':
+        if _lock.acquire(blocking=False):
+            try:
+                _reset()
+            finally:
+                _lock.release()
+        return _outcome('failed', 'disabled')
+    if language != 'en':
+        return _outcome('failed', 'unsupported_language')
     deadline = time.monotonic() + TIMEOUT_SECONDS
-    acquired = False
     try:
         path = Path(wav_path).resolve(strict=True)
-        if any(path.parts[index:index + 2] == ('data', 'voice') for index in range(len(path.parts) - 1)):
-            return None
+        if not path.is_file():
+            return _outcome('failed', 'invalid_audio')
+    except Exception:
+        return _outcome('failed', 'invalid_audio')
+    if any(path.parts[index:index + 2] == ('data', 'voice') for index in range(len(path.parts)-1)):
+        return _outcome('failed', 'excluded_audio')
+    try:
         model = Path(os.environ['ASR_MODEL_PATH']).resolve(strict=True)
-        if not model.is_file() or not path.is_file():
-            return None
+        if not model.is_file():
+            return _outcome('failed', 'model_unavailable')
+    except Exception:
+        return _outcome('failed', 'model_unavailable')
+    try:
         with wave.open(str(path), 'rb') as audio:
             if (audio.getnchannels(), audio.getframerate(), audio.getsampwidth(), audio.getcomptype()) != (1, 16000, 2, 'NONE') or not audio.getnframes():
-                return None
-            # Do not trust a WAV header whose declared frames are missing.
+                return _outcome('failed', 'invalid_audio')
             remaining = audio.getnframes()
             while remaining:
+                if time.monotonic() >= deadline:
+                    return _outcome('failed', 'timeout')
                 frames = min(remaining, 16000)
                 if len(audio.readframes(frames)) != frames * 2:
-                    return None
+                    return _outcome('failed', 'invalid_audio')
                 remaining -= frames
+    except Exception:
+        return _outcome('failed', 'invalid_audio')
+    acquired = False
+    try:
         acquired = _lock.acquire(timeout=max(0, deadline-time.monotonic()))
         if not acquired:
-            return None
-        if _runtime is None or _runtime.model_path != str(model):
+            return _outcome('failed', 'busy')
+        status = model.stat()
+        signature = (str(model), status.st_ino, status.st_size, status.st_mtime_ns)
+        if _runtime is None or _runtime.model_path != str(model) or (_runtime_signature is not None and _runtime_signature != signature):
             _reset()
             _runtime = _Runtime(str(model))
-        result = _runtime.run(str(path), deadline)
-        return result.strip() if isinstance(result, str) and 0 < len(result.strip()) <= MAX_TRANSCRIPT_CHARS else None
+            _runtime_signature = signature
+        result = _normalise_response(_runtime.run(str(path), deadline))
+        if result['status'] == 'failed':
+            _reset()
+        return result
+    except _ModelUnavailable:
+        if acquired:
+            _reset()
+        return _outcome('failed', 'model_unavailable')
+    except TimeoutError:
+        if acquired:
+            _reset()
+        return _outcome('failed', 'timeout')
+    except (EOFError, BrokenPipeError, OSError):
+        if acquired:
+            _reset()
+        return _outcome('failed', 'worker_unavailable')
     except Exception:
         if acquired:
             _reset()
-        return None
+        return _outcome('failed', 'runtime_error')
     finally:
         if acquired:
             _lock.release()
+
+
+def transcribe(wav_path, language='en'):
+    """Backward-compatible transient text/None API. Safety gate remains external."""
+    return transcribe_detailed(wav_path, language)['text']
