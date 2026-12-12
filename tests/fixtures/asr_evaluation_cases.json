@@ -1,0 +1,69 @@
+{
+  "cases": [
+    {
+      "case_id": "neg_worry",
+      "text": "I am not worried but I am exhausted",
+      "topic": "tired"
+    },
+    {
+      "case_id": "neg_pain",
+      "text": "I have no pain",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "contrast_pain",
+      "text": "I had no pain but now I have pain",
+      "topic": "physical"
+    },
+    {
+      "case_id": "past_pain",
+      "text": "I had pain last week, now I am fine",
+      "topic": "positive"
+    },
+    {
+      "case_id": "other_pain",
+      "text": "My sister has pain",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "quote_pain",
+      "text": "She said \"I have pain\"",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "cannot_cope",
+      "text": "I cannot cope",
+      "topic": "overwhelmed"
+    },
+    {
+      "case_id": "can_cope",
+      "text": "I can cope",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "painful",
+      "text": "My stitches are painful",
+      "topic": "physical"
+    },
+    {
+      "case_id": "pen",
+      "text": "I found a pen",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "pan",
+      "text": "I washed the pan",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "plane",
+      "text": "The plane is flying",
+      "topic": "neutral"
+    },
+    {
+      "case_id": "concern_positive",
+      "text": "I am exhausted but the baby had a good day",
+      "topic": "tired"
+    }
+  ]
+}
