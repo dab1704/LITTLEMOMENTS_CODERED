@@ -113,7 +113,7 @@ function Queue({ staff, signOut }) {
       <Title size={41}>{t('queue.title')}</Title>
     </Glass>
     {openEmergency > 0 ? <View style={styles.emergency}>
-      <Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
+      <Text style={styles.emergencyKicker}>URGENT ATTENTION</Text><Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text><Pressable accessibilityRole="button" onPress={() => { if (filter === 'queue') { void load(); } else { setRecords(null); setFilter('queue'); } }} style={styles.urgentAction}><Text style={styles.urgentLabel}>Open care queue →</Text></Pressable>
     </View> : null}
     {onCall.length > 0 ? <Text style={[ui.body, { color: palette.ink }]}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
     <View style={styles.filters}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
@@ -264,7 +264,10 @@ const styles = StyleSheet.create({
   record: { padding: 16, gap: 8 },
   recordName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mast: { padding: 22, gap: 14, borderRadius: 24, overflow: 'hidden' },
-  emergency: { padding: 14, backgroundColor: '#FBE9E7', borderRadius: 16 },
+  emergency: { padding: 18, gap: 10, backgroundColor: '#FFF0EF', borderRadius: 22, borderWidth: 1, borderColor: '#D7A09F', borderLeftWidth: 5, borderLeftColor: '#A12C39' },
+  emergencyKicker: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: '#A12C39' },
+  urgentAction: { minHeight: 46, paddingHorizontal: 16, borderRadius: 16, backgroundColor: '#992E3D', justifyContent: 'center', alignItems: 'center' },
+  urgentLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   emergencyText: { fontSize: 16, fontWeight: '700', color: theme.alert },
   priority: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
 });

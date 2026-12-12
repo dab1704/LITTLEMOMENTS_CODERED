@@ -3,7 +3,7 @@ import { Animated, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View }
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useAppearance } from '../appearance';
-import { Action, Glass, Icon, Title, useOneShot } from './Moments';
+import { Action, Glass, GlassSheen, Icon, Title, useOneShot } from './Moments';
 import { MayaPortrait } from './Maya';
 import { Background } from './Screen';
 import { art } from './MomentsArt';
@@ -16,20 +16,20 @@ const tabs = [
   { icon: 'help', label: 'moments.help', href: '/mother/emergency' },
 ];
 
-// Bottom tab bar: four equal columns, a plum line icon on each, the open tab in teal.
+// Bottom tab bar: four equal columns, a plum line icon on each, the open tab in plum.
 export function DiaryNavigation({ active = 'home', openDiary }) {
   const { t } = useTranslation();
-  return <View accessibilityRole="tablist" style={styles.tabs}>
+  return <View accessibilityRole="tablist" style={styles.tabs}><GlassSheen />
     {tabs.map(item => {
       const on = active === item.icon;
-      const color = on ? theme.accent : theme.primary;
+      const color = on ? '#913C79' : '#543047';
       return <Pressable key={item.icon} accessibilityRole="tab" accessibilityLabel={t(item.label)}
         accessibilityState={{ selected: on }} onPress={() => {
           if (on) return;
           if (item.opensDiary && openDiary) openDiary();
           else if (item.icon === 'home') { try { router.dismissAll(); } catch {} router.replace('/mother/home'); } // Today = the one home
-          else router.push(item.opensDiary ? '/mother/diary?entry=write' : item.href);
-        }} style={({ pressed }) => [styles.tab, on && { backgroundColor: theme.softTeal }, pressed && { opacity: .68 }]}>
+          else router.navigate(item.opensDiary ? '/mother/diary?entry=write' : item.href);
+        }} style={({ pressed }) => [styles.tab, on && { backgroundColor: 'rgba(231,188,220,.54)', borderWidth: 1, borderColor: 'rgba(255,255,255,.9)' }, pressed && { opacity: .68 }]}>
         <Icon name={item.icon} color={color} size={22} />
         <Text numberOfLines={1} style={{ color, fontSize: 12, fontFamily: on ? fonts.bold : fonts.body, textAlign: 'center' }}>{t(item.label)}</Text>
       </Pressable>;
@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   mayaBody: { fontSize: 14, lineHeight: 18 },
   mayaLink: { fontWeight: '700', flexShrink: 1 },
   mayaButton: { minHeight: 38, flexDirection: 'row', gap: 5, alignItems: 'center', alignSelf: 'flex-start' },
-  tabs: { flexDirection: 'row', padding: 6, gap: 4, borderRadius: 28, backgroundColor: theme.card, borderWidth: 1, borderColor: theme.border, ...shadow },
+  tabs: { flexDirection: 'row', padding: 6, gap: 4, borderRadius: 28, backgroundColor: 'rgba(255,255,255,.78)', borderWidth: 1, borderColor: 'rgba(255,255,255,.95)', ...shadow },
   tab: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3, borderRadius: 22, paddingHorizontal: 2 },
   modal: { flex: 1, backgroundColor: 'rgba(46,26,38,.45)', padding: 17, paddingTop: 64, paddingBottom: 35 },
   drawer: { width: '83%', maxWidth: 335, flex: 1 },

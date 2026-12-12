@@ -1,3 +1,4 @@
+import { ArtworkImage } from './ArtworkImage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEventListener } from 'expo';
 import { VideoView, useVideoPlayer } from 'expo-video';
@@ -166,7 +167,7 @@ function JournalFilm({ closing = false, onDone }) {
     return () => clearTimeout(timeout);
   }, [closing, finish, opacity]);
   return <Animated.View style={[styles.film, { opacity }]} accessibilityViewIsModal accessibilityLabel={closing ? 'Closing diary' : t('moments.journalOpening')}>
-    <Image source={closing ? journalLast : journalPoster} style={styles.filmView} resizeMode="cover" />
+    <ArtworkImage source={closing ? journalLast : journalPoster} style={styles.filmView} resizeMode="cover" />
     <VideoView player={player} style={[styles.filmView, { opacity: ready ? 1 : 0 }]} nativeControls={false} playsInline
       contentFit="cover" surfaceType="textureView" onFirstFrameRender={() => setReady(true)} />
     {!closing ? <Pressable accessibilityRole="button" onPress={finish} style={styles.skip}>
