@@ -5,9 +5,8 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from 'expo-audio';
-import { File } from 'expo-file-system';
 import { Link, useFocusEffect, useRouter } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from '../../store';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,6 +16,7 @@ import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
 import { useSession } from '../../session';
+import { deleteRecording, recordingSize } from '../../recording-file';
 import { SendProblem } from '../../components/SendProblem';
 import { Icon } from '../../components/Moments';
 import { MayaPortrait } from '../../components/Maya';
@@ -28,15 +28,6 @@ import en from '../../locales/en.json';
 const MINIMUM_SECONDS = 15;
 // made once, outside the screen, so the recorder is not rebuilt on every update
 const OPTIONS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }; // .m4a
-
-function deleteFile(uri) {
-  if (!uri) return;
-  try {
-    new File(uri).delete();
-  } catch {
-    // already gone
-  }
-}
 
 // Which recorded Maya line goes with a reply. Recordings only, never text-to-speech here.
 const REPLY_AUDIO = { reply_help: 'help', reply_unclear: 'unclear' };   // every other reply: 'accepted'
@@ -133,7 +124,7 @@ export default function Talk() {
   useEffect(() => () => {
     void (async () => {
       try { if (fileUri.current && !stopped.current) await recorder.stop(); } catch {}
-      deleteFile(fileUri.current);
+      deleteRecording(fileUri.current);
     })();
   }, [recorder]);
 
@@ -229,7 +220,7 @@ export default function Talk() {
     }
     const uri = recorder.uri || fileUri.current;
     let size = 0;
-    try { size = uri ? new File(uri).size ?? 0 : 0; } catch (error) { console.warn('[talk] file check failed', error); }
+    try { size = uri ? await recordingSize(uri) : 0; } catch (error) { console.warn('[talk] file check failed', error); }
     if (!(size > 0)) {
       const problem = new Error('recording file is missing or empty');
       problem.kind = 'recording';
@@ -249,14 +240,14 @@ export default function Talk() {
         const motherId = mother?.id || (await SecureStore.getItemAsync('motherId'));
         const token = mother?.token || (await SecureStore.getItemAsync('motherToken'));
         if (!motherId || !token) {
-          deleteFile(fileUri.current); // never keep a recording we cannot send
+          deleteRecording(fileUri.current); // never keep a recording we cannot send
           fileUri.current = null;
           setPhase('idle');
           setProblem({ error: { status: 401 } }); // no saved login: only signing in can fix it
           return;
         }
         const result = await sendVoice(motherId, fileUri.current, false, 'talk', true, token);
-        deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
+        deleteRecording(fileUri.current); // uploaded, so the phone keeps nothing
         console.warn('[talk] response', { usable: result.usable, heard: result.heard, reply_key: result.reply_key }); // no text, only the key
         fileUri.current = null;
         setCheckInEarly(!!result.checkin_early);

@@ -1,7 +1,7 @@
 // The mother's PIN. It only locks the diary on THIS phone: nothing is sent to the server.
 // We keep a salted hash (never the PIN) in secure storage, and lock for 5 minutes after 5 wrong tries.
 import * as Crypto from 'expo-crypto';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './store';
 
 const SALT = 'motherPinSalt';
 const HASH = 'motherPinHash';

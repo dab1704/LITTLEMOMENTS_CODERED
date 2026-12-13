@@ -2,11 +2,12 @@ import { GlassSheen } from '../../components/Moments';
 // "Find care near you": clinics a mother can call. We cannot contact the clinic for her.
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { getClinics } from '../../../api';
 import { Heading, Page, type } from '../../components/auth';
 import { useSession } from '../../session';
+import { openPhoneLink } from '../../call';
 import { fonts, shadow, sizes, theme } from '../../theme';
 
 export default function FindCare() {
@@ -29,7 +30,7 @@ export default function FindCare() {
   const call = async (phone) => {
     setCallError(false);
     try {
-      await Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`);
+      await openPhoneLink(`tel:${phone.replace(/[^\d+]/g, '')}`);
     } catch {
       setCallError(true);
     }

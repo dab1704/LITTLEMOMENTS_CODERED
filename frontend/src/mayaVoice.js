@@ -9,22 +9,8 @@
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useSyncExternalStore } from 'react';
 
+import { CLIPS } from './mayaClips';
 import { speak, stopSpeaking } from './speech';
-
-// key -> the recording. A static map, because Metro must see every require().
-const CLIPS = {
-  open: require('../assets/maya/open.m4a'),
-  accepted: require('../assets/maya/accepted.m4a'),
-  unclear: require('../assets/maya/unclear.m4a'),
-  short: require('../assets/maya/short.m4a'),
-  failed: require('../assets/maya/failed.m4a'),
-  checkin: require('../assets/maya/checkin.m4a'),
-  welcome: require('../assets/maya/welcome.m4a'),
-  privacy: require('../assets/maya/privacy.m4a'),
-  ready: require('../assets/maya/ready.m4a'),
-  help: require('../assets/maya/help.m4a'),
-  understand: require('../assets/maya/understand.m4a'),
-};
 
 // The exact words of each recording. Screens show this text whenever its clip plays.
 export const MAYA_TEXT = {
@@ -137,6 +123,7 @@ function playOne(key, mine) {
     try {
       if (mine !== run) return end(); // stopped while we were getting ready
       releasePlayer(); // never two players
+      if (!CLIPS[key]) return fallback(); // no recording (the web demo): say the words
       player = createAudioPlayer(CLIPS[key]);
       activePlayer = player;
       subscription = player.addListener('playbackStatusUpdate', (status) => {
@@ -157,7 +144,7 @@ function playOne(key, mine) {
 // Resolves when she has finished, was stopped, or is muted or blocked. Never throws.
 export async function playMaya(keys, options = {}) {
   try {
-    const list = [].concat(keys).filter((key) => CLIPS[key]);
+    const list = [].concat(keys).filter((key) => MAYA_TEXT[key]);
     stopMaya(); // only one at a time: starting a clip stops the previous one
     if (!list.length || muted || blocked || options.silent) return;
     const mine = run;

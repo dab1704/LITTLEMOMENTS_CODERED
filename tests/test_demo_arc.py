@@ -133,8 +133,9 @@ def test_no_audio_or_path_fields_are_stored():
     assert not {"audio", "path", "uri", "transcript", "name"} & {c.name for c in VoiceMeasure.__table__.columns}
 
 
-def test_demo_real_is_enrolled_with_no_clips_and_no_alerts(db):
+def test_demo_real_is_enrolled_with_no_clips_and_no_alerts(db, monkeypatch, tmp_path):
     from backend.seed_demo import REAL_MOTHER, seed_real_mother
+    monkeypatch.setattr("backend.seed_demo.REAL_VOICE_FILE", tmp_path / "no-file.json")   # without the saved voice file
     with Session(db) as session:
         seed_real_mother(session)
         seed_real_mother(session)                      # twice: nothing changes

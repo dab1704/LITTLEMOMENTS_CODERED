@@ -6,6 +6,12 @@ def demo_mode(env=os.environ):
     return env.get("MINDMOM_DEMO") == "1"
 
 
+def allowed_origins(env=os.environ):
+    """Websites that may call the API: ALLOWED_ORIGINS, comma-separated. Unset = any (local development)."""
+    origins = [o.strip().rstrip("/") for o in env.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+    return origins or ["*"]
+
+
 def escalate_minutes(env=os.environ):
     """EMERGENCY alerts: minutes "open" before escalating. MONITOR never escalates."""
     return int(env.get("ESCALATE_AFTER_MINUTES") or (1 if demo_mode(env) else 10))

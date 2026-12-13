@@ -1,7 +1,7 @@
 // Diary: only the writing page. (Voice messages for baby live in baby-diary.js and are never sent.) Home is mother/home.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from '../../store';
 import { Alert } from 'react-native';
 import { sendDiary } from '../../../api';
 import { PaperDiary } from '../../components/PaperDiary';

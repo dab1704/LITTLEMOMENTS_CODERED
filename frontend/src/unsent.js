@@ -1,5 +1,5 @@
 // The phone's copy of unsent text (secure storage). The logic is in unsent-core.js.
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './store';
 
 import { createUnsent } from './unsent-core';
 

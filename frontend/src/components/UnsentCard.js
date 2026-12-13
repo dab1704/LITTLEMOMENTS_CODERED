@@ -2,7 +2,7 @@
 // Her own items (same id) are offered directly. After a new sign-up or a new code the id is different,
 // so we ask "did you write it?" and never show the words: someone else may be holding this phone.
 import { router, useFocusEffect } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from '../store';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 

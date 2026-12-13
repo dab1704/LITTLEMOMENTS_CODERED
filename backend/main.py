@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, community, loop, mother_context, sncu, voice_adapter, voice_trend
+from backend import auth, community, config, loop, mother_context, sncu, startup, voice_adapter, voice_trend
 from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
@@ -96,8 +96,11 @@ class AnswerIn(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app):
+    new_database = startup.database_missing()      # ask BEFORE create_tables makes the file
     create_tables()
+    startup.seed_if_new(new_database)              # demo mode only: the public demo disk is wiped on restart
     log_available_languages()
+    startup.warm_up_asr()                          # only when ASR_ENABLED=1
     timer = asyncio.create_task(escalation_timer())
     yield
     timer.cancel()
@@ -107,8 +110,8 @@ async def lifespan(app):
 
 app = FastAPI(title="MindMom diary API", lifespan=lifespan)
 
-# DEV ONLY: any website may call this API. Restrict this before real use.
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# Set ALLOWED_ORIGINS to the web app's address. Unset = any website (local development only).
+app.add_middleware(CORSMiddleware, allow_origins=config.allowed_origins(), allow_methods=["*"], allow_headers=["*"])
 
 
 app.include_router(auth.router)

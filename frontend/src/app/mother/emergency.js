@@ -2,7 +2,8 @@ import { BrandMark } from '../../components/BrandMark';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { openPhoneLink } from '../../call';
+import { StyleSheet, Text, View } from 'react-native';
 import { Back, Button, Heading, Message, Screen, colors, ui } from '../../components/Screen';
 import { emergencyContacts, useSession } from '../../session';
 import { theme } from '../../theme';
@@ -17,7 +18,7 @@ export default function Emergency() {
     setCallError('');
     if (!/^\+?[0-9]{3,15}$/.test(number)) return setCallError(t('emergency.callError'));
     try {
-      await Linking.openURL(`tel:${number}`);
+      await openPhoneLink(`tel:${number}`);
     } catch {
       setCallError(t('emergency.callError'));
     }
