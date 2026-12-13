@@ -221,6 +221,7 @@ def add_voice_clip(
     audio: Annotated[UploadFile, File()],
     source: Annotated[str, Form()] = "talk",      # "talk" or "baby" (a copy of a baby-diary message)
     recorded_at: Annotated[str | None, Form()] = None,      # DEMO ONLY (MINDMOM_DEMO=1); ignored otherwise
+    listen: Annotated[bool, Form()] = False,      # true only from the Talk screen: also turn her words into text
     session: Session = Depends(get_session),
 ):
     if source not in ("talk", "baby"):
@@ -233,7 +234,7 @@ def add_voice_clip(
                 shutil.copyfileobj(audio.file, f)
             wav = convert_to_wav(path, folder)
             when = voice_adapter.demo_recorded_at(mother_id, recorded_at)      # None unless demo mode
-            result = voice_adapter.process_voice(session, mother_id, wav, now=when, source=source)
+            result = voice_adapter.process_voice(session, mother_id, wav, now=when, source=source, listen=listen)
         except ValueError as error:
             raise HTTPException(400, str(error))
         except ImportError:

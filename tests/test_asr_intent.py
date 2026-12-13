@@ -6,7 +6,7 @@ import wave
 import pytest
 
 from backend.asr.intent import classify
-from backend.asr.replies import REPLIES, REVIEW_STATUS, reply_for
+from backend.asr.replies import REPLIES, REPLY_VERSIONS, REVIEW_STATUS, TOPIC_REPLIES, reply_for
 from backend.safety.rules import combine
 
 asr = importlib.import_module('backend.asr.transcribe')
@@ -59,7 +59,7 @@ def test_help_copy_overrides_topic(level, topic):
 def test_unknown_reply_and_level_fail_closed():
     assert reply_for('unknown', 'ROUTINE') == 'reply_unclear'
     assert reply_for('positive', 'typo') == 'reply_unclear'
-    assert REVIEW_STATUS == 'awaiting_debangshu_and_shreyas'
+    assert REVIEW_STATUS == 'approved_by_debangshu_for_demo'
 
 
 @pytest.fixture
@@ -131,3 +131,14 @@ def test_lock_contention_abstains(wav_and_model, monkeypatch):
         assert asr.transcribe(wav_and_model[0]) is None
     finally:
         asr._lock.release()
+
+
+def test_reply_versions_match_the_phone_texts_and_the_main_text_is_the_first():
+    """frontend/src/locales/en.json talk.replies holds the same versions, in the same order, as arrays."""
+    import json
+    from pathlib import Path
+    phone = json.loads((Path(__file__).parent.parent / "frontend/src/locales/en.json").read_text(encoding="utf8"))["talk"]["replies"]
+    assert phone == REPLY_VERSIONS
+    assert all(REPLIES[key] == versions[0] for key, versions in REPLY_VERSIONS.items())
+    assert set(TOPIC_REPLIES.values()) | {"reply_help"} == set(REPLIES)      # the reply_key names did not change
+    assert [len(REPLY_VERSIONS[k]) for k in ("reply_tired", "reply_worried", "reply_low_mood")] == [2, 2, 2]

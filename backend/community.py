@@ -20,8 +20,12 @@ from sqlalchemy.orm import Session
 from backend import config
 from backend.checkin.form import LANGUAGES
 from backend.checkin.mother_session import current_mother, issue_token
-from backend.auth import require_role
-from backend.db import COMMUNITY, AuditLog, Mother, get_session, now
+from backend.auth import current_staff, require_role
+from backend.db import (COMMUNITY, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, TalkListen, VoiceMeasure, get_session,
+                        now)
+from backend.postpartum import days_postpartum
+from backend.safety.rules import combine
+from backend.talk_topics import talk_topics
 from backend.enrol import new_mother_id
 
 log = logging.getLogger(__name__)
@@ -148,6 +152,66 @@ def set_first_name(body: FirstNameIn, mother_id: str = Depends(current_mother),
     session.add(AuditLog(who=mother_id, what="first name set" if body.first_name else "first name cleared"))
     session.commit()
     return {"first_name": mother.first_name}
+
+
+# --- staff: the Self-joined tab ---
+
+RECENT_DAYS = 14
+
+
+def recent_level(session, mother_id, when):
+    """The highest level among her last 14 days of diary entries, check-ins and spoken-word results.
+
+    For display only. No alert is made for a self-joined mother, and this changes nothing.
+    """
+    since = when - timedelta(days=RECENT_DAYS)
+    levels = [*session.scalars(select(DiaryEntry.level).where(DiaryEntry.mother_id == mother_id, DiaryEntry.created_at > since)),
+              *session.scalars(select(EpdsResult.level).where(EpdsResult.mother_id == mother_id, EpdsResult.created_at > since)),
+              *session.scalars(select(TalkListen.gate_level).where(TalkListen.mother_id == mother_id,
+                                                                   TalkListen.created_at > since, TalkListen.gate_level.is_not(None)))]
+    return combine(levels)
+
+
+def latest_activity(session, mother_id):
+    """The date of her newest diary entry, check-in, voice clip or Talk clip, or None."""
+    newest = [session.scalar(select(func.max(column)).where(owner == mother_id)) for column, owner in (
+        (DiaryEntry.created_at, DiaryEntry.mother_id), (EpdsResult.created_at, EpdsResult.mother_id),
+        (VoiceMeasure.recorded_at, VoiceMeasure.mother_id), (TalkListen.created_at, TalkListen.mother_id))]
+    newest = [moment for moment in newest if moment is not None]
+    return max(newest).date().isoformat() if newest else None
+
+
+def self_joined_row(session, mother, when):
+    row = {"mother_id": mother.id, "self_joined": True, "level": recent_level(session, mother.id, when),
+           "latest_activity": latest_activity(session, mother.id), "days_postpartum": days_postpartum(mother, when.date()),
+           "talk_topics": talk_topics(session, mother.id, when)}
+    if mother.first_name:      # only if she chose to show it
+        row["first_name"] = mother.first_name
+    return row
+
+
+@router.get("/staff/community/mothers", dependencies=[Depends(current_staff)])
+def self_joined_mothers(session: Session = Depends(get_session)):
+    """Every self-joined mother, newest activity first. Counts and labels only: no words, no audio."""
+    when = now()
+    mothers = session.scalars(select(Mother).where(Mother.cohort == COMMUNITY)).all()
+    rows = [self_joined_row(session, mother, when) for mother in mothers]
+    return sorted(rows, key=lambda row: (row["latest_activity"] or "", row["mother_id"]), reverse=True)
+
+
+@router.get("/staff/community/mothers/{mother_id}", dependencies=[Depends(current_staff)])
+def self_joined_detail(mother_id: str, session: Session = Depends(get_session)):
+    """One self-joined mother: the row, her alerts (there are none by design) and her questionnaire results."""
+    mother = session.get(Mother, mother_id)
+    if mother is None or mother.cohort != COMMUNITY:
+        raise HTTPException(404, "Mother not found")
+    alerts = session.scalars(select(Alert).where(Alert.mother_id == mother_id).order_by(Alert.id.desc())).all()
+    results = session.scalars(select(EpdsResult).where(EpdsResult.mother_id == mother_id)
+                              .order_by(EpdsResult.created_at.desc())).all()
+    return {**self_joined_row(session, mother, now()),
+            "alerts": [{"id": a.id, "level": a.level, "status": a.status, "created_at": a.created_at.isoformat() + "Z"} for a in alerts],
+            "questionnaires": [{"created_at": r.created_at.isoformat() + "Z", "total": r.total,
+                                "item10_points": r.item10_points, "level": r.level} for r in results]}
 
 
 @router.get("/staff/community/summary", dependencies=[Depends(require_role("nurse", "asha", "doctor"))])
