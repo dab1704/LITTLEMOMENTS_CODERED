@@ -1,0 +1,1035 @@
+{
+  "scope": "synthetic_development_only_not_human_or_clinical_accuracy",
+  "unique_scripts": 40,
+  "voices": [
+    "Aman",
+    "Tara"
+  ],
+  "conditions": [
+    "quiet",
+    "simulated_noise_10db"
+  ],
+  "variants": {
+    "baseline": {
+      "clips": 160,
+      "observed_predictions": 160,
+      "word_edits": 89,
+      "reference_words": 1036,
+      "wer": 0.0859073359073359,
+      "exact_clips": 104,
+      "negation_reference_cases": 44,
+      "cases_losing_reference_negator_token": 0,
+      "by_condition": {
+        "quiet": {
+          "errors": 36,
+          "words": 518
+        },
+        "simulated_noise_10db": {
+          "errors": 53,
+          "words": 518
+        }
+      },
+      "terms": {
+        "pain": {
+          "mentions": 16,
+          "recognised": 6,
+          "negative_clips": 144,
+          "insertions": 0
+        },
+        "painful": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "headache": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "dizzy": {
+          "mentions": 8,
+          "recognised": 0,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "bleeding": {
+          "mentions": 8,
+          "recognised": 0,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "breathing": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "tired": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "exhausted": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleep": {
+          "mentions": 4,
+          "recognised": 2,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleeping": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "worried": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "anxious": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "cope": {
+          "mentions": 12,
+          "recognised": 9,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "overwhelmed": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "alone": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "feeding": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "hopeless": {
+          "mentions": 8,
+          "recognised": 7,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "stitches": {
+          "mentions": 8,
+          "recognised": 6,
+          "negative_clips": 152,
+          "insertions": 0
+        }
+      },
+      "failure_case_ids": [
+        {
+          "case_id": "aman_01_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_01_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_03_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_03_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_04_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_04_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_07_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_09_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_12_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_12_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_23_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "aman_24_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_24_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_25_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_26_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_26_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_27_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_27_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_30_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_30_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_37_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_39_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_01_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_01_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_03_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_03_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_04_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_08_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_22_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "tara_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_23_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_24_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_24_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_25_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_26_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_26_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_27_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_27_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "tara_30_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_32_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_32_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_36_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_37_quiet",
+          "word_edits": 3
+        },
+        {
+          "case_id": "tara_37_noise",
+          "word_edits": 3
+        }
+      ]
+    },
+    "narrow": {
+      "clips": 160,
+      "observed_predictions": 160,
+      "word_edits": 82,
+      "reference_words": 1036,
+      "wer": 0.07915057915057915,
+      "exact_clips": 108,
+      "negation_reference_cases": 44,
+      "cases_losing_reference_negator_token": 0,
+      "by_condition": {
+        "quiet": {
+          "errors": 33,
+          "words": 518
+        },
+        "simulated_noise_10db": {
+          "errors": 49,
+          "words": 518
+        }
+      },
+      "terms": {
+        "pain": {
+          "mentions": 16,
+          "recognised": 12,
+          "negative_clips": 144,
+          "insertions": 0
+        },
+        "painful": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "headache": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "dizzy": {
+          "mentions": 8,
+          "recognised": 0,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "bleeding": {
+          "mentions": 8,
+          "recognised": 0,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "breathing": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "tired": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "exhausted": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleep": {
+          "mentions": 4,
+          "recognised": 2,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleeping": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "worried": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "anxious": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "cope": {
+          "mentions": 12,
+          "recognised": 9,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "overwhelmed": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "alone": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "feeding": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "hopeless": {
+          "mentions": 8,
+          "recognised": 7,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "stitches": {
+          "mentions": 8,
+          "recognised": 6,
+          "negative_clips": 152,
+          "insertions": 0
+        }
+      },
+      "failure_case_ids": [
+        {
+          "case_id": "aman_01_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_01_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_04_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_04_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_07_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_09_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_12_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_12_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_23_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "aman_24_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_24_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_25_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_26_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_26_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_27_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_27_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_30_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_30_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_37_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_39_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_01_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_01_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_03_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_08_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_22_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "tara_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_23_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_24_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_24_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_25_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_26_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_26_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_27_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_27_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "tara_30_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_32_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_32_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_36_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_37_quiet",
+          "word_edits": 3
+        },
+        {
+          "case_id": "tara_37_noise",
+          "word_edits": 3
+        }
+      ]
+    },
+    "broad": {
+      "clips": 160,
+      "observed_predictions": 160,
+      "word_edits": 62,
+      "reference_words": 1036,
+      "wer": 0.059845559845559844,
+      "exact_clips": 122,
+      "negation_reference_cases": 44,
+      "cases_losing_reference_negator_token": 0,
+      "by_condition": {
+        "quiet": {
+          "errors": 27,
+          "words": 518
+        },
+        "simulated_noise_10db": {
+          "errors": 35,
+          "words": 518
+        }
+      },
+      "terms": {
+        "pain": {
+          "mentions": 16,
+          "recognised": 12,
+          "negative_clips": 144,
+          "insertions": 0
+        },
+        "painful": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "headache": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "dizzy": {
+          "mentions": 8,
+          "recognised": 5,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "bleeding": {
+          "mentions": 8,
+          "recognised": 4,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "breathing": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "tired": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "exhausted": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleep": {
+          "mentions": 4,
+          "recognised": 3,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "sleeping": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "worried": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "anxious": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "cope": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "overwhelmed": {
+          "mentions": 4,
+          "recognised": 4,
+          "negative_clips": 156,
+          "insertions": 0
+        },
+        "alone": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 0
+        },
+        "feeding": {
+          "mentions": 12,
+          "recognised": 12,
+          "negative_clips": 148,
+          "insertions": 1
+        },
+        "hopeless": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        },
+        "stitches": {
+          "mentions": 8,
+          "recognised": 8,
+          "negative_clips": 152,
+          "insertions": 0
+        }
+      },
+      "failure_case_ids": [
+        {
+          "case_id": "aman_01_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_01_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_04_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_04_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_12_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_23_noise",
+          "word_edits": 3
+        },
+        {
+          "case_id": "aman_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_26_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_26_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_27_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_30_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_30_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "aman_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_37_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "aman_39_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_01_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_01_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_03_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_23_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_23_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_25_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_25_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_26_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_26_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_29_noise",
+          "word_edits": 4
+        },
+        {
+          "case_id": "tara_32_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_32_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_quiet",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_33_noise",
+          "word_edits": 1
+        },
+        {
+          "case_id": "tara_36_quiet",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_36_noise",
+          "word_edits": 2
+        },
+        {
+          "case_id": "tara_37_quiet",
+          "word_edits": 3
+        },
+        {
+          "case_id": "tara_37_noise",
+          "word_edits": 3
+        }
+      ]
+    }
+  },
+  "non_speech_controls": {
+    "count": 7,
+    "heard_count": 2,
+    "unexpected_text_case_ids": [
+      "modulated_tone",
+      "tones"
+    ]
+  },
+  "candidate_settings": {
+    "baseline": [],
+    "narrow": [
+      "pain",
+      "headache"
+    ],
+    "broad": [
+      "pain",
+      "headache",
+      "dizzy",
+      "bleeding",
+      "breathing",
+      "tired",
+      "exhausted",
+      "sleep",
+      "worried",
+      "anxious",
+      "cope",
+      "overwhelmed",
+      "alone",
+      "feeding",
+      "hopeless",
+      "stitches"
+    ]
+  },
+  "non_speech_controls_broad_hints": {
+    "count": 7,
+    "heard_count": 2,
+    "unexpected_text_case_ids": [
+      "modulated_tone",
+      "tones"
+    ]
+  }
+}
