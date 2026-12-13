@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { deleteMessage, listMessages } from '../../baby-diary';
+import { stopMaya } from '../../mayaVoice';
 import { Heading, Page, PrimaryButton, type } from '../../components/auth';
 import { Icon } from '../../components/Moments';
 import { useSession } from '../../session';
@@ -32,6 +33,7 @@ export default function BabyDiary() {
 
   const toggle = (item) => {
     if (current === item.name && status.playing) return player.pause();
+    stopMaya(); // one voice at a time: Maya is silent while her own message plays
     if (current !== item.name) { player.replace(item.uri); setCurrent(item.name); }
     else if (status.didJustFinish) player.seekTo(0);
     player.play();

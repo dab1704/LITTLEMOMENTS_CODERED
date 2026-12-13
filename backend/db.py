@@ -52,6 +52,8 @@ class Mother(Base):
     age_band: Mapped[str | None]
     first_baby: Mapped[str | None]      # yes / no
     baby_location: Mapped[str | None]   # home / hospital / sncu
+    # her FIRST name, only if she switched "Show my first name on my record" on. Never used by any safety code.
+    first_name: Mapped[str | None]
 
 
 class DiaryEntry(Base):
@@ -240,6 +242,7 @@ NEW_COLUMNS = {"mothers": {
     "age_band": "VARCHAR",
     "first_baby": "VARCHAR",
     "baby_location": "VARCHAR",
+    "first_name": "VARCHAR",
 }, "alerts": {
     "kind": "VARCHAR",
     "stale": "BOOLEAN NOT NULL DEFAULT 0",

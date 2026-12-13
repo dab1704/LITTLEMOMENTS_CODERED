@@ -12,7 +12,7 @@ import { Background, Button, Message, Screen, ui } from './Screen';
 import { fonts, theme } from '../theme';
 
 const length = 45;
-const minimumSeconds = 15;
+const defaultMinimum = 15;
 const quietTrace = Array(length).fill(0.05);
 const options = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
@@ -139,7 +139,9 @@ function Trace({ trace, active, reduced, width, height }) {
 
 // The optional props let the welcome flow reuse this screen with its own words: title, description,
 // guide, backLabel ("Not now"), unclearText, and onUnusable (called when a clip could not be used).
-export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable }) {
+// Local mode (the baby diary): pass onRecorded({ uri, seconds }) and minimumSeconds={0}. The finished recording
+// is handed to the caller at once. Nothing is sent from here, and the caller owns (and deletes) the file.
+export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable, onRecorded, onDiscard, minimumSeconds = defaultMinimum }) {
   const { t } = useTranslation();
   const { palette } = useAppearance();
   const recorder = useAudioRecorder(options);
@@ -198,6 +200,8 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
         setTrace(quietTrace);
         setPhase('idle');
         if (reason !== 'cancel') setIssue(t('voice.tooShort'));
+      } else if (onRecorded) {
+        await onRecorded({ uri, seconds: recordedSeconds }); // local mode: the caller keeps it NOW (before this recorder is released); no review, no upload
       } else {
         pendingClip.current = uri;
         setClip({ uri, seconds: recordedSeconds });
@@ -210,7 +214,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
       lock.current = false;
     }
-  }, [recorder, recording, t]);
+  }, [recorder, recording, t, onRecorded, minimumSeconds]);
 
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
@@ -255,7 +259,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
   function discard() {
     if (clip) remove(clip.uri);
     pendingClip.current = null;
-    onBack();
+    (onDiscard ?? onBack)(); // Discard can have its own handler (the welcome flow makes it silent)
   }
 
   async function submit() {
@@ -316,7 +320,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: palette.ink }]}>{label}</Text>
         {phase === 'idle' && !clip ? <>
           <Text style={[styles.hint, { color: palette.quiet }]}>{description ?? t('voice.description')}</Text>
-          <Text style={[styles.hint, { color: palette.quiet }]}>{guide ?? t('voice.guide')}</Text>
+          {guide !== null ? <Text style={[styles.hint, { color: palette.quiet }]}>{guide ?? t('voice.guide')}</Text> : null}
         </> : null}
         <Text accessibilityLabel={t('voice.elapsed', { count: seconds })} style={[styles.timer, { color: palette.ink }]}>{clock(seconds)}</Text>
         <View pointerEvents="none" style={{ height: Math.min(345, size.height * .44) }} />

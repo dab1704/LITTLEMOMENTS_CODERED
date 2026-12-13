@@ -1,0 +1,4 @@
+# voice recordings are never committed (demo clips live outside the repo)
+*.wav
+*.ogg
+demo_voice/

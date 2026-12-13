@@ -61,6 +61,14 @@ export async function listMessages(motherId) {
     .sort((a, b) => (a.name < b.name ? 1 : -1));
 }
 
+// Change the label of a saved message ('talking' or 'singing').
+export async function setKind(motherId, name, kind) {
+  const dir = folder(motherId);
+  const index = await readIndex(dir);
+  if (index[name]) index[name].kind = kind === 'singing' ? 'singing' : 'talking';
+  await writeIndex(dir, index);
+}
+
 export async function deleteMessage(motherId, name) {
   const dir = folder(motherId);
   const file = new File(dir, name);

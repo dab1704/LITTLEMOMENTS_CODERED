@@ -4,23 +4,22 @@ import {
   requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
-  useAudioRecorderState,
 } from 'expo-audio';
 import { File } from 'expo-file-system';
-import { Link, useRouter } from 'expo-router';
+import { Link, useFocusEffect, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
 import { useSession } from '../../session';
 import { Icon } from '../../components/Moments';
-import Character from '../../components/talk/Character';
-import Glow from '../../components/talk/Glow';
+import { MayaPortrait } from '../../components/Maya';
+import { emptyWave, VoiceWave } from '../../components/talk/Glow';
 import { isMayaMuted, MAYA_TEXT, playMaya, setMayaBlocked, setMayaMuted, stopMaya } from '../../mayaVoice';
 import { fonts, sizes, theme } from '../../theme';
 
@@ -37,8 +36,20 @@ function deleteFile(uri) {
   }
 }
 
+// What went wrong when sending, in plain words. Only a real network failure may say "connection".
+const WORDS = {
+  network: "Couldn't reach the server. Check your connection.",
+  recording: 'Something went wrong saving your recording. Please try again.',
+  server: 'The server had a problem. Please try again.',
+};
+function whatWentWrong(error) {
+  if (error?.kind === 'recording') return 'recording';          // the recorder or the file (see finishRecording)
+  if (typeof error?.status === 'number') return error.status >= 500 ? 'server' : 'recording'; // 4xx: the server could not use the file
+  return 'network';                                              // fetch itself failed: no answer at all
+}
+
 // microphone level in decibels (about -160 silent, 0 very loud) to 0..1
-const loudness = (db) => Math.min(1, Math.max(0, ((db ?? -160) + 50) / 40));
+const loudness = (db) => Number.isFinite(db) ? Math.pow(Math.min(1, Math.max(0, (db + 52) / 40)), .8) : 0;
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -69,7 +80,7 @@ export default function Talk() {
   }, [mother, router]);
   const reduceMotion = useReducedMotion();
   const recorder = useAudioRecorder(OPTIONS);
-  const recorderState = useAudioRecorderState(recorder, 80);
+
 
   // idle, recording, paused, sending, failed, sent, unclear
   const [phase, setPhase] = useState('idle');
@@ -81,7 +92,7 @@ export default function Talk() {
   const [readAloud, setReadAloud] = useState(!isMayaMuted()); // she can mute Maya
   const spokenId = useRef(0); // the last line Maya has started to say, so she never repeats it
   const level = useSharedValue(0);
-  const smoothed = useRef(0);
+  const samples = useSharedValue(emptyWave());
   const fileUri = useRef(null);
   const stopped = useRef(false); // the recording is finished and saved to the file
   const busy = useRef(false); // stops a double tap starting two actions
@@ -90,30 +101,48 @@ export default function Talk() {
   const seconds = Math.floor(millis / 1000);
   const longEnough = seconds >= MINIMUM_SECONDS;
 
-  // follow the timer and the voice level while recording
+  // Poll native metering without re-rendering the screen on each audio sample.
   useEffect(() => {
-    if (recording) setMillis(recorderState.durationMillis);
-    const target = recording ? loudness(recorderState.metering) : 0;
-    // rise quickly, fall slowly, so the glow does not flicker
-    const speed = target > smoothed.current ? 0.5 : 0.2;
-    smoothed.current += (target - smoothed.current) * speed;
-    level.value = withTiming(smoothed.current, { duration: 80 });
-  }, [recording, recorderState, level]);
+    if (!recording) { level.value = 0; samples.value = emptyWave(); return; }
+    let lastSecond = -1;
+    const tick = () => {
+      try {
+        const status = recorder.getStatus();
+        const duration = status.durationMillis || 0;
+        const second = Math.floor(duration / 1000);
+        if (second !== lastSecond) { lastSecond = second; setMillis(duration); }
+        const value = status.isRecording ? loudness(status.metering) : 0;
+        level.value = value;
+        samples.value = [...samples.value.slice(1), value];
+        if (status.mediaServicesDidReset || (!status.isRecording && duration > 0)) {
+          setPhase('paused');
+        }
+      } catch { level.value = 0; setPhase('paused'); }
+    };
+    const timer = setInterval(tick, 60);
+    return () => { clearInterval(timer); level.value = 0; };
+  }, [recording, recorder, level, samples]);
 
-  // leaving the screen: remove any recording that was not sent
-  useEffect(() => () => deleteFile(fileUri.current), []);
+  useEffect(() => () => {
+    void (async () => {
+      try { if (fileUri.current && !stopped.current) await recorder.stop(); } catch {}
+      deleteFile(fileUri.current);
+    })();
+  }, [recorder]);
 
   // Maya says her line. She stays silent while recording is in progress (recording or paused),
   // and leaving the screen or starting to record stops her at once.
   const quiet = phase === 'recording' || phase === 'paused' || phase === 'sending';
   useEffect(() => { setMayaBlocked(quiet); }, [quiet]); // blocked: nothing plays, and anything playing stops
   useEffect(() => { setMayaMuted(!readAloud); }, [readAloud]);
+  const [focused, setFocused] = useState(false); // she hears Maya only while this screen is in front
+  useFocusEffect(useCallback(() => { setFocused(true); return () => { setFocused(false); stopMaya(); }; }, []));
   useEffect(() => {
-    if (!readAloud || quiet || !line.keys.length || spokenId.current === line.id) return;
+    if (!focused || !readAloud || quiet || !line.keys.length || spokenId.current === line.id) return;
     spokenId.current = line.id;
     void playMaya(line.keys); // two keys play in order, e.g. accepted then checkin
-  }, [line, readAloud, quiet]);
-  useEffect(() => () => { setMayaBlocked(false); stopMaya(); }, []); // leaving the screen
+  }, [line, readAloud, quiet, focused]);
+  useEffect(() => () => { setMayaBlocked(false); stopMaya(); }, []); // unmount
 
   const say = (...keys) => setLine((old) => ({ id: old.id + 1, keys }));
   const toggleReadAloud = () => {
@@ -159,21 +188,44 @@ export default function Talk() {
 
   const stop = () =>
     once(async () => {
-      recorder.pause();
+      try {
+        setMillis(recorder.getStatus().durationMillis);
+        recorder.pause();
+        level.value = 0;
+      } catch { setMessage(t('talk.noRecord')); return; }
       setPhase('paused');
     });
 
+  // Fully finish the recording before anything is uploaded: stop it (even when it is only paused), take the final
+  // file from the recorder, and check the file is really there and not empty. Throws kind 'recording' if not.
+  const finishRecording = async () => {
+    if (!stopped.current) {
+      try {
+        await recorder.stop();                  // a paused recording is still open until it is stopped
+      } catch (error) {
+        console.warn('[talk] stop failed', error);   // the file check below decides whether we can still go on
+      }
+      stopped.current = true;
+      try { await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }); } catch {}
+    }
+    const uri = recorder.uri || fileUri.current;
+    let size = 0;
+    try { size = uri ? new File(uri).size ?? 0 : 0; } catch (error) { console.warn('[talk] file check failed', error); }
+    if (!(size > 0)) {
+      const problem = new Error('recording file is missing or empty');
+      problem.kind = 'recording';
+      throw problem;
+    }
+    fileUri.current = uri;
+  };
+
   const send = () =>
     once(async () => {
+      if (!longEnough) return;
       setPhase('sending');
       setMessage(null);
       try {
-        if (!stopped.current) {
-          await recorder.stop();
-          stopped.current = true;
-          fileUri.current = recorder.uri;
-          await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-        }
+        await finishRecording();
         // her own saved id only (no fake id): without one she goes back to the start screen
         const motherId = mother?.id || (await SecureStore.getItemAsync('motherId'));
         if (!motherId) {
@@ -190,8 +242,10 @@ export default function Talk() {
         if (result.usable) say('accepted', ...(result.checkin_early ? ['checkin'] : []));
         else say(result.abstain_reason === 'duration_under_15s' ? 'short' : 'unclear');
         setPhase(result.usable ? 'sent' : 'unclear');
-      } catch {
-        say('failed');
+      } catch (error) {
+        console.warn('[talk] send failed', error);        // shows in the Expo terminal
+        setLine((old) => ({ id: old.id, keys: [] }));      // Maya's recorded "check your connection" line is only for a network failure
+        setMessage(WORDS[whatWentWrong(error)]);
         setPhase('failed'); // keep the file so she can try again
       }
     });
@@ -212,15 +266,14 @@ export default function Talk() {
         <BackButton />
       </View>
       <ScrollView contentContainerStyle={S.page}>
-        <Text style={S.demo}>DEMO / SYNTHETIC DATA</Text>
         <Text accessibilityRole="header" style={S.question}>
           {t('talk.question')}
         </Text>
         <Text style={S.body}>{t('talk.guide')}</Text>
 
         <View style={S.stage}>
-          <Glow level={level} reduceMotion={reduceMotion} />
-          <Character level={level} listening={recording} reduceMotion={reduceMotion} />
+          <Text accessibilityLiveRegion="polite" style={S.recordingLabel}>{recording ? 'RECORDING' : phase === 'paused' ? 'PAUSED' : 'YOUR VOICE, YOUR SPACE'}</Text>
+          <MayaPortrait style={S.maya} /><VoiceWave samples={samples} reduceMotion={reduceMotion} />
         </View>
 
         {line.keys.length ? (
@@ -297,7 +350,9 @@ const S = StyleSheet.create({
   page: { alignItems: 'center', gap: 12, padding: sizes.screenPadding, paddingBottom: 16 },
   demo: { borderRadius: 999, backgroundColor: '#FBEFC8', color: '#6B4E00', paddingHorizontal: 12, paddingVertical: 4, fontSize: 11, fontFamily: fonts.bold, overflow: 'hidden' },
   question: { textAlign: 'center', fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: theme.ink },
-  stage: { height: 300, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  recordingLabel: { color: '#875376', fontSize: 11, letterSpacing: 1.6, fontFamily: fonts.bold, marginBottom: 8 },
+  stage: { minHeight: 360, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  maya: { width: 270, height: 300 },
   center: { alignItems: 'center', gap: 8 },
   pinned: { width: '100%', alignItems: 'center', gap: 8, paddingTop: 8, paddingHorizontal: sizes.screenPadding },
   block: { width: '100%', alignItems: 'center', gap: 12 },

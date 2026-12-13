@@ -50,11 +50,45 @@ def test_demo_arc_exists_with_both_sources(db):
         assert session.scalar(select(func.count()).select_from(EpdsResult)) == 4
 
 
-def test_the_trend_runs_from_about_day_2_to_day_40(db):
-    for source in ("talk", "baby"):
-        days = [clip["days_postpartum"] for clip in trend(db, source)["clips"]]
-        assert min(days) == 2 and max(days) >= 38
-    assert trend(db, "baby")["clips"][-1]["days_postpartum"] == 40
+def test_the_trend_runs_to_day_40(db):
+    talk = [clip["days_postpartum"] for clip in trend(db, "talk")["clips"]]
+    assert min(talk) == 1 and max(talk) == 40                     # Talk: from day 1, one clip a day...
+    assert 30 <= len(talk) <= 38 and len(set(range(1, 41)) - set(talk)) >= 3      # ...with a few days missing
+    baby = [clip["days_postpartum"] for clip in trend(db, "baby")["clips"]]
+    assert min(baby) == 2 and max(baby) == 40
+
+
+FEATURES = ("pitch_spread_st", "pause_share", "speech_rate", "energy_db")
+
+
+def test_the_talk_story_day_1_to_day_40(db):
+    usable = [c for c in trend(db, "talk")["clips"] if c["usable"]]
+    first, last = usable[0], usable[-1]
+    assert first["days_postpartum"] == 1 and last["days_postpartum"] == 40
+    steady = [c["features"]["pitch_spread_st"] for c in usable if c["days_postpartum"] <= 14]
+    assert max(steady) < 1.12 * min(steady)                        # days 1 to 14 stay near her baseline
+    f1, f40 = first["features"], last["features"]
+    assert f40["pitch_spread_st"] < 0.7 * f1["pitch_spread_st"]    # pitch spread falls
+    assert f40["speech_rate"] < 0.85 * f1["speech_rate"]           # speech slows
+    assert f40["pause_share"] > 1.5 * f1["pause_share"]            # pauses grow
+    assert f40["energy_db"] < f1["energy_db"] - 4                  # quieter
+    assert all(f40[name] is not None for name in FEATURES)
+
+
+def test_the_real_monitor_fires_on_its_own_for_talk(db):
+    body = trend(db, "talk")
+    assert body["voice_decision"]["fire"] is True                  # decided by the real rule, not stored
+    counted = [c for c in body["clips"] if c["counted"]]
+    assert len(counted) >= 3 and all(c["low"] and c["days_postpartum"] >= 34 for c in counted)
+    assert not any(c["low"] for c in body["clips"] if c["days_postpartum"] <= 14)     # steady days are never low
+
+
+def test_a_mother_cannot_open_the_staff_voice_view(db):
+    from backend.checkin.mother_session import issue_token
+    with Session(db) as session:
+        token = issue_token(ARC_MOTHER, session)
+    reply = TestClient(app).get(f"/staff/mothers/{ARC_MOTHER}/voice-trend", headers={"Authorization": f"Bearer {token}"})
+    assert reply.status_code in (401, 403)
 
 
 def test_no_emergency_alert_for_her(db):
@@ -97,3 +131,14 @@ def test_the_numbers_are_the_same_every_time(db, tmp_path):
 
 def test_no_audio_or_path_fields_are_stored():
     assert not {"audio", "path", "uri", "transcript", "name"} & {c.name for c in VoiceMeasure.__table__.columns}
+
+
+def test_demo_real_is_enrolled_with_no_clips_and_no_alerts(db):
+    from backend.seed_demo import REAL_MOTHER, seed_real_mother
+    with Session(db) as session:
+        seed_real_mother(session)
+        seed_real_mother(session)                      # twice: nothing changes
+        mother = session.get(Mother, REAL_MOTHER)
+        assert mother.consent_care_team and mother.enrolled_by == "Demo Nurse"
+        assert session.scalar(select(func.count()).select_from(VoiceMeasure).where(VoiceMeasure.mother_id == REAL_MOTHER)) == 0
+        assert session.scalar(select(func.count()).select_from(Alert).where(Alert.mother_id == REAL_MOTHER)) == 0

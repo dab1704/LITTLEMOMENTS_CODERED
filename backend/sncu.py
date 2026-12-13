@@ -75,7 +75,7 @@ def link_mother(body: LinkIn, request: Request, session: Session = Depends(get_s
 DEMO_ACCOUNTS = {          # the mothers made by seed_demo.py, with friendly labels
     "DEMO-DAY1": "Day 1", "DEMO-DAY7": "Day 7", "DEMO-DAY14": "Day 14", "DEMO-DAY40": "Day 40",
     "DEMO-LOWSTART": "Low start", "DEMO-SILENT": "Silent", "DEMO-VOICE": "Voice",
-    "DEMO-READMIT": "Readmitted",
+    "DEMO-READMIT": "Readmitted", "DEMO-REAL": "Day 40 story",
 }
 
 
@@ -137,6 +137,7 @@ def open_alert_level(session, mother_id):
 def cohort_row(session, mother, linked):
     last, silent = days_silent(session, mother, now().date())
     return {
+        **({"first_name": mother.first_name} if mother.first_name else {}),     # only if she chose to show it
         "mother_id": mother.id,
         "days_postpartum": days_postpartum(mother),
         "low_start": mother.low_start,
