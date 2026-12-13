@@ -83,6 +83,21 @@ class VoiceMeasure(Base):
     source: Mapped[str | None] = mapped_column(default="talk")
 
 
+class TalkListen(Base):
+    """What the Talk screen's speech step left behind: allowed metadata only.
+
+    NO transcript is ever stored here (the STORE_TRANSCRIPT switch is deliberately not used), and no audio.
+    """
+    __tablename__ = "talk_listens"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mother_id: Mapped[str] = mapped_column(ForeignKey("mothers.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    source: Mapped[str]                      # always "talk"
+    heard: Mapped[bool]                      # did speech recognition give usable text
+    intent: Mapped[str | None]               # topic label (tired, worried...), only after the safety gate
+    gate_level: Mapped[str | None]           # the safety gate's level for her words
+
+
 class LinkCode(Base):
     """A one-time code that links her phone. Only the hash is stored."""
     __tablename__ = "link_codes"

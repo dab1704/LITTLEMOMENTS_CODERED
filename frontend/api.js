@@ -106,10 +106,12 @@ export const addNote = (token, alertId, note) =>
   request(`/alerts/${id(alertId)}/notes`, { method: 'POST', body: { note }, token });
 
 // source: 'talk' (the Talk screen, the default) or 'baby' (a copy of a "Talking to baby" message)
-export async function sendVoice(motherId, uri, web, source = 'talk') {
+// listen: true ONLY from the Talk screen (the server then also turns her words into text and runs the safety gate)
+export async function sendVoice(motherId, uri, web, source = 'talk', listen = false) {
   const form = new FormData();
   form.append('mother_id', motherId);
   form.append('source', source);
+  if (listen) form.append('listen', 'true');
   if (web) {
     const blob = await (await fetch(uri)).blob();
     form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
@@ -133,3 +135,7 @@ export const getVoiceTrend = (token, motherId, source = 'talk') =>
 export const getFirstName = (token) => request('/mother/first-name', { token });
 export const setFirstName = (token, firstName) =>
   request('/mother/first-name', { method: 'PUT', body: { first_name: firstName }, token });
+
+// Staff only: mothers who joined on their own (not linked to a care team), and one of them in detail.
+export const getSelfJoined = (token) => request('/staff/community/mothers', { token });
+export const getSelfJoinedDetail = (token, motherId) => request(`/staff/community/mothers/${id(motherId)}`, { token });

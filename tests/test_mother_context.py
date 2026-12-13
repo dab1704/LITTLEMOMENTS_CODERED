@@ -61,7 +61,7 @@ def test_staff_entered_facts_are_kept_separate(db):
     assert [f["field"] for f in body["shared_by_her"]] == ["baby_location"]      # hers, not overwritten
 
 
-@pytest.mark.parametrize("changes", [{"enrolled_by": None}, {"consent_care_team": False}, {"cohort": COMMUNITY}])
+@pytest.mark.parametrize("changes", [{"enrolled_by": None}, {"consent_care_team": False}])      # a self-joined mother is now shown, labelled
 def test_refused_mothers_get_the_same_404(db, changes):
     add_mother(db, age_band="25_29", **changes)
     answer = get(db)

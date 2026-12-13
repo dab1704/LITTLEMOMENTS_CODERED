@@ -7,13 +7,16 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
-from backend import config
+import logging
+
+from backend import config, talk_asr
 from backend.db import Alert, AlertNote, AuditLog, Mother, VoiceMeasure
 from backend.db import now as utc_now
 from backend.loop import IS_VOICE, VOICE_ALERT_DAYS, raise_voice_alert, refresh_stale_alerts, run_safely
 from backend.postpartum import days_postpartum
 from backend.voice_view import SOURCES, measures, row_to_clip
 
+log = logging.getLogger(__name__)
 BASELINE_DAYS = 56
 RECENT_DAYS = 7
 NOT_BEFORE_DAY = 14      # no voice alert on postpartum day 14 or earlier
@@ -113,11 +116,14 @@ def raise_with_note(session, mother_id, latest, sources=("talk",)):
     session.add(AuditLog(who="system", what=f"added a voice note to alert {alert_id}"))
 
 
-def process_voice(session, mother_id, wav_path, now=None, source="talk"):
+def process_voice(session, mother_id, wav_path, now=None, source="talk", listen=False):
     """Analyse one wav, store its numbers, maybe ask for an early check-in.
 
     source is "talk" or "baby". Each source has its own baseline and its own 3-low-clips check;
     the two are never mixed. If either fires, the usual MONITOR alert is made.
+
+    listen=True (the Talk screen only) also runs speech recognition on the clip while its wav still exists:
+    see backend/talk_asr.py. It never changes the voice result above, whatever happens there.
 
     Saves its own changes. Returns no level and no score.
     """
@@ -151,5 +157,13 @@ def process_voice(session, mother_id, wav_path, now=None, source="talk"):
         raise_with_note(session, mother_id, latest, firing)
     session.commit()      # save the clip first, so a failed stale check cannot lose it
     run_safely(session, refresh_stale_alerts, now=when, mother_id=mother_id)
-    return {"usable": bool(latest.get("usable")), "abstain_reason": latest.get("abstain_reason"),
-            "duration_s": latest.get("duration_s") or 0.0, "checkin_early": fire}
+    result = {"usable": bool(latest.get("usable")), "abstain_reason": latest.get("abstain_reason"),
+              "duration_s": latest.get("duration_s") or 0.0, "checkin_early": fire,
+              "heard": False, "reply_key": None}
+    if listen and source == "talk":      # never the baby-diary copy; the first recording does not ask for it
+        try:
+            result.update(talk_asr.listen(session, mother_id, wav_path, fire, when))
+        except Exception as error:      # the voice result is already saved, so it stays exactly as it was
+            session.rollback()
+            log.warning("talk speech step failed (%s)", type(error).__name__)      # the type only, never any text
+    return result

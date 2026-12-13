@@ -27,6 +27,7 @@ from backend.checkin.schedule import SILENT_DAYS
 from backend.db import (COMMUNITY, AdaptiveAnswer, Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Mother, MotherSession, OnCallListItem, Staff,
                         VoiceMeasure, get_session, now)
 from backend.db import now as utc_now
+from backend.talk_topics import talk_topics
 from backend.voice.v2.audio import MIN_DURATION_S
 from backend.voice.v2.baseline import LOW_P, MIN_BASELINE_CLIPS
 from backend.voice.v2.monitor import BLUES_GATE_DAYS, MIN_LOW_CLIPS, WINDOW_DAYS
@@ -183,6 +184,9 @@ def epds_reason(result):
     return "; ".join(reasons)
 
 
+TALK_WORDS_REASON = "Her spoken words on the Talk screen matched a safety phrase (no transcript is kept)"
+
+
 def alert_reason(alert, result, session):
     """The one-line "why" for an alert, or None for a diary text alert."""
     if is_voice_alert(alert):
@@ -191,6 +195,8 @@ def alert_reason(alert, result, session):
         return MISSED_REASON
     if alert.kind == "bereavement":
         return BEREAVEMENT_REASON
+    if alert.kind == "talk_words":
+        return TALK_WORDS_REASON
     if result:
         return epds_reason(result)
     answered = session.scalar(select(AdaptiveAnswer).where(AdaptiveAnswer.entry_id == alert.entry_id))
@@ -208,6 +214,7 @@ def alert_to_dict(alert, session):
     name = {"first_name": mother.first_name} if mother is not None and mother.first_name else {}
     return {
         **name,
+        "talk_topics": talk_topics(session, alert.mother_id),      # counts only; never changes level, order or alerts
         "id": alert.id,
         "mother_id": alert.mother_id,
         "level": alert.level,

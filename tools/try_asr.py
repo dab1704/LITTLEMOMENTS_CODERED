@@ -10,7 +10,10 @@ import math
 import multiprocessing as mp
 import os
 from pathlib import Path
-import resource
+try:
+    import resource      # not on Windows
+except ImportError:
+    resource = None
 import sys
 import time
 import wave
@@ -36,10 +39,11 @@ def worker(pipe, model_path, keywords=None):
                 result = model.transcribe(path, language='en', keywords=keywords or None)
                 text = result.get('text')
                 text = text.strip() if isinstance(text, str) and 0 < len(text.strip()) <= MAX_TRANSCRIPT_CHARS else None
-                rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-                pipe.send({'heard': bool(text), 'text': text or None,
-                           'inference_s': time.perf_counter() - start,
-                           'process_peak_rss_mb': rss / (1024**2 if sys.platform == 'darwin' else 1024)})
+                rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss if resource else None
+                reply = {'heard': bool(text), 'text': text or None, 'inference_s': time.perf_counter() - start}
+                if rss is not None:      # the memory figure needs the Unix-only 'resource' module: skipped on Windows
+                    reply['process_peak_rss_mb'] = rss / (1024**2 if sys.platform == 'darwin' else 1024)
+                pipe.send(reply)
             except Exception as error:
                 pipe.send({'heard': False, 'text': None, 'error': type(error).__name__})
     except Exception as error:
