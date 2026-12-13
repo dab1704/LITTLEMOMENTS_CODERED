@@ -14,7 +14,7 @@ from backend.main import app
 from backend.postpartum import days_postpartum
 from helpers import make_wav
 
-ALLOWED_KEYS = {"usable", "abstain_reason", "duration_s", "checkin_early"}
+ALLOWED_KEYS = {"usable", "abstain_reason", "duration_s", "checkin_early", "heard", "reply_key"}
 
 
 @pytest.fixture
@@ -78,7 +78,7 @@ def test_unusable_clip_is_stored_and_not_used_as_baseline(db, monkeypatch):
     add_mother(db)
     seen = fake_v2(monkeypatch, result=clip(usable=False))
     assert process(db) == {"usable": False, "abstain_reason": "too noisy", "duration_s": 12.0,
-                           "checkin_early": False}
+                           "checkin_early": False, "heard": False, "reply_key": None}
     [row] = rows(db, VoiceMeasure)
     assert (row.usable, row.abstain_reason, row.engine) == (False, "too noisy", "fake")
     process(db)

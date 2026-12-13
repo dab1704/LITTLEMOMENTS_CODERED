@@ -22,6 +22,7 @@ import { MayaPortrait } from '../../components/Maya';
 import { emptyWave, VoiceWave } from '../../components/talk/Glow';
 import { isMayaMuted, MAYA_TEXT, playMaya, setMayaBlocked, setMayaMuted, stopMaya } from '../../mayaVoice';
 import { fonts, sizes, theme } from '../../theme';
+import en from '../../locales/en.json';
 
 const MINIMUM_SECONDS = 15;
 // made once, outside the screen, so the recorder is not rebuilt on every update
@@ -35,6 +36,9 @@ function deleteFile(uri) {
     // already gone
   }
 }
+
+// Which recorded Maya line goes with a reply. Recordings only, never text-to-speech here.
+const REPLY_AUDIO = { reply_help: 'help', reply_unclear: 'unclear' };   // every other reply: 'accepted'
 
 // What went wrong when sending, in plain words. Only a real network failure may say "connection".
 const WORDS = {
@@ -72,7 +76,7 @@ export default function Talk() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { mother } = useSession();
+  const { mother, notice } = useSession();
 
   // no saved login: start screen (checked before she records anything)
   useEffect(() => {
@@ -87,6 +91,7 @@ export default function Talk() {
   const [millis, setMillis] = useState(0);
   const [message, setMessage] = useState(null);
   const [checkInEarly, setCheckInEarly] = useState(false);
+  const [replyText, setReplyText] = useState(null); // Maya's reply card; stays until she records again or leaves
   // Maya's scripted line: fixed recordings only, no AI. keys are clip names in mayaVoice.js.
   const [line, setLine] = useState({ id: 1, keys: ['open'] });
   const [readAloud, setReadAloud] = useState(!isMayaMuted()); // she can mute Maya
@@ -139,9 +144,20 @@ export default function Talk() {
   useFocusEffect(useCallback(() => { setFocused(true); return () => { setFocused(false); stopMaya(); }; }, []));
   useEffect(() => {
     if (!focused || !readAloud || quiet || !line.keys.length || spokenId.current === line.id) return;
+    // 'accepted' belongs to a successful send only: never on load, Stop, Pause or Continue
+    if (line.keys.includes('accepted') && phase !== 'sent') {
+      console.warn('[talk] maya line blocked', 'accepted', phase);
+      spokenId.current = line.id;
+      return;
+    }
     spokenId.current = line.id;
+    line.keys.forEach((key) => console.warn('[talk] maya line', key, phase));
     void playMaya(line.keys); // two keys play in order, e.g. accepted then checkin
-  }, [line, readAloud, quiet, focused]);
+  }, [line, readAloud, quiet, focused, phase]);
+  // a leftover 'accepted' line (text and all) is cleared the moment she is recording again
+  useEffect(() => {
+    if (phase !== 'sent' && line.keys.includes('accepted')) setLine((old) => ({ id: old.id, keys: [] }));
+  }, [phase, line]);
   useEffect(() => () => { setMayaBlocked(false); stopMaya(); }, []); // unmount
 
   const say = (...keys) => setLine((old) => ({ id: old.id + 1, keys }));
@@ -163,6 +179,7 @@ export default function Talk() {
   const start = () =>
     once(async () => {
       setMessage(null);
+      setReplyText(null);
       stopMaya(); // Maya is quiet before any recording begins
       try {
         if (phase === 'paused') {
@@ -235,11 +252,23 @@ export default function Talk() {
           router.replace('/');
           return;
         }
-        const result = await sendVoice(motherId, fileUri.current);
+        const result = await sendVoice(motherId, fileUri.current, false, 'talk', true);
         deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
+        console.warn('[talk] response', { usable: result.usable, heard: result.heard, reply_key: result.reply_key }); // no text, only the key
         fileUri.current = null;
         setCheckInEarly(!!result.checkin_early);
-        if (result.usable) say('accepted', ...(result.checkin_early ? ['checkin'] : []));
+        // her spoken words matched an emergency phrase: the same safety response the diary uses (banner + Help screen)
+        if (result.screen) notice(result);
+        if (result.screen === 'emergency') { setPhase('sent'); router.push('/mother/emergency'); return; }
+        if (result.suggested_care?.kind === 'clinic_list') { setPhase('sent'); router.push('/mother/find-care'); return; }
+        const reply = result.usable && result.heard ? await approvedReply(result.reply_key, motherId) : null;
+        // the approved canned text only (never her words): what was looked up, and why the card shows or not
+        console.warn('[talk] reply text', reply, { usable: result.usable, heard: result.heard, keyKnown: reply !== null, showCard: !!reply });
+        if (reply) {
+          // heard, with an approved reply: show it and play the matching recorded line
+          setReplyText(reply);
+          say(REPLY_AUDIO[result.reply_key] || 'accepted', ...(result.checkin_early ? ['checkin'] : []));
+        } else if (result.usable) say('accepted', ...(result.checkin_early ? ['checkin'] : []));
         else say(result.abstain_reason === 'duration_under_15s' ? 'short' : 'unclear');
         setPhase(result.usable ? 'sent' : 'unclear');
       } catch (error) {
@@ -250,7 +279,27 @@ export default function Talk() {
       }
     });
 
+  // The approved reply for a key the server sent, or null. A key that is not in talk.replies is never shown.
+  // Some replies have two versions: pick one at random, never the same one twice in a row. The last one shown is
+  // remembered on this phone only (per mother); the server never learns which version she saw.
+  const approvedReply = async (key, motherId) => {
+    // read straight from en.json, so the phone's language setting or an i18n lookup can never swap it for another line
+    const list = en.talk.replies;
+    if (typeof key !== 'string' || !list || !Object.prototype.hasOwnProperty.call(list, key)) return null;
+    const versions = Array.isArray(list[key]) ? list[key].filter((text) => typeof text === 'string' && text) : [];
+    if (!versions.length) return null;
+    if (versions.length === 1) return versions[0];
+    const memory = `lastReply_${motherId}_${key}`;
+    let last = -1;
+    try { last = Number(await SecureStore.getItemAsync(memory)); } catch { last = -1; }
+    const choices = versions.map((_, i) => i).filter((i) => i !== last);
+    const pick = choices[Math.floor(Math.random() * choices.length)];
+    try { await SecureStore.setItemAsync(memory, String(pick)); } catch { /* the next pick may repeat; nothing breaks */ }
+    return versions[pick];
+  };
+
   const again = () => {
+    setReplyText(null);
     setLine((old) => ({ id: old.id, keys: [] })); // clear the line; nothing is said
     setMillis(0);
     setPhase('idle');
@@ -276,7 +325,16 @@ export default function Talk() {
           <MayaPortrait style={S.maya} /><VoiceWave samples={samples} reduceMotion={reduceMotion} />
         </View>
 
-        {line.keys.length ? (
+        {/* Maya's reply card: right under her portrait, above the buttons, so it is seen without scrolling */}
+        {replyText && (phase === 'sent' || phase === 'unclear') ? (
+          <View style={S.bubble} accessibilityLiveRegion="polite">
+            <Text style={S.name}>Maya</Text>
+            <Text style={S.line}>{replyText}</Text>
+          </View>
+        ) : null}
+
+        {/* the reply card shows the words, so the top bubble is hidden then (the recorded audio still plays) */}
+        {line.keys.length && !replyText && !(line.keys.includes('accepted') && phase !== 'sent') ? (
           <View style={S.bubble}>
             <Text style={S.name}>Maya</Text>
             {line.keys.map((key) => (
@@ -291,8 +349,8 @@ export default function Talk() {
 
         {phase === 'sending' ? (
           <View style={S.center}>
-            <ActivityIndicator size="large" color={theme.accent} accessibilityLabel={t('talk.sending')} />
-            <Text style={S.body}>{t('talk.sending')}</Text>
+            <ActivityIndicator size="large" color={theme.accent} accessibilityLabel={t('talk.listening')} />
+            <Text accessibilityLiveRegion="polite" style={S.body}>{t('talk.listening')}</Text>
           </View>
         ) : null}
 

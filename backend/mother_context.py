@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.auth import current_staff
-from backend.db import Mother, get_session, now as utc_now
+from backend.db import COMMUNITY, Mother, get_session, now as utc_now
 from backend.loop import sncu_context
 from backend.postpartum import days_postpartum
+from backend.talk_topics import talk_topics
 from backend.voice_trend import may_see
 
 router = APIRouter()
@@ -40,6 +41,8 @@ def mother_context(mother_id: str, session: Session = Depends(get_session)):
     return {
         **({"first_name": mother.first_name} if mother.first_name else {}),     # only if she chose to show it
         "mother_id": mother_id,
+        "self_joined": mother.cohort == COMMUNITY,      # not linked to a care team
+        "talk_topics": talk_topics(session, mother_id),      # counts only, for staff
         "shared_by_her": shared,
         # from her discharge date on the enrolment record, so NOT something she typed in
         "days_since_delivery": days_postpartum(mother, utc_now().date()),
