@@ -1,0 +1,55 @@
+{
+  "scope": "local_runtime_not_accuracy_or_clinical_validation",
+  "platform": "Darwin arm64",
+  "python": "3.14.3",
+  "cactus_compute": "4.3.1",
+  "model_sha256": "b189e954aaed4a9fd41acbad3ac05e486381e96325b22a4c695b9ea5153d7065",
+  "model_bytes": 29546527,
+  "language": "en",
+  "threads": 2,
+  "repeats_per_clip": 20,
+  "inputs": [
+    {
+      "case_id": "clip_001",
+      "sha256": "d526b9c6c94c84474134066983bed4ddaea80b62a97cb43bf36fa68edef71e16",
+      "duration_s": 19.9670625
+    }
+  ],
+  "variants": [
+    {
+      "name": "baseline",
+      "keywords": [],
+      "wall_s": 3.3991869160090573,
+      "failure": null,
+      "expected_calls": 20,
+      "completed_calls": 20,
+      "timed_calls": 20,
+      "heard_calls": 20,
+      "abstained_calls": 0,
+      "median_inference_s": 0.16119529146817513,
+      "p95_inference_s": 0.18340758403064683,
+      "p95_sample_warning": false,
+      "model_load_s": 0.06516945804469287,
+      "peak_process_rss_mib": 145.984375
+    },
+    {
+      "name": "experimental_hints",
+      "keywords": [
+        "pain",
+        "headache"
+      ],
+      "wall_s": 3.4300332500133663,
+      "failure": null,
+      "expected_calls": 20,
+      "completed_calls": 20,
+      "timed_calls": 20,
+      "heard_calls": 20,
+      "abstained_calls": 0,
+      "median_inference_s": 0.1635655630088877,
+      "p95_inference_s": 0.18876379099674523,
+      "p95_sample_warning": false,
+      "model_load_s": 0.04347829200560227,
+      "peak_process_rss_mib": 145.921875
+    }
+  ]
+}

@@ -69,7 +69,7 @@ def test_no_staff_login_is_refused(client, db):
     assert client.get("/staff/mothers/m1/voice-trend", headers={"Authorization": "Bearer nope"}).status_code == 401
 
 
-@pytest.mark.parametrize("changes", [{"consent_care_team": False}, {"cohort": COMMUNITY}, {"enrolled_by": None}])
+@pytest.mark.parametrize("changes", [{"consent_care_team": False}, {"enrolled_by": None}])      # self-joined mothers are shown on the Self-joined tab
 def test_staff_may_not_see_a_mother_outside_the_care_team(client, db, changes):
     add_mother(db, **changes)
     answer = client.get("/staff/mothers/m1/voice-trend", headers=staff_headers(db))

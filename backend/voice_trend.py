@@ -20,9 +20,13 @@ BAND_WIDTH = 1.0   # the normal band is her median +/- 1 floor (the same unit he
 
 
 def may_see(mother):
-    """Same people as the rest of the staff screens: enrolled, consented, not a community mother."""
-    return (mother is not None and mother.enrolled_by is not None
-            and mother.consent_care_team and mother.cohort != COMMUNITY)
+    """Who staff may open: enrolled mothers who consented to the care team, and self-joined (community) mothers.
+
+    A self-joined mother is shown to staff on the "Self-joined" tab, labelled as not linked to a care team.
+    Nobody on staff can contact her, and the app never tells her anyone was told.
+    """
+    return mother is not None and (mother.cohort == COMMUNITY or (
+        mother.enrolled_by is not None and mother.consent_care_team))
 
 
 def baseline_view(clips):

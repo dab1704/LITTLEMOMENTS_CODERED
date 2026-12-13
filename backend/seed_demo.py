@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from backend import config
 from backend.auth import create_staff
 from backend.checkin.mother_session import issue_token
-from backend.db import (Alert, AlertNote, DiaryEntry, EpdsResult, Mother, Staff, VoiceMeasure, create_tables, engine,
+from backend.db import (Alert, AlertNote, DiaryEntry, EpdsResult, Mother, Staff, TalkListen, VoiceMeasure, create_tables, engine,
                         now)
 from backend.enrol import enrol_mother
 from backend.loop import check_missed_days, raise_voice_alert
@@ -382,6 +382,26 @@ def seed_first_names(session):
     session.commit()
 
 
+# DEMO-REAL's Talk topics: (days ago, hour, topic label, heard). More worried, tired and alone toward the end.
+REAL_TALKS = [(13, 9, "positive", True), (12, 10, "neutral", True), (11, 9, "tired", True), (10, 11, "positive", True),
+              (9, 10, None, False), (8, 9, "baby_feeding", True), (7, 10, "tired", True), (5, 9, "worried", True),
+              (4, 11, "tired", True), (3, 10, "alone", True), (2, 9, "worried", True), (1, 10, "worried", True),
+              (0, 8, "alone", True)]
+
+
+def seed_real_talks(session):
+    """About a dozen Talk rows for DEMO-REAL: a topic label only, never any words. Run twice: nothing changes."""
+    if session.get(Mother, REAL_MOTHER) is None or session.scalar(
+            select(TalkListen.id).where(TalkListen.mother_id == REAL_MOTHER).limit(1)):
+        return
+    when = now()
+    for days_ago, hour, topic, heard in REAL_TALKS:
+        moment = datetime.combine(when.date() - timedelta(days=days_ago), time(hour, 0))
+        session.add(TalkListen(mother_id=REAL_MOTHER, created_at=min(moment, when - timedelta(minutes=1)),
+                               source="talk", heard=heard, intent=topic, gate_level="ROUTINE" if heard else None))
+    session.commit()
+
+
 def seed(session):
     if not config.DEMO_MODE:
         sys.exit("Refusing to seed: set MINDMOM_DEMO=1 first (demo PINs are public).")
@@ -400,6 +420,7 @@ def seed(session):
     seed_silent_mother(session)
     seed_arc_mother(session)
     seed_real_mother(session)
+    seed_real_talks(session)
     seed_context_answers(session)
     seed_first_names(session)
     # demo mode only: a session token for each demo mother (new ones on every run)

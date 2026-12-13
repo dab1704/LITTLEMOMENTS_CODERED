@@ -2,12 +2,13 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getMotherContext, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
+import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getMotherContext, getOnCall, getQueue, getSelfJoined, getSelfJoinedDetail, getThresholds, getVoiceTrend } from '../../../api';
 import { PlumButton, OutlineButton, Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../../components/Screen';
 import { useAppearance } from '../../appearance';
 import { Glass, Icon, Title } from '../../components/Moments';
 import DayCompare from '../../components/DayCompare';
 import SharedByHer from '../../components/SharedByHer';
+import { TalkTopicsSection, TopicChips } from '../../components/TalkTopics';
 import VoiceTrend from '../../components/VoiceTrend';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
@@ -75,6 +76,7 @@ function Queue({ staff, signOut }) {
     setSelected(previous => previous && (queue.value.find(alert => alert.id === previous.id) ?? previous));
     try {
       const rows = filter === 'queue' ? queue.value
+        : filter === 'selfjoined' ? await getSelfJoined(token)
         : filter === 'escalated' ? await getEscalations(token) : await getAlerts(token, filter);
       if (version === revisions.current) {
         setRecords(rows.map(alert => queue.value.find(candidate => candidate.id === alert.id) ?? alert));
@@ -110,6 +112,7 @@ function Queue({ staff, signOut }) {
     setRefreshing(false);
   }
 
+  if (selected?.self_joined) return <SelfJoinedDetail key={selected.mother_id} row={selected} staff={staff} onBack={() => setSelected(null)} handleError={handleError} />;
   if (selected) return <Detail key={selected.id} record={selected} staff={staff}
     onUpdate={record => {
       revisions.current += 1;
@@ -136,7 +139,7 @@ function Queue({ staff, signOut }) {
       <Text style={styles.emergencyKicker}>URGENT ATTENTION</Text><Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
     </View> : null}
     {onCall.length > 0 ? <Text style={[ui.body, { color: palette.ink }]}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
-    <View style={styles.filters}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
+    <View style={styles.filters}>{['queue', 'selfjoined', 'escalated', 'outcome', 'dismissed'].map(value =>
       <View key={value} style={styles.filter}>
         <Button themed label={t(`queue.${value}`)} mode="secondary" selected={filter === value}
           onPress={() => { if (filter !== value) { setRecords(null); setFilter(value); } }} />
@@ -145,16 +148,21 @@ function Queue({ staff, signOut }) {
     {error ? <><Message>{error}</Message><Button themed mode="secondary" label={t('common.retry')} onPress={refresh} /></> : null}
     {!records && !error ? <Busy label={t('common.loading')} /> : null}
     {records?.length === 0 ? <Text style={[ui.small, { color: palette.quiet }]}>{t('queue.empty')}</Text> : null}
-    {records?.map(record => <Glass key={record.id} radius={25}>
+    {records?.map(record => <Glass key={record.id ?? record.mother_id} radius={25}>
       <Pressable accessibilityRole="button" style={({ pressed }) => [styles.record, pressed && { opacity: .72 }]}
         onPress={() => setSelected(record)}>
-        <View style={ui.row}><Priority level={record.level} /><Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text></View>
+        <View style={ui.row}><Priority level={record.level} />{record.self_joined
+          ? <Text style={[ui.small, { color: palette.quiet }]}>Self-joined</Text>
+          : <Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text>}</View>
         <View style={styles.recordName}>
           {record.first_name ? <View><Text style={[ui.h2, { color: palette.ink, fontSize: 24 }]}>{record.first_name}</Text><Text style={[ui.small, { color: palette.quiet }]}>{record.mother_id}</Text></View>
             : <Text style={[ui.h2, { color: palette.ink }]}>{record.mother_id}</Text>}
           <Icon name="chevron" color={palette.rose} size={17} />
         </View>
-        <Text style={[ui.small, { color: palette.quiet }]}>{new Date(record.created_at).toLocaleString(i18n.language)}</Text>
+        <TopicChips topics={record.talk_topics} />
+        {record.self_joined
+          ? <Text style={[ui.small, { color: palette.quiet }]}>{record.latest_activity ? `Latest activity ${new Date(`${record.latest_activity}T12:00:00`).toLocaleDateString(i18n.language)}` : 'No activity yet'}</Text>
+          : <Text style={[ui.small, { color: palette.quiet }]}>{new Date(record.created_at).toLocaleString(i18n.language)}</Text>}
       </Pressable>
     </Glass>)}
     {thresholds ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
@@ -167,6 +175,42 @@ function Queue({ staff, signOut }) {
       <PlumButton label={t('queue.enrol')} onPress={() => router.push('/staff/enrol')} />
       <OutlineButton label={t('queue.signOut')} onPress={leave} />
     </View>
+  </ClinicScreen>;
+}
+
+// A mother who joined on her own. No alert exists for her, so this is a read-only page: no buttons that act on a case.
+function SelfJoinedDetail({ row, staff, onBack, handleError }) {
+  const { palette } = useAppearance();
+  const { t } = useTranslation();
+  const { token } = staff;
+  const [detail, setDetail] = useState(row);
+  const [trend, setTrend] = useState(null);
+  const [shared, setShared] = useState(null);
+  const [source, setSource] = useState('talk');
+  useEffect(() => { getSelfJoinedDetail(token, row.mother_id).then(setDetail).catch(handleError); }, [token, row.mother_id, handleError]);
+  useEffect(() => { getVoiceTrend(token, row.mother_id, source).then(setTrend).catch(error => { if (error.status === 404) setTrend(null); handleError(error); }); }, [token, row.mother_id, source, handleError]);
+  useEffect(() => { getMotherContext(token, row.mother_id).then(setShared).catch(error => { if (error.status === 404) setShared(null); else handleError(error); }); }, [token, row.mother_id, handleError]);
+  const when = (iso) => new Date(iso).toLocaleDateString('en', { day: 'numeric', month: 'short', year: 'numeric' });
+  return <ClinicScreen>
+    <View style={ui.row}><Button themed mode="quiet" label={t('queue.back')} onPress={onBack} /></View>
+    <Title>{detail.first_name || detail.mother_id}</Title>
+    {detail.first_name ? <Text style={[ui.small, { color: palette.quiet }]}>{detail.mother_id}</Text> : null}
+    <Text accessibilityRole="header" style={[ui.body, { color: palette.ink, fontWeight: '700' }]}>Self-joined, not linked to a care team</Text>
+    <View style={ui.row}><Priority level={detail.level} /></View>
+    <Text style={[ui.small, { color: palette.quiet }]}>Level from her last 14 days of entries. No alert is made for a self-joined mother and nobody on staff can contact her.</Text>
+    <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
+      <Text style={[ui.h2, { color: palette.ink }]}>Alerts</Text>
+      {detail.alerts?.length ? detail.alerts.map(alert => <Text key={alert.id} style={[ui.body, { color: palette.ink }]}>{alert.level}, {alert.status}, {when(alert.created_at)}</Text>)
+        : <Text style={[ui.small, { color: palette.quiet }]}>No alerts.</Text>}
+      <Text style={[ui.h2, { color: palette.ink }]}>Questionnaire results</Text>
+      {detail.questionnaires?.length ? detail.questionnaires.map((result, i) => <Text key={i} style={[ui.body, { color: palette.ink }]}>
+        {when(result.created_at)}: total {result.total}, {result.level}{result.item10_points > 0 ? ', item 10 above 0' : ''}</Text>)
+        : <Text style={[ui.small, { color: palette.quiet }]}>None yet.</Text>}
+    </View>
+    <SharedByHer context={shared} />
+    <TalkTopicsSection topics={detail.talk_topics} />
+    <DayCompare trend={trend} demo={String(row.mother_id).startsWith('DEMO')} />
+    <VoiceTrend trend={trend} source={source} onSource={setSource} />
   </ClinicScreen>;
 }
 
@@ -259,6 +303,7 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
     <SharedByHer context={shared} />
+    <TalkTopicsSection topics={shared?.talk_topics ?? record.talk_topics} />
     <DayCompare trend={trend} demo={String(record.mother_id).startsWith('DEMO')} />
     <VoiceTrend trend={trend} source={source} onSource={setSource} />
     {issue ? <Message>{issue}</Message> : null}
