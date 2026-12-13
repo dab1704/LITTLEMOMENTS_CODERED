@@ -2,10 +2,12 @@ import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
+import { acknowledgeAlert, addNote, advanceAlert, dismissAlert, getAlerts, getEscalations, getNotes, getMotherContext, getOnCall, getQueue, getThresholds, getVoiceTrend } from '../../../api';
 import { PlumButton, OutlineButton, Background, Brand, Busy, Button, Field, Message, Screen, ui } from '../../components/Screen';
 import { useAppearance } from '../../appearance';
 import { Glass, Icon, Title } from '../../components/Moments';
+import DayCompare from '../../components/DayCompare';
+import SharedByHer from '../../components/SharedByHer';
 import VoiceTrend from '../../components/VoiceTrend';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
@@ -95,6 +97,13 @@ function Queue({ staff, signOut }) {
     };
   }, [load]));
 
+  // Sign out: clear the staff session (the existing logic) and go to the welcome screen.
+  // The screen is replaced first, so the "no staff, go to login" redirect does not win.
+  function leave() {
+    router.replace('/');
+    signOut();
+  }
+
   async function refresh() {
     setRefreshing(true);
     await load();
@@ -109,12 +118,22 @@ function Queue({ staff, signOut }) {
     }} onBack={() => setSelected(null)} handleError={handleError} refresh={load} />;
 
   return <ClinicScreen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+    <View style={styles.topBar}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} style={styles.topButton}
+        onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
+        <Icon name="back" color={palette.ink} size={21} />
+        <Text style={[styles.topLabel, { color: palette.ink }]}>{t('common.back')}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('queue.signOut')} style={styles.topButton} onPress={leave}>
+        <Text style={[styles.topLabel, { color: palette.rose }]}>{t('queue.signOut')}</Text>
+      </Pressable>
+    </View>
     <Glass radius={30} style={styles.mast}>
       <Brand />
       <Title size={41}>{t('queue.title')}</Title>
     </Glass>
     {openEmergency > 0 ? <View style={styles.emergency}>
-      <Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
+      <Text style={styles.emergencyKicker}>URGENT ATTENTION</Text><Text accessibilityRole="alert" style={styles.emergencyText}>{t('queue.waitingEmergency', { count: openEmergency })}</Text>
     </View> : null}
     {onCall.length > 0 ? <Text style={[ui.body, { color: palette.ink }]}>{t('queue.onCall', { count: onCall.length })}</Text> : null}
     <View style={styles.filters}>{['queue', 'escalated', 'outcome', 'dismissed'].map(value =>
@@ -131,7 +150,8 @@ function Queue({ staff, signOut }) {
         onPress={() => setSelected(record)}>
         <View style={ui.row}><Priority level={record.level} /><Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text></View>
         <View style={styles.recordName}>
-          <Text style={[ui.h2, { color: palette.ink }]}>{record.mother_id}</Text>
+          {record.first_name ? <View><Text style={[ui.h2, { color: palette.ink, fontSize: 24 }]}>{record.first_name}</Text><Text style={[ui.small, { color: palette.quiet }]}>{record.mother_id}</Text></View>
+            : <Text style={[ui.h2, { color: palette.ink }]}>{record.mother_id}</Text>}
           <Icon name="chevron" color={palette.rose} size={17} />
         </View>
         <Text style={[ui.small, { color: palette.quiet }]}>{new Date(record.created_at).toLocaleString(i18n.language)}</Text>
@@ -145,7 +165,7 @@ function Queue({ staff, signOut }) {
     </View> : null}
     <View style={{ gap: 12 }}>
       <PlumButton label={t('queue.enrol')} onPress={() => router.push('/staff/enrol')} />
-      <OutlineButton label={t('queue.signOut')} onPress={signOut} />
+      <OutlineButton label={t('queue.signOut')} onPress={leave} />
     </View>
   </ClinicScreen>;
 }
@@ -156,6 +176,8 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   const [notes, setNotes] = useState([]);
   const [notesError, setNotesError] = useState('');
   const [trend, setTrend] = useState(null);
+  const [shared, setShared] = useState(null);
+  const [source, setSource] = useState('talk'); // 'talk' or 'baby': each has its own baseline
   const [issue, setIssue] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [action, setAction] = useState('');
@@ -180,7 +202,10 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
     }), [record.id, token, handleError, t]);
   useEffect(() => { void mark(); }, [mark]);
   // her stored voice numbers; a 404 (no consent, community mother) or no clips simply shows nothing
-  useEffect(() => { getVoiceTrend(token, record.mother_id).then(setTrend).catch(error => { setTrend(null); handleError(error); }); }, [token, record.mother_id, handleError]);
+  useEffect(() => { getVoiceTrend(token, record.mother_id, source).then(setTrend).catch(error => { if (error.status === 404) setTrend(null); handleError(error); }); }, [token, record.mother_id, source, handleError]);
+
+  // what she chose to share; a 404 (no consent, community mother) or nothing shared simply shows nothing
+  useEffect(() => { getMotherContext(token, record.mother_id).then(setShared).catch(error => { if (error.status === 404) setShared(null); else handleError(error); }); }, [token, record.mother_id, handleError]);
 
   async function change(run) {
     if (sending.current) return;
@@ -218,7 +243,8 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
   const options = record.status === 'attended' ? outcomes : outcomes.slice(2);
   return <ClinicScreen>
     <View style={ui.row}><Button themed mode="quiet" label={t('queue.back')} onPress={onBack} disabled={busy} /></View>
-    <Title>{record.mother_id}</Title>
+    <Title>{record.first_name || record.mother_id}</Title>
+    {record.first_name ? <Text style={[ui.small, { color: palette.quiet }]}>{record.mother_id}</Text> : null}
     <Text style={[ui.small, { color: palette.quiet }]}>{t(`status.${record.status}`)}</Text>
     <View style={ui.row}><Priority level={record.level} /></View>
     <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
@@ -232,7 +258,9 @@ function Detail({ record, staff, onUpdate, onBack, handleError, refresh }) {
       {record.acknowledged_by ? <Text style={[ui.small, { color: palette.quiet }]}>{t('status.acknowledged')}</Text> : null}
       {record.outcome ? <Text style={[ui.small, { color: palette.quiet }]}>{t(`outcome.${record.outcome}`)}</Text> : null}
     </View>
-    <VoiceTrend trend={trend} />
+    <SharedByHer context={shared} />
+    <DayCompare trend={trend} demo={String(record.mother_id).startsWith('DEMO')} />
+    <VoiceTrend trend={trend} source={source} onSource={setSource} />
     {issue ? <Message>{issue}</Message> : null}
     {confirmation ? <Message good>{confirmation}</Message> : null}
     {action ? <View style={[ui.surface, { backgroundColor: palette.paper, borderColor: palette.edge }]}>
@@ -268,8 +296,12 @@ const styles = StyleSheet.create({
   filter: { flexBasis: '48%', flexGrow: 1 },
   record: { padding: 16, gap: 8 },
   recordName: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  topButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 4 },
+  topLabel: { fontSize: 15, fontWeight: '700' },
   mast: { padding: 22, gap: 14, borderRadius: 24, overflow: 'hidden' },
-  emergency: { padding: 14, backgroundColor: '#FBE9E7', borderRadius: 16 },
+  emergency: { padding: 18, gap: 10, backgroundColor: '#FFF0EF', borderRadius: 22, borderWidth: 1, borderColor: '#D7A09F', borderLeftWidth: 5, borderLeftColor: '#A12C39' },
+  emergencyKicker: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: '#A12C39' },
   emergencyText: { fontSize: 16, fontWeight: '700', color: theme.alert },
   priority: { paddingVertical: 5, paddingHorizontal: 10, borderRadius: 8, overflow: 'hidden', fontSize: 12, fontWeight: '700' },
 });

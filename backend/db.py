@@ -45,6 +45,15 @@ class Mother(Base):
     baby_outcome: Mapped[str | None]  # home / readmitted / lost
     bereavement: Mapped[bool] = mapped_column(default=False)  # set when the baby is recorded as lost
     cohort: Mapped[str | None]  # "community" = signed up by herself; empty = the SNCU / nurse route
+    # optional answers from the welcome screens. Context only: nothing reads them for safety.
+    home_help: Mapped[str | None]
+    sleep_last_night: Mapped[str | None]
+    # "getting to know you" answers: a band, never an exact age. Context only, never read for safety.
+    age_band: Mapped[str | None]
+    first_baby: Mapped[str | None]      # yes / no
+    baby_location: Mapped[str | None]   # home / hospital / sncu
+    # her FIRST name, only if she switched "Show my first name on my record" on. Never used by any safety code.
+    first_name: Mapped[str | None]
 
 
 class DiaryEntry(Base):
@@ -70,6 +79,8 @@ class VoiceMeasure(Base):
     z: Mapped[dict | None] = mapped_column(JSON)
     p_voice_concern: Mapped[float | None]
     engine: Mapped[str]
+    # "talk" = the Talk screen, "baby" = a copy of a "Talking to baby" message. Empty counts as "talk".
+    source: Mapped[str | None] = mapped_column(default="talk")
 
 
 class LinkCode(Base):
@@ -226,10 +237,18 @@ NEW_COLUMNS = {"mothers": {
     "baby_outcome": "VARCHAR",
     "bereavement": "BOOLEAN NOT NULL DEFAULT 0",
     "cohort": "VARCHAR",
+    "home_help": "VARCHAR",
+    "sleep_last_night": "VARCHAR",
+    "age_band": "VARCHAR",
+    "first_baby": "VARCHAR",
+    "baby_location": "VARCHAR",
+    "first_name": "VARCHAR",
 }, "alerts": {
     "kind": "VARCHAR",
     "stale": "BOOLEAN NOT NULL DEFAULT 0",
     "stale_at": "DATETIME",
+}, "voice_measures": {
+    "source": "VARCHAR DEFAULT 'talk'",
 }}
 
 

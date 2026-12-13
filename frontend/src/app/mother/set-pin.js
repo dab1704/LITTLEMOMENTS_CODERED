@@ -7,10 +7,13 @@ import { Animated, Text } from 'react-native';
 import { Heading, Page, PinBoxes, resetTo, type, useReduceMotion } from '../../components/auth';
 import { PlumButton } from '../../components/Screen';
 import { setPin } from '../../mother-pin';
+import { welcomePending } from '../../onboarding';
+import { useSession } from '../../session';
 import { theme } from '../../theme';
 
 export default function SetPin() {
   const router = useRouter();
+  const { mother } = useSession();
   const reduce = useReduceMotion();
   const shake = useRef(new Animated.Value(0)).current;
   const [first, setFirst] = useState(null); // the PIN from step 1, once entered
@@ -49,7 +52,8 @@ export default function SetPin() {
     try {
       await setPin(value);
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      resetTo(router, '/mother/home'); // Back never returns to the sign-up screens
+      // a brand-new sign-up sees the welcome screens first; everyone else goes straight home
+      resetTo(router, (await welcomePending(mother?.id)) ? '/mother/welcome' : '/mother/home'); // Back never returns to sign-up
     } catch {
       setBusy(false);
       setMessage('Could not save the PIN on this phone. Please try again.');

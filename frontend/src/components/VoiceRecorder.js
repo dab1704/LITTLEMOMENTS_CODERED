@@ -7,11 +7,12 @@ import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, RadialGradie
 import { useAppearance } from '../appearance';
 import { Action } from './Moments';
 import { sendVoice } from '../../api';
+import { setMayaBlocked, stopMaya } from '../mayaVoice';
 import { Background, Button, Message, Screen, ui } from './Screen';
 import { fonts, theme } from '../theme';
 
 const length = 45;
-const minimumSeconds = 15;
+const defaultMinimum = 15;
 const quietTrace = Array(length).fill(0.05);
 const options = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
@@ -136,7 +137,11 @@ function Trace({ trace, active, reduced, width, height }) {
   </View>;
 }
 
-export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
+// The optional props let the welcome flow reuse this screen with its own words: title, description,
+// guide, backLabel ("Not now"), unclearText, and onUnusable (called when a clip could not be used).
+// Local mode (the baby diary): pass onRecorded({ uri, seconds }) and minimumSeconds={0}. The finished recording
+// is handed to the caller at once. Nothing is sent from here, and the caller owns (and deletes) the file.
+export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable, onRecorded, onDiscard, minimumSeconds = defaultMinimum }) {
   const { t } = useTranslation();
   const { palette } = useAppearance();
   const recorder = useAudioRecorder(options);
@@ -150,6 +155,10 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   const lock = useRef(false);
   const pendingClip = useRef(null);
   const recording = phase === 'recording';
+  // Maya is silent from the moment she starts until the recording is finished and sent
+  const noMaya = ['starting', 'recording', 'stopping', 'sending'].includes(phase);
+  useEffect(() => { setMayaBlocked(noMaya); }, [noMaya]);
+  useEffect(() => () => setMayaBlocked(false), []);
   const busy = ['starting', 'stopping', 'sending'].includes(phase);
   const seconds = recording ? Math.floor(meter.durationMillis / 1000) : clip?.seconds ?? 0;
   const remaining = Math.max(0, minimumSeconds - seconds);
@@ -191,6 +200,8 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
         setTrace(quietTrace);
         setPhase('idle');
         if (reason !== 'cancel') setIssue(t('voice.tooShort'));
+      } else if (onRecorded) {
+        await onRecorded({ uri, seconds: recordedSeconds }); // local mode: the caller keeps it NOW (before this recorder is released); no review, no upload
       } else {
         pendingClip.current = uri;
         setClip({ uri, seconds: recordedSeconds });
@@ -203,7 +214,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
       await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false }).catch(() => {});
       lock.current = false;
     }
-  }, [recorder, recording, t]);
+  }, [recorder, recording, t, onRecorded, minimumSeconds]);
 
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => {
@@ -219,6 +230,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
 
   async function start() {
     if (lock.current) return;
+    stopMaya(); // stop any clip at once, before the recording begins
     lock.current = true;
     setPhase('starting');
     setIssue('');
@@ -247,7 +259,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   function discard() {
     if (clip) remove(clip.uri);
     pendingClip.current = null;
-    onBack();
+    (onDiscard ?? onBack)(); // Discard can have its own handler (the welcome flow makes it silent)
   }
 
   async function submit() {
@@ -263,8 +275,9 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
       if (!result.usable && !result.checkin_early) {
         setClip(null);
         setTrace(quietTrace);
-        setIssue(t('voice.unclear'));
+        setIssue(unclearText ?? t('voice.unclear'));
         setPhase('idle');
+        onUnusable?.();
         return;
       }
       onSaved(result.checkin_early === true, result.usable);
@@ -278,7 +291,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
   }
 
   const label = recording ? t('voice.recording') : phase === 'stopping'
-    ? t('voice.finishing') : clip ? t('voice.ready') : t('voice.title');
+    ? t('voice.finishing') : clip ? t('voice.ready') : title ?? t('voice.title');
 
   return <View style={[styles.fill, { backgroundColor: palette.ground }]} onLayout={({ nativeEvent: { layout } }) => {
     setSize(previous => previous.width === layout.width && previous.height === layout.height ? previous : layout);
@@ -300,14 +313,14 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone }) {
         </>
           : <>
             <Action icon="mic" label={t('voice.start')} onPress={start} busy={busy} />
-            <Action secondary label={t('common.backToDiary')} onPress={onBack} disabled={busy} />
+            <Action secondary label={backLabel ?? t('common.backToDiary')} onPress={onBack} disabled={busy} />
           </>}
     </View>}>
       <View style={styles.composition}>
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.title, { color: palette.ink }]}>{label}</Text>
         {phase === 'idle' && !clip ? <>
-          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.description')}</Text>
-          <Text style={[styles.hint, { color: palette.quiet }]}>{t('voice.guide')}</Text>
+          <Text style={[styles.hint, { color: palette.quiet }]}>{description ?? t('voice.description')}</Text>
+          {guide !== null ? <Text style={[styles.hint, { color: palette.quiet }]}>{guide ?? t('voice.guide')}</Text> : null}
         </> : null}
         <Text accessibilityLabel={t('voice.elapsed', { count: seconds })} style={[styles.timer, { color: palette.ink }]}>{clock(seconds)}</Text>
         <View pointerEvents="none" style={{ height: Math.min(345, size.height * .44) }} />

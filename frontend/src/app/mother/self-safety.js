@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 import { selfEnrol } from '../../../api';
 import i18n from '../../i18n';
 import { Choices, COLORS, Heading, Page, PrimaryButton, type, useReduceMotion } from '../../components/auth';
+import { markWelcomePending } from '../../onboarding';
 import { useSession } from '../../session';
 
 const OFFLINE = 'Cannot reach the server. Check your connection and try again.';
@@ -26,6 +27,7 @@ export default function SelfSafety() {
       const data = await selfEnrol(Number(days), language === 'kn' ? 'kn' : 'en');
       // stored exactly like a normal login
       await signInMother(data.mother_id, data.token, data.language);
+      await markWelcomePending(data.mother_id); // a brand-new account sees the welcome screens once
       void i18n.changeLanguage(data.language === 'kn' ? 'kn' : 'en'); // kn is hidden for now, so this is en
       setState('done');
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

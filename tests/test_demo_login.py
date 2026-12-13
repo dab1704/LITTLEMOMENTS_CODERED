@@ -52,7 +52,7 @@ def test_accounts_list_has_ids_and_labels_only(db, demo):
     assert {r["id"] for r in rows} == set(DEMO_IDS)
     assert all(set(r) == {"id", "label"} for r in rows)
     assert {r["label"] for r in rows} == {"Day 1", "Day 7", "Day 14", "Day 40", "Low start", "Silent", "Voice",
-                                          "Readmitted"}
+                                          "Readmitted", "Day 40 story"}
     assert "token" not in str(rows).lower()
 
 
