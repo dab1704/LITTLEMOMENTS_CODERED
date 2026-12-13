@@ -2,16 +2,18 @@
 
 A community mother signed up by herself, with no nurse. Nobody on staff can contact her,
 so she gets NO alert in the staff queue and the app never says staff were told.
-No names, phone numbers or other personal data are collected.
+Sign-up collects no names, phone numbers or other personal data. Later, a mother may choose to show her
+FIRST name on her record (PUT /mother/first-name below): her own choice, one field, easy to clear.
 """
 import logging
+import unicodedata
 from datetime import timedelta
 from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -102,6 +104,50 @@ def welcome_context(body: WelcomeContextIn, mother_id: str = Depends(current_mot
         setattr(mother, field, getattr(body, field))
     session.commit()
     return {"saved": True}
+
+
+# --- her first name (only if she chooses to show it) ---
+
+FIRST_NAME_MAX = 30
+
+
+class FirstNameIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    first_name: str | None = None          # None or empty clears it
+
+    @field_validator("first_name")
+    @classmethod
+    def letters_only(cls, value):
+        """Up to 30 characters: letters, spaces and hyphens. No digits, emails, phone numbers or symbols."""
+        value = (value or "").strip()
+        if not value:
+            return None
+        # letters of any script (the "M" marks are the vowel signs Kannada and Hindi letters need), spaces, hyphens
+        letter = lambda ch: ch.isalpha() or unicodedata.category(ch).startswith("M")
+        if len(value) > FIRST_NAME_MAX or not any(ch.isalpha() for ch in value) \
+                or not all(letter(ch) or ch in " -" for ch in value):
+            raise ValueError("a first name is letters, spaces and hyphens only, up to 30 characters")
+        return value
+
+
+@router.get("/mother/first-name")
+def get_first_name(mother_id: str = Depends(current_mother), session: Session = Depends(get_session)):
+    """Her own saved first name (or None), so it is still there after she logs in again."""
+    return {"first_name": session.get(Mother, mother_id).first_name}
+
+
+@router.put("/mother/first-name")
+def set_first_name(body: FirstNameIn, mother_id: str = Depends(current_mother),
+                   session: Session = Depends(get_session)):
+    """Set or clear ONLY her own first name: her token decides who she is, never a field she sends.
+
+    The audit log says only "first name set" or "first name cleared": the name itself is never logged.
+    """
+    mother = session.get(Mother, mother_id)
+    mother.first_name = body.first_name
+    session.add(AuditLog(who=mother_id, what="first name set" if body.first_name else "first name cleared"))
+    session.commit()
+    return {"first_name": mother.first_name}
 
 
 @router.get("/staff/community/summary", dependencies=[Depends(require_role("nurse", "asha", "doctor"))])

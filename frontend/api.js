@@ -1,5 +1,6 @@
 // Small fetch functions for the backend. See docs/API.md.
 // Every function here calls an endpoint that is BUILT, so none is marked "// PLANNED".
+import { File } from 'expo-file-system';
 import { API_URL } from './config';
 
 const TIMEOUT_MS = 8000;
@@ -66,6 +67,9 @@ export const sendDiary = (motherId, text) =>
 export const getDiaryEntries = (token, start, end) =>
   request(`/diary/entries?start=${id(start)}&end=${id(end)}`, { token });
 
+// Her own entries, newest first (text and time only): for the week strip dots and the diary history list.
+export const getDiaryHistory = (token) => request('/diary/history?limit=400', { token });
+
 export const getEpdsForm = (lang) => request(`/checkin/epds/form?lang=${id(lang)}`);
 
 // lang = the form she saw ("en" or "kn"); motherToken = her own session token
@@ -110,7 +114,9 @@ export async function sendVoice(motherId, uri, web, source = 'talk') {
     const blob = await (await fetch(uri)).blob();
     form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
   } else {
-    form.append('audio', { uri, name: 'note.m4a', type: 'audio/m4a' });
+    // Expo's fetch cannot send the old { uri, name, type } part ("Unsupported FormDataPart implementation").
+    // A real File object works: its bytes are read from disk. The server only needs the .m4a ending of its name.
+    form.append('audio', new File(uri));
   }
   return request('/voice', { method: 'POST', form });
 }
@@ -122,3 +128,8 @@ export const getMotherContext = (token, motherId) =>
 
 export const getVoiceTrend = (token, motherId, source = 'talk') =>
   request(`/staff/mothers/${id(motherId)}/voice-trend?source=${id(source)}`, { token });
+
+// Her own first name, only if she chose to show it on her record (her token; null clears it).
+export const getFirstName = (token) => request('/mother/first-name', { token });
+export const setFirstName = (token, firstName) =>
+  request('/mother/first-name', { method: 'PUT', body: { first_name: firstName }, token });

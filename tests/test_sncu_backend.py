@@ -257,7 +257,7 @@ def test_demo_cohort_is_seeded_once_with_nobody_lost(client, db, monkeypatch):
         cohort = session.scalars(select(Mother).where(Mother.enrolled_by.is_not(None))).all()
         assert sorted(m.id for m in cohort) == sorted([
             "DEMO-DAY1", "DEMO-DAY7", "DEMO-DAY14", "DEMO-DAY40", "DEMO-LOWSTART", "DEMO-SILENT",
-            "DEMO-READMIT", "DEMO-VOICE", "DEMO-ARC"])
+            "DEMO-READMIT", "DEMO-VOICE", "DEMO-ARC", "DEMO-REAL"])
         assert {m.hospital for m in cohort} == {"DEMO SNCU"}
         assert {m.baby_outcome for m in cohort} == {"home", "readmitted"}
         assert session.get(Mother, "DEMO-READMIT").low_start is True
@@ -282,7 +282,7 @@ def test_demo_voice_is_in_the_cohort_with_only_her_voice_alert(client, db, nurse
     [row] = [m for m in client.get("/staff/sncu/mothers", headers=nurse).json()
              if m["mother_id"] == "DEMO-VOICE"]
     assert (row["days_postpartum"], row["open_alert_level"], row["days_silent"]) == (40, "MONITOR", 0)
-    assert client.get("/staff/sncu/summary", headers=nurse).json()["enrolled"] == 9
+    assert client.get("/staff/sncu/summary", headers=nurse).json()["enrolled"] == 10
 
 
 def test_new_code_does_not_import_voice_internals():

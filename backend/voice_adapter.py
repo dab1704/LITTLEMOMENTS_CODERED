@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
+from backend import config
 from backend.db import Alert, AlertNote, AuditLog, Mother, VoiceMeasure
 from backend.db import now as utc_now
 from backend.loop import IS_VOICE, VOICE_ALERT_DAYS, raise_voice_alert, refresh_stale_alerts, run_safely
@@ -16,6 +17,34 @@ from backend.voice_view import SOURCES, measures, row_to_clip
 BASELINE_DAYS = 56
 RECENT_DAYS = 7
 NOT_BEFORE_DAY = 14      # no voice alert on postpartum day 14 or earlier
+
+
+DEMO_BACKDATE_DAYS = 90      # demo mode: a clip may be dated at most this many days ago
+
+
+def demo_recorded_at(mother_id, text):
+    """The date a DEMO clip should carry, or None for "now".
+
+    Only in demo mode (MINDMOM_DEMO=1). Outside demo mode the field is ignored completely (no error),
+    so a real mother can never backdate a clip. In demo mode it is accepted only for DEMO- mothers,
+    never in the future and never more than 90 days back; anything else raises ValueError (a 400).
+    """
+    if not config.DEMO_MODE or not text:
+        return None
+    if not str(mother_id).startswith("DEMO-"):
+        raise ValueError("recorded_at is only for DEMO- mothers")
+    try:
+        when = datetime.fromisoformat(text)
+    except ValueError:
+        raise ValueError("recorded_at must be an ISO date and time") from None
+    if when.tzinfo:      # the database holds UTC without a time zone
+        when = when.astimezone(timezone.utc).replace(tzinfo=None)
+    today = utc_now()
+    if when > today:
+        raise ValueError("recorded_at cannot be in the future")
+    if when < today - timedelta(days=DEMO_BACKDATE_DAYS):
+        raise ValueError(f"recorded_at cannot be more than {DEMO_BACKDATE_DAYS} days ago")
+    return when
 
 
 def _v2():

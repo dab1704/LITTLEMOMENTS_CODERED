@@ -82,12 +82,14 @@ def seed_voice_mother(session):
 ARC_MOTHER = "DEMO-ARC"
 ARC_DAYS = 40
 ARC_SEED = 40                    # fixed, so every run makes the same numbers
-DRIFT_FROM, DRIFT_TO = 20, 40    # both voice streams are steady until day 20, then drift
+DRIFT_FROM, DRIFT_TO = 15, 40    # both voice streams are steady until day 14, then drift down to day 40
 # (pitch spread, pause share, speech rate, energy dB) for each stream: her own usual values
 ARC_BASE = {"talk": (8.8, 0.22, 5.1, -31.0), "baby": (10.4, 0.17, 4.6, -29.0)}
-# how far each feature has moved by day 40: pitch -%, pauses +%, rate -%, energy dB. Baby shows it clearly.
-ARC_DRIFT = {"talk": (0.22, 0.45, 0.14, 3.0), "baby": (0.45, 0.95, 0.30, 7.0)}
-ARC_DAYS_OF = {"talk": range(2, 40, 3), "baby": range(2, 41, 2)}      # day 2, then every 3 / every 2 days
+# how far each feature has moved by day 40: pitch -%, pauses +%, rate -%, energy dB. Both show it clearly.
+ARC_DRIFT = {"talk": (0.42, 0.90, 0.28, 6.5), "baby": (0.45, 0.95, 0.30, 7.0)}
+# Talk: one clip a day from day 1 to day 40, with a few days missing (so she looks like a real person).
+# Baby diary: every second day.
+ARC_DAYS_OF = {"talk": [d for d in range(1, 41) if d not in (7, 12, 19, 26, 31, 36)], "baby": range(2, 41, 2)}
 ARC_TOO_SHORT = {"baby": (12, 26)}                                   # clips under 15 s: abstained
 ARC_EPDS = {7: 4, 14: 7, 28: 10, 40: 12}      # day: total score wanted. Never above 12, item 10 always 0.
 
@@ -281,6 +283,105 @@ def seed_context_answers(session):
     session.commit()
 
 
+# DEMO-REAL ("Day 40 story"): she gave birth 40 days ago. This seeds her diary and weekly check-ins only.
+# NO voice numbers here: tools/post_demo_clips.py adds those afterwards through POST /voice (the clips are made
+# from one consenting volunteer's recording, kept outside the repo). Order: seed first, then post.
+REAL_MOTHER = "DEMO-REAL"
+REAL_VOICE_NOTES = {4: 34, 8: 52, 12: 27, 15: 41, 19: 23, 23: 58, 27: 36, 31: 47, 35: 29, 38: 42}  # day -> seconds
+REAL_VOICE_NOTE = "Voice note ({seconds} s)"            # a marker only: no audio, no transcript
+REAL_EPDS = {7: 3, 14: 4, 21: 4, 28: 5, 35: 4}            # weekly check-ins: day -> total (all mild)
+# short, mild, fake first-person notes: cheerful or neutral, nothing about harm or hopelessness
+REAL_NOTES = [   # one per day, day 1 first. Short, mild, fake, plain English.
+    "We are home. The house feels quiet and warm, and baby slept in her cot.",
+    "Baby fed well all morning. My mother made soft rice for lunch.",
+    "A tiring night, but baby settled by dawn. I had a long, slow breakfast.",
+    "The midwife visited and said baby is gaining weight nicely.",
+    "Sat by the window with a cup of tea while baby napped on me.",
+    "My sister phoned and we talked for a long time. It was good to hear her voice.",
+    "Baby looked at my face for a long while today. I could have stayed there all day.",
+    "Slept in two long stretches last night. Feeling a bit more like myself.",
+    "Visitors came after lunch, and they brought sweets. Baby was passed around happily.",
+    "A calm, ordinary day. Washed the little clothes and hung them in the sun.",
+    "Went outside for ten minutes and felt the fresh air on my face.",
+    "Baby had a fussy evening, but my husband walked her around the room until she slept.",
+    "Made dal for dinner for the first time since the birth. It tasted good.",
+    "A quiet morning. I tidied the shelf where we keep baby things.",
+    "The check-up went well. The nurse said everything looks normal for baby and for me.",
+    "My mother-in-law came to help and we had a pleasant chat over tea.",
+    "I fed baby, then rested when she rested. A gentle, slow day.",
+    "Baby gave me her first real smile this morning. I laughed out loud.",
+    "Not a lot happened today, which was nice. A walk, a nap, and baby fed on time.",
+    "Slept better last night. I woke up feeling steady.",
+    "We sat in the garden for a while. Baby watched the leaves move.",
+    "My husband cooked dinner and I did nothing but hold the baby. Lovely.",
+    "A busy morning with visitors, then a very quiet evening to make up for it.",
+    "Baby is feeding well and her cheeks are getting round. I feel proud.",
+    "Went to the market with my mother-in-law. It was good to be out among people.",
+    "Played some old songs while baby napped. Hummed along without noticing.",
+    "A normal day: feed, tea, nap, repeat. I do not mind it at all.",
+    "Baby was fussy around noon but settled by evening. I stayed calm and she felt it.",
+    "I am feeling okay today. Looking forward to the weekend with the family.",
+    "We played on the mat and baby laughed at her own feet.",
+    "Tired but content tonight. Baby sleeps longer stretches now.",
+    "A neighbour dropped in with fruit. We talked about names for the naming ceremony.",
+    "Baby held my finger today for quite a while. Small things feel big.",
+    "Cooked a simple lunch and ate it sitting down, which felt like a win.",
+    "A slow, cloudy day. Read a few pages of a book while baby slept.",
+    "Baby rolled onto her side today. We both looked surprised.",
+    "My friend visited and brought a little hat for baby. It looks very sweet on her.",
+    "A good walk this morning, a bit longer than usual. My legs felt strong.",
+    "Baby cooed back at me today when I talked to her. I could listen to it forever.",
+    "Day forty. We are doing fine, and the house feels like ours now.",
+]
+
+
+def seed_real_mother(session):
+    """Enrol DEMO-REAL on day 0 = 40 days ago, with care-team consent, so staff can see her.
+
+    A diary note every one of the 40 days, plus 10 voice-note markers, all through the real safety gate, and five weekly
+    check-ins (days 7, 14, 21, 28, 35) through the real scorer. All fake, all mild. Run twice: nothing changes.
+    """
+    from backend.main import DiaryIn, EpdsIn, add_diary_entry, submit_epds
+
+    if session.get(Mother, REAL_MOTHER) is not None:
+        return
+    when = now()
+    enrol_mother(session, "Demo Nurse", when.date() - timedelta(days=ARC_DAYS), low_start=None,
+                 consent_care_team=True, mother_id=REAL_MOTHER, **facts(False, 2900, 2, "vaginal", False, 27))
+    for day in range(1, ARC_DAYS + 1):
+        moment = arc_moment(when, day)
+        saved = add_diary_entry(DiaryIn(mother_id=REAL_MOTHER, text=REAL_NOTES[day - 1]), session)
+        assert saved["level"] == "ROUTINE"                # the real gate must see nothing worrying
+        session.get(DiaryEntry, saved["entry_id"]).created_at = moment
+        if day in REAL_VOICE_NOTES:                       # a marker entry a little earlier the same day
+            marker = add_diary_entry(DiaryIn(mother_id=REAL_MOTHER, text=REAL_VOICE_NOTE.format(
+                seconds=REAL_VOICE_NOTES[day])), session)
+            session.get(DiaryEntry, marker["entry_id"]).created_at = moment - timedelta(minutes=20)
+        if day in REAL_EPDS:
+            result = submit_epds(EpdsIn(lang="en", answers=arc_answers(REAL_EPDS[day])), REAL_MOTHER, session)
+            assert result["level"] == "ROUTINE"
+            session.get(EpdsResult, result["epds_id"]).created_at = moment
+    session.commit()
+
+
+# invented first names (no real people) for the demo mothers, with "show my first name" switched on
+DEMO_FIRST_NAMES = {
+    "DEMO-M1": "Rani", "DEMO-M2": "Tara", "DEMO-M3": "Nila", "DEMO-M4": "Sahana",
+    "DEMO-VOICE": "Veda", "DEMO-DAY1": "Kiran", "DEMO-DAY7": "Mitra", "DEMO-DAY14": "Lata",
+    "DEMO-DAY40": "Gowri", "DEMO-LOWSTART": "Isha", "DEMO-READMIT": "Padma", "DEMO-SILENT": "Uma",
+    "DEMO-ARC": "Ananya", "DEMO-REAL": "Meera",
+}
+
+
+def seed_first_names(session):
+    """Give each demo mother her invented first name. A name she already chose is never overwritten."""
+    for mother_id, first_name in DEMO_FIRST_NAMES.items():
+        mother = session.get(Mother, mother_id)
+        if mother is not None and mother.first_name is None:
+            mother.first_name = first_name
+    session.commit()
+
+
 def seed(session):
     if not config.DEMO_MODE:
         sys.exit("Refusing to seed: set MINDMOM_DEMO=1 first (demo PINs are public).")
@@ -298,9 +399,11 @@ def seed(session):
     seed_enrolled_mothers(session)
     seed_silent_mother(session)
     seed_arc_mother(session)
+    seed_real_mother(session)
     seed_context_answers(session)
+    seed_first_names(session)
     # demo mode only: a session token for each demo mother (new ones on every run)
-    return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER, *ENROLLED_MOTHERS, SILENT_MOTHER, ARC_MOTHER]}
+    return {mother_id: issue_token(mother_id, session) for mother_id in [*DEMO_MOTHERS, VOICE_MOTHER, *ENROLLED_MOTHERS, SILENT_MOTHER, ARC_MOTHER, REAL_MOTHER]}
 
 
 if __name__ == "__main__":

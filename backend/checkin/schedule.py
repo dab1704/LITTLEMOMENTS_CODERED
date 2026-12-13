@@ -17,6 +17,20 @@ def answer(due, reason):
     return {"due": due, "reason": reason}
 
 
+def next_check_in(mother_id, session):
+    """The date (YYYY-MM-DD) of her next scheduled questionnaire, or None when none is left on the schedule.
+
+    Read only. It only tells her WHEN, so the mother's screen can say "Next check-in: ...".
+    """
+    mother = session.get(Mother, mother_id)
+    if mother is None:
+        return None
+    start = mother.discharge_date or mother.created_at.date()
+    day = (now().date() - start).days
+    upcoming = [m for m in [42, 14] + ([7] if mother.low_start else []) if m > day]
+    return (start + timedelta(days=min(upcoming))).isoformat() if upcoming else None
+
+
 def should_ask_epds(mother_id, session=None):
     """Return {"due": bool, "reason": str}."""
     if session is None:

@@ -38,6 +38,7 @@ def mother_context(mother_id: str, session: Session = Depends(get_session)):
             shared.append({"field": column, "label": label, "value": value, "text": f"{label}: {words[value]}",
                            "self_reported": True})
     return {
+        **({"first_name": mother.first_name} if mother.first_name else {}),     # only if she chose to show it
         "mother_id": mother_id,
         "shared_by_her": shared,
         # from her discharge date on the enrolment record, so NOT something she typed in

@@ -14,7 +14,7 @@ export const FILES = {
 
 // Download or unpack the posters and videos now, so they are ready when a screen needs them.
 export const preloadAssets = () =>
-  Asset.loadAsync(Object.values(FILES).flatMap((f) => [f.poster, f.video]));
+  Asset.loadAsync(Object.values(FILES).flatMap(f => [f.poster, f.video]));
 
 const VideoContext = createContext(null);
 

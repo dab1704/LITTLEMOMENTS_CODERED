@@ -203,7 +203,11 @@ def alert_reason(alert, result, session):
 
 def alert_to_dict(alert, session):
     result = session.get(EpdsResult, alert.epds_id) if alert.epds_id else None
+    mother = session.get(Mother, alert.mother_id)
+    # her first name, only if she chose to show it (staff screens show it large, the code underneath)
+    name = {"first_name": mother.first_name} if mother is not None and mother.first_name else {}
     return {
+        **name,
         "id": alert.id,
         "mother_id": alert.mother_id,
         "level": alert.level,

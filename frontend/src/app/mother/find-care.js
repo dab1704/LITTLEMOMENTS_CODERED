@@ -1,3 +1,4 @@
+import { GlassSheen } from '../../components/Moments';
 // "Find care near you": clinics a mother can call. We cannot contact the clinic for her.
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -64,7 +65,7 @@ export default function FindCare() {
               onPress={() => call(clinic.phone)}
               style={styles.call}
             >
-              <Text style={styles.callText}>Call {clinic.phone}</Text>
+              <GlassSheen /><Text style={styles.callText}>Call {clinic.phone}</Text>
             </Pressable>
           </View>
         ))}
@@ -96,8 +97,8 @@ const styles = StyleSheet.create({
     fontSize: 12, paddingHorizontal: 10, paddingVertical: 4, borderRadius: sizes.pill, overflow: 'hidden', marginBottom: 4,
   },
   name: { fontFamily: fonts.display, fontSize: 21, lineHeight: 26, color: theme.ink },
-  call: { height: sizes.button, borderRadius: sizes.pill, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center', marginTop: 10 },
-  callText: { color: theme.onPrimary, fontSize: 17, fontFamily: fonts.bold },
-  retry: { height: sizes.button, borderRadius: sizes.pill, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' },
-  retryText: { color: theme.onPrimary, fontSize: 17, fontFamily: fonts.bold },
+  call: { height: sizes.button, borderRadius: sizes.pill, backgroundColor: '#F0DFEB', borderWidth: 1, borderColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
+  callText: { color: '#68254F', fontSize: 17, fontFamily: fonts.bold },
+  retry: { height: sizes.button, borderRadius: sizes.pill, backgroundColor: '#F0DFEB', borderWidth: 1, borderColor: '#FFFFFF', overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  retryText: { color: '#68254F', fontSize: 17, fontFamily: fonts.bold },
 });

@@ -2,6 +2,9 @@
 // ONE place plays them. Only one clip plays at a time, she is silent while a recording is in
 // progress, and if a clip cannot load or play the same words are spoken by the phone's voice
 // (speech.js) instead. Nothing here ever throws to a screen.
+// ONE VOICE AT A TIME: there is one module-level player and one spoken line. Every play call first stops and
+// releases the current one (and Speech.stop()), then takes a new play token. A call that finishes loading or
+// speaking late checks its token and does nothing if a newer call exists, so a late line can never start.
 // The weekly check-in questions do NOT use this file: they keep the phone's text-to-speech.
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useSyncExternalStore } from 'react';
@@ -43,6 +46,7 @@ const MAX_CLIP_MS = 30000; // nothing should ever hang
 
 let run = 0; // every play or stop bumps this, so an older run knows to give up
 let finishNow = null; // ends the clip that is playing right now
+let activePlayer = null; // the ONE audio player; released before anything new starts
 let playing = false;
 let muted = false; // set by the "Stop Maya" button
 let blocked = false; // true while a recording is in progress
@@ -61,8 +65,16 @@ export const subscribeMaya = (listener) => { listeners.add(listener); return () 
 export const useMayaPlaying = () => useSyncExternalStore(subscribeMaya, isMayaPlaying, isMayaPlaying);
 
 // Stop whatever is playing (a clip or the spoken fallback).
+function releasePlayer() {
+  const player = activePlayer;
+  activePlayer = null;
+  try { player?.pause?.(); } catch { /* ignore */ }
+  try { player?.remove?.(); } catch { /* ignore */ }
+}
+
 export function stopMaya() {
-  run += 1;
+  run += 1; // a new play token: every older call is now out of date
+  releasePlayer();
   const end = finishNow;
   finishNow = null;
   try { end?.(); } catch { /* already finished */ }
@@ -85,10 +97,14 @@ export function setMayaBlocked(value) {
 // the same words, spoken by the phone's voice (only used when a clip cannot play)
 function speakInstead(text, mine) {
   return new Promise((resolve) => {
-    const end = () => resolve();
+    let timer = null;
+    const end = () => { clearTimeout(timer); resolve(); };
     if (mine !== run) return end();
-    speak(text, 'en-IN', { onDone: end, onStopped: end, onError: end }).catch(end);
-    setTimeout(end, 15000);
+    // speak() checks the token again after its awaits, so a late line never starts
+    speak(text, 'en-IN', { onDone: end, onStopped: end, onError: end }, () => mine === run)
+      .then(() => { if (mine !== run) end(); })
+      .catch(end);
+    timer = setTimeout(end, 15000);
   });
 }
 
@@ -105,19 +121,24 @@ function playOne(key, mine) {
       timers.forEach(clearTimeout);
       try { subscription?.remove?.(); } catch { /* ignore */ }
       try { player?.remove?.(); } catch { /* ignore */ }
+      if (activePlayer === player) activePlayer = null;
       if (finishNow === end) finishNow = null;
       resolve();
     };
     const fallback = () => {
       if (done) return;
       try { subscription?.remove?.(); player?.remove?.(); } catch { /* ignore */ }
+      if (activePlayer === player) activePlayer = null;
       player = null;
       finishNow = end;
       speakInstead(MAYA_TEXT[key], mine).then(end);
     };
     finishNow = end;
     try {
+      if (mine !== run) return end(); // stopped while we were getting ready
+      releasePlayer(); // never two players
       player = createAudioPlayer(CLIPS[key]);
+      activePlayer = player;
       subscription = player.addListener('playbackStatusUpdate', (status) => {
         if (mine !== run) return end();
         if (status.isLoaded || status.playing) loaded = true;
