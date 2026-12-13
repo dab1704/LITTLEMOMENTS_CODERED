@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.db import Alert, AuditLog, create_tables, get_session, make_engine
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 
 @pytest.fixture
@@ -31,7 +31,7 @@ def client(db):
 
 
 def write(client, text):
-    return client.post("/diary", json={"mother_id": "m1", "text": text}).json()
+    return client.post("/diary", json={"mother_id": "m1", "text": text}, headers=her("m1")).json()
 
 
 def open_alerts(client):

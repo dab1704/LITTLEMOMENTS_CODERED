@@ -11,7 +11,7 @@ import backend.seed_demo
 from backend.db import AuditLog, Mother, create_tables, get_session, make_engine, now
 from backend.enrol import enrol_mother
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 SEEDED = {"DEMO-DAY1": (1, False), "DEMO-DAY7": (7, False), "DEMO-DAY14": (14, False),
           "DEMO-DAY40": (40, False), "DEMO-LOWSTART": (10, True),
@@ -151,5 +151,5 @@ def test_seeding_twice_leaves_one_of_each(db, monkeypatch):
 ])
 def test_which_seeded_mothers_are_due(client, db, monkeypatch, mother_id, due, reason):
     seed(db, monkeypatch)
-    out = client.get(f"/checkin/due/{mother_id}").json()
+    out = client.get(f"/checkin/due/{mother_id}", headers=her(mother_id)).json()
     assert (out["due"], out["reason"]) == (due, reason)

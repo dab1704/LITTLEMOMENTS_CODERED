@@ -43,6 +43,17 @@ def current_mother(
     return found.mother_id
 
 
+def require_her(token_mother, mother_id):
+    """403 if the request names a mother other than the one the token belongs to."""
+    if token_mother != mother_id:
+        raise HTTPException(403, "This token belongs to another mother")
+
+
+def her_own(mother_id: str, token_mother: str = Depends(current_mother)):
+    """For routes with {mother_id} in the path: only her own token may use them."""
+    require_her(token_mother, mother_id)
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: python -m backend.checkin.mother_session MOTHER_ID")

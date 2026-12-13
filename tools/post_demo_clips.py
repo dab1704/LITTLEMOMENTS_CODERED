@@ -46,10 +46,17 @@ def main():
         if "recorded_at" not in text:
             sys.exit("The backend's POST /voice does not accept 'recorded_at' yet, so every clip would be dated today.\n"
                      "Nothing was sent. Add the small demo-only change first (see the proposal), then run this again.")
+        # log in as the demo mother through the demo login (the server only offers it in demo mode)
+        login = http.post("/demo/login", json={"id": MOTHER})
+        if login.status_code != 200:
+            sys.exit(f"The demo login for {MOTHER} said {login.status_code}: {login.text}\n"
+                     "Nothing was sent. Start the backend with MINDMOM_DEMO=1 and seed the demo data first.")
+        mother_auth = {"Authorization": f"Bearer {login.json()['token']}"}
         for day, path in enumerate(files, start=1):
             with open(path, "rb") as audio:
                 reply = http.post("/voice", data={"mother_id": MOTHER, "source": "talk",
                                                   "recorded_at": recorded_at(day).isoformat()},
+                                  headers=mother_auth,
                                   files={"audio": (path.name, audio, "audio/wav")})
             if reply.status_code != 200:
                 sys.exit(f"Day {day}: the backend said {reply.status_code}: {reply.text}")

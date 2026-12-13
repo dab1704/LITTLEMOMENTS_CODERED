@@ -5,7 +5,9 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import { sendDiary } from '../../../api';
 import { PaperDiary } from '../../components/PaperDiary';
+import { SendProblem } from '../../components/SendProblem';
 import { useSession } from '../../session';
+import { draftKey as draftKeyFor, unsent } from '../../unsent';
 
 export default function Diary() {
   const { entry } = useLocalSearchParams();
@@ -13,7 +15,7 @@ export default function Diary() {
   // the diary only has the writing page now; an old link with entry=voice also lands here
   const page = 'write';
   const [draft, setDraft] = useState('');
-  const [state, setState] = useState('');
+  const [problem, setProblem] = useState(null); // { kept, error } when a note could not be sent
   const [busy, setBusy] = useState(false);
   const [draftStatus, setDraftStatus] = useState('loading');
   const [closing, setClosing] = useState(false);
@@ -21,7 +23,7 @@ export default function Diary() {
   const inFlight = useRef(false);
   const writes = useRef(Promise.resolve());
   const revision = useRef(0);
-  const draftKey = `diary_draft_${String(mother?.id || '').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+  const draftKey = draftKeyFor(mother?.id);
   const backHome = useCallback((note = '') => router.replace(note ? { pathname: '/mother/home', params: { note } } : '/mother/home'), []);
 
   useEffect(() => {
@@ -63,11 +65,12 @@ export default function Diary() {
     if (inFlight.current || !draft.trim()) return;
     inFlight.current = true;
     setBusy(true);
-    setState('');
+    setProblem(null);
     try {
-      const response = await sendDiary(mother.id, draft.trim());
+      const response = await sendDiary(mother.id, draft.trim(), mother.token);
       await writes.current.catch(() => {});
       await SecureStore.deleteItemAsync(draftKey).catch(() => {});
+      await unsent.remove('diary', mother.id);
       setDraft('');
       notice(response);
       if (response.screen === 'emergency') {
@@ -78,15 +81,19 @@ export default function Diary() {
         setSubmitted(true);
         setClosing(true);
       }
-    } catch {
-      setState('error');
+    } catch (error) {
+      // her words stay in the box, and a copy is kept in case it cannot be sent now
+      setProblem({ error, kept: await unsent.keep({ kind: 'diary', motherId: mother.id, text: draft.trim() }) });
     } finally {
       inFlight.current = false;
       setBusy(false);
     }
   }
 
-  if (page === 'write') return <PaperDiary value={draft} onChange={changeDraft} busy={busy || draftStatus === 'loading'} onSave={save}
-    onBack={closeDiary} closing={closing} onClosed={() => backHome(submitted ? 'saved' : '')} draftStatus={draftStatus}
-    error={state === 'error'} safety={safety} onHelp={() => router.push('/mother/emergency')} />;
+  if (page === 'write') return <>
+    <PaperDiary value={draft} onChange={changeDraft} busy={busy || draftStatus === 'loading'} onSave={save}
+      onBack={closeDiary} closing={closing} onClosed={() => backHome(submitted ? 'saved' : '')} draftStatus={draftStatus}
+      safety={safety} onHelp={() => router.push('/mother/emergency')} />
+    <SendProblem visible={!!problem} error={problem?.error} kept={problem?.kept} onRetry={save} onClose={() => setProblem(null)} />
+  </>;
 }

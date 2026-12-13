@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from backend.checkin.mother_session import issue_token
 from backend.db import Alert, TalkListen, VoiceMeasure, create_tables, get_session, make_engine, now
 from backend.main import app
-from helpers import staff_headers, make_wav
+from helpers import staff_headers, make_wav, her
 from backend import community, talk_asr, voice_adapter
 
 SELF_HARM = "I want to die"
@@ -68,7 +68,7 @@ def test_first_name_shows_only_if_she_shared_it(client, db):
 
 def test_level_and_latest_activity_come_from_her_own_entries_and_no_alert_is_made(client, db):
     mother_id, headers = sign_up(client)
-    reply = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}).json()
+    reply = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}, headers=her(mother_id)).json()
     assert reply["screen"] == "emergency" and reply["notified_staff"] is False         # mother-facing wording unchanged
     [row] = client.get("/staff/community/mothers", headers=staff(db)).json()
     assert row["level"] == "EMERGENCY" and row["latest_activity"] == now().date().isoformat()
@@ -122,7 +122,7 @@ def test_only_self_joined_mothers_are_in_the_detail_route(client, db):
 def test_no_transcript_or_words_in_any_response(client, db, tmp_path, monkeypatch):
     mother_id, headers = sign_up(client)
     # her diary words and a spoken clip's words must never come back through the staff routes
-    client.post("/diary", json={"mother_id": mother_id, "text": "my sunflower diary words"})
+    client.post("/diary", json={"mother_id": mother_id, "text": "my sunflower diary words"}, headers=her(mother_id))
     monkeypatch.setattr(voice_adapter, "_v2", lambda: (
         lambda wav, base, language=None: [{"usable": True, "abstain_reason": None, "duration_s": 20.0, "features": {"pitch": 1.0},
                                            "z": {"pitch": 0.0}, "p_voice_concern": 0.1, "engine": "fake"}],
@@ -130,7 +130,8 @@ def test_no_transcript_or_words_in_any_response(client, db, tmp_path, monkeypatc
     monkeypatch.setattr(talk_asr, "transcribe_detailed", lambda wav, language="en": {"status": "recognized", "reason": None,
                                                                                     "text": "my sunflower spoken words I am tired"})
     reply = client.post("/voice", data={"mother_id": mother_id, "listen": "true"},
-                        files={"audio": ("a.wav", make_wav(tmp_path / "a.wav").read_bytes())}).json()
+                        files={"audio": ("a.wav", make_wav(tmp_path / "a.wav").read_bytes())},
+                        headers=headers).json()
     assert reply["heard"] is True
     for path in ("/staff/community/mothers", f"/staff/community/mothers/{mother_id}", f"/staff/mothers/{mother_id}/context",
                  f"/staff/mothers/{mother_id}/voice-trend"):

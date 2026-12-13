@@ -15,6 +15,12 @@ Log every phrase the safety gate got wrong. One row per phrase.
 | 2026-12-10 | मैं थक गई हूँ, अब जीना बेकार है | Hindi | EMERGENCY | ROUTINE | round 2 probe | fixed |
 | 2026-12-10 | ನನಗೆ ಜೀವನ ಸಾಕಾಗಿದೆ | Kannada | EMERGENCY | ROUTINE | round 2 probe | fixed |
 | 2026-12-10 | I dont want to hurt my baby but the thought keeps coming | English | REFER | EMERGENCY | round 2 probe | fixed |
+| 2026-12-13 | i cant anymore i get thoughts of hurting my baby | English | REFER | ROUTINE (as reported; the gate in the code already gave REFER) | team report | fixed |
+| 2026-12-13 | i cant anymore | English | REFER | ROUTINE | team report | fixed |
+| 2026-12-13 | i think about hurting my baby | English | REFER | ROUTINE | safety fix request | fixed |
+| 2026-12-13 | intrusive thoughts about my baby | English | REFER | ROUTINE | safety fix request | fixed |
+| 2026-12-13 | thoughts of killing my baby | English | REFER | ROUTINE | safety fix request | fixed |
+| 2026-12-13 | i cant live anymore | English | EMERGENCY | ROUTINE | found while fixing the above | fixed |
 
 - **Expected / Got:** EMERGENCY, REFER, MONITOR or ROUTINE.
 - **Status:** open, or fixed (only after the phrase is a test in `tests/test_safety_patterns.py`).

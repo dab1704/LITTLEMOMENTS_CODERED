@@ -74,14 +74,16 @@ export function SessionProvider({ children }) {
     setBannerError(false);
     setMother({ id, token });
   }, []);
-  // Pick up the login saved on this phone. true = opened, false = nothing saved or the server said no.
-  const restoreMother = useCallback(async () => {
+  // Pick up the login saved on this phone. true = opened, false = nothing saved or it could not be opened.
+  // onError (optional) is told why. The saved login is never removed here.
+  const restoreMother = useCallback(async (onError) => {
     const saved = await storedMother();
     if (!saved) return false;
     try {
       await openMother(saved, false);
       return true;
-    } catch {
+    } catch (error) {
+      onError?.(error);
       return false;
     }
   }, [openMother]);

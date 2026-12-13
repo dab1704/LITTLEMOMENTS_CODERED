@@ -15,7 +15,7 @@ from backend.db import (Alert, AlertNote, Mother, VoiceMeasure, create_tables, e
                         make_engine, now)
 from backend.main import app
 from backend.voice_view import voice_decision
-from helpers import make_wav, staff_headers
+from helpers import mother_headers, make_wav, staff_headers
 
 
 @pytest.fixture
@@ -153,6 +153,7 @@ def test_voice_endpoint_default_is_talk_and_baby_is_kept(db, monkeypatch, tmp_pa
     fake_v2(monkeypatch, p=0.1)
     monkeypatch.setattr("backend.main.convert_to_wav", lambda path, folder: make_wav(Path(folder) / "x.wav"))
     client = TestClient(app)
+    client.headers.update(mother_headers(db, "m1"))
     wav = make_wav(tmp_path / "a.wav").read_bytes()
     assert client.post("/voice", data={"mother_id": "m1"}, files={"audio": ("a.wav", wav)}).status_code == 200
     assert client.post("/voice", data={"mother_id": "m1", "source": "baby"}, files={"audio": ("a.wav", wav)}).status_code == 200
@@ -163,7 +164,8 @@ def test_voice_endpoint_default_is_talk_and_baby_is_kept(db, monkeypatch, tmp_pa
 def test_an_invalid_source_is_rejected_and_nothing_is_stored(db, tmp_path, bad):
     add_mother(db)
     wav = make_wav(tmp_path / "a.wav").read_bytes()
-    reply = TestClient(app).post("/voice", data={"mother_id": "m1", "source": bad}, files={"audio": ("a.wav", wav)})
+    reply = TestClient(app).post("/voice", data={"mother_id": "m1", "source": bad}, files={"audio": ("a.wav", wav)},
+                                 headers=mother_headers(db, "m1"))
     assert reply.status_code == 400 and all_rows(db) == []
 
 
@@ -201,9 +203,9 @@ def test_singing_makes_no_network_request():
     source = (Path(__file__).parent.parent / "frontend" / "src" / "baby-copy.js").read_text(encoding="utf-8")
     script = ("const f=new Function(process.argv[1].replace(/^export /gm,'')+';return sendBabyCopy;')();"
               "(async()=>{const calls=[];const ok=async(...a)=>{calls.push(a)};const bad=async()=>{throw new Error('offline')};"
-              "const r={singing:await f(ok,'m1','file://a.m4a','singing'),other:await f(ok,'m1','file://a.m4a',undefined),"
-              "talking:await f(ok,'m1','file://a.m4a','talking'),failed:await f(bad,'m1','file://a.m4a','talking')};"
+              "const r={singing:await f(ok,'m1','file://a.m4a','singing','tok'),other:await f(ok,'m1','file://a.m4a',undefined),"
+              "talking:await f(ok,'m1','file://a.m4a','talking','tok'),failed:await f(bad,'m1','file://a.m4a','talking')};"
               "console.log(JSON.stringify({r,calls}))})()")
     out = json.loads(subprocess.run([node, "-e", script, source], capture_output=True, text=True, check=True).stdout)
     assert out["r"] == {"singing": False, "other": False, "talking": True, "failed": False}
-    assert out["calls"] == [["m1", "file://a.m4a", False, "baby"]]
+    assert out["calls"] == [["m1", "file://a.m4a", False, "baby", False, "tok"]]
