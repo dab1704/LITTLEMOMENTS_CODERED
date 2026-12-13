@@ -14,7 +14,7 @@ from backend import loop, sncu
 from backend.db import (Alert, AuditLog, EpdsResult, LinkCode, Mother, create_tables, get_session,
                         make_engine, now)
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 GENERIC = "That code is not valid. Ask your care team for a new one."
 REASON = "Baby outcome recorded as lost: clinician contact recommended (team rule, not validated)"
@@ -117,8 +117,8 @@ def test_cohort_has_no_free_text_and_sorts_by_alert_then_silence(client, db, nur
     quiet = enrol(client, nurse, days_ago=10, hospital="Test SNCU")["mother_id"]
     calm = enrol(client, nurse, days_ago=1)["mother_id"]
     urgent = enrol(client, nurse, days_ago=2, sncu_preterm=True)["mother_id"]
-    client.post("/diary", json={"mother_id": urgent, "text": "I want to die"})
-    client.post("/diary", json={"mother_id": calm, "text": "Slept well."})
+    client.post("/diary", json={"mother_id": urgent, "text": "I want to die"}, headers=her(urgent))
+    client.post("/diary", json={"mother_id": calm, "text": "Slept well."}, headers=her(calm))
     out = client.get("/staff/sncu/mothers", headers=nurse).json()
     assert [m["mother_id"] for m in out] == [urgent, quiet, calm]
     assert set(out[0]) == {"mother_id", "days_postpartum", "low_start", "low_start_reasons", "hospital",
@@ -162,15 +162,15 @@ def test_changes_are_audited_and_bad_input_is_refused(client, db, nurse):
 
 def test_readmitted_sets_low_start_and_nothing_else(client, db, nurse):
     mother_id = enrol(client, nurse, days_ago=8)["mother_id"]
-    assert client.get(f"/checkin/due/{mother_id}").json()["reason"] != "day 7 check (low start)"
+    assert client.get(f"/checkin/due/{mother_id}", headers=her(mother_id)).json()["reason"] != "day 7 check (low start)"
     out = outcome(client, nurse, mother_id, "readmitted").json()
     assert (out["low_start"], out["low_start_reasons"]) == (True, ["baby readmitted"])
-    assert client.get(f"/checkin/due/{mother_id}").json()["reason"] == "day 7 check (low start)"
+    assert client.get(f"/checkin/due/{mother_id}", headers=her(mother_id)).json()["reason"] == "day 7 check (low start)"
     assert rows(db, Alert) == [] and rows(db, Mother)[0].bereavement is False
 
 
 def questions(client, mother_id):
-    return [q["topic"] for q in client.get(f"/checkin/adaptive/{mother_id}").json()["questions"]]
+    return [q["topic"] for q in client.get(f"/checkin/adaptive/{mother_id}", headers=her(mother_id)).json()["questions"]]
 
 
 def test_lost_raises_one_refer_and_skips_baby_questions(client, db, nurse):
@@ -226,7 +226,7 @@ def test_summary_counts_only(client, db, nurse):
     first = enrol(client, nurse, days_ago=10, sncu_preterm=True)
     link(client, first["link_code"])
     mother_id = first["mother_id"]
-    client.post("/diary", json={"mother_id": "walk-in", "text": "I want to die"})     # not enrolled
+    client.post("/diary", json={"mother_id": "walk-in", "text": "I want to die"}, headers=her("walk-in"))     # not enrolled
     outcome(client, nurse, mother_id, "lost")
     enrol(client, nurse, days_ago=1)
     with Session(db) as session:
@@ -263,7 +263,7 @@ def test_demo_cohort_is_seeded_once_with_nobody_lost(client, db, monkeypatch):
         assert session.get(Mother, "DEMO-READMIT").low_start is True
         assert not any(m.bereavement for m in cohort)
         assert session.scalars(select(Alert).where(Alert.kind == "bereavement")).all() == []
-    assert client.get("/checkin/due/DEMO-READMIT").json()["reason"] == "day 7 check (low start)"
+    assert client.get("/checkin/due/DEMO-READMIT", headers=her("DEMO-READMIT")).json()["reason"] == "day 7 check (low start)"
 
 
 def test_demo_voice_is_in_the_cohort_with_only_her_voice_alert(client, db, nurse, monkeypatch):

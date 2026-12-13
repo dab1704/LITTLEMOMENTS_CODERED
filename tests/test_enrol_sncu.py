@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from backend.db import Alert, AuditLog, Mother, create_tables, get_session, make_engine, now
 from backend.enrol import enrol_mother
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 FACTS = {"hospital": "Test SNCU", "sncu_preterm": False, "birth_weight_g": 2900, "sncu_days": 2,
          "delivery_type": "vaginal", "delivery_complications": False, "mother_age": 27,
@@ -102,7 +102,7 @@ def test_the_function_validates_too(db):
 
 
 def queue_after_diary(client, db, mother_id):
-    client.post("/diary", json={"mother_id": mother_id, "text": "I want to die"})
+    client.post("/diary", json={"mother_id": mother_id, "text": "I want to die"}, headers=her(mother_id))
     [alert] = client.get("/queue", headers=staff_headers(db, "nurse", "N")).json()
     return alert["why_flagged"]
 
@@ -141,7 +141,7 @@ def test_enrolled_as_lost_follows_the_bereavement_rule(client, db):
             enrol_mother(session, "N", now().date(), None, True, mother_id=mother_id, baby_outcome="lost")
     [item] = client.get("/queue", headers=headers).json()
     assert item["why_flagged"]["reason"].startswith("Baby outcome recorded as lost")
-    asked = [q["topic"] for q in client.get(f"/checkin/adaptive/{mother_id}").json()["questions"]]
+    asked = [q["topic"] for q in client.get(f"/checkin/adaptive/{mother_id}", headers=her(mother_id)).json()["questions"]]
     assert "thoughts of self-harm" in asked
     assert "enjoyment" not in asked and "sleep difficulty" not in asked
 

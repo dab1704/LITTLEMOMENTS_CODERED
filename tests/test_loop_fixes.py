@@ -13,7 +13,7 @@ from backend import voice_adapter
 from backend.checkin.mother_session import issue_token
 from backend.db import Alert, AuditLog, Mother, create_tables, get_session, make_engine, now
 from backend.main import app
-from helpers import make_wav, staff_headers
+from helpers import make_wav, staff_headers, her
 
 VOICE = "Voice change vs her own baseline (pilot signal, not a diagnosis)"
 
@@ -44,7 +44,7 @@ def doctor(db):
 
 
 def write(client, words, mother_id="m1"):
-    return client.post("/diary", json={"mother_id": mother_id, "text": words}).json()
+    return client.post("/diary", json={"mother_id": mother_id, "text": words}, headers=her(mother_id)).json()
 
 
 def age_alerts(db, **ago):
@@ -70,7 +70,7 @@ def test_each_level_has_its_own_threshold(client, db, doctor, monkeypatch):
     write(client, "I want to die", "m1")
     write(client, "I get scary thoughts", "m2")
     write(client, "I blame myself, I feel anxious, I could not sleep and I was crying.", "m3")
-    client.get("/checkin/adaptive/m3")           # MONITOR
+    client.get("/checkin/adaptive/m3", headers=her("m3"))           # MONITOR
     age_alerts(db, minutes=11)
     assert escalated(client, doctor) == ["EMERGENCY"]
     age_alerts(db, hours=23)
@@ -148,35 +148,36 @@ def voice_fires(db, tmp_path, monkeypatch):
     return make_wav(tmp_path / "a.wav").read_bytes()
 
 
-def send_clip(client, audio, mother_id="m1"):
-    return client.post("/voice", data={"mother_id": mother_id}, files={"audio": ("a.wav", audio)})
+def send_clip(client, db, audio, mother_id="m1"):
+    return client.post("/voice", data={"mother_id": mother_id}, files={"audio": ("a.wav", audio)},
+                       headers=mother_headers(db, mother_id))
 
 
 def test_voice_trigger_creates_one_alert_a_week(client, db, doctor, voice_fires):
-    send_clip(client, voice_fires)
-    send_clip(client, voice_fires)
+    send_clip(client, db, voice_fires)
+    send_clip(client, db, voice_fires)
     [alert] = client.get("/queue", headers=doctor).json()
     assert (alert["level"], alert["mother_id"]) == ("MONITOR", "m1")
     assert alert["why_flagged"]["reason"] == VOICE
     assert client.get("/alerts", headers=doctor).json()[0]["why_flagged"] == VOICE
     age_alerts(db, days=6)
-    send_clip(client, voice_fires)
+    send_clip(client, db, voice_fires)
     assert len(client.get("/queue", headers=doctor).json()) == 1
     age_alerts(db, days=8)
-    send_clip(client, voice_fires)
+    send_clip(client, db, voice_fires)
     assert len(client.get("/queue", headers=doctor).json()) == 2
 
 
-def test_voice_alert_never_changes_a_higher_alert(client, doctor, voice_fires):
+def test_voice_alert_never_changes_a_higher_alert(client, db, doctor, voice_fires):
     write(client, "I want to die")
-    send_clip(client, voice_fires)
+    send_clip(client, db, voice_fires)
     levels = [(a["level"], a["status"]) for a in client.get("/queue", headers=doctor).json()]
     assert levels == [("EMERGENCY", "open"), ("MONITOR", "open")]
 
 
-def test_no_voice_alert_without_trigger(client, doctor, monkeypatch, voice_fires):
+def test_no_voice_alert_without_trigger(client, db, doctor, monkeypatch, voice_fires):
     fake_v2(monkeypatch, False)
-    send_clip(client, voice_fires)
+    send_clip(client, db, voice_fires)
     assert client.get("/queue", headers=doctor).json() == []
 
 

@@ -59,7 +59,7 @@ export default function BabyRecord() {
       await setKind(mother.id, kept.current.name, kind);
       // "Talking" only: a COPY goes for voice analysis in the background. It is never awaited, never
       // shown to her, and may fail silently (airplane mode). Singing is never sent.
-      void sendBabyCopy(sendVoice, mother.id, kept.current.uri, kind);
+      void sendBabyCopy(sendVoice, mother.id, kept.current.uri, kind, mother.token);
       // the only line Maya has on this screen: "I understand." when she chose Singing (waits, so it is heard)
       if (kind === 'singing') await playMaya('understand');
       back(); // the list reloads when it comes back into view

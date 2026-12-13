@@ -7,6 +7,8 @@ import { Title } from '../../components/Moments';
 import { useAppearance } from '../../appearance';
 import { Back, Busy, Button, Field, Heading, Message, PlumButton, Screen, ui } from '../../components/Screen';
 import { useSession } from '../../session';
+import { SendProblem } from '../../components/SendProblem';
+import { unsent } from '../../unsent';
 import { DiaryNavigation } from '../../components/DiaryExperience';
 import { MayaBubble, MayaPortrait, MayaEntrance } from '../../components/Maya';
 
@@ -26,6 +28,7 @@ function Questions({ mother }) {
   const [due, setDue] = useState(null);
   const [nextDate, setNextDate] = useState(null); // when her next questionnaire is due (a date only)
   const [error, setError] = useState('');
+  const [problem, setProblem] = useState(null); // { what, error, kept } when something could not be sent or loaded
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [lang, setLang] = useState(i18n.language === 'kn' ? 'kn' : 'en');
@@ -45,33 +48,34 @@ function Questions({ mother }) {
     setError('');
     setLoading(true);
     try {
-      const adaptive = await getAdaptiveQuestions(mother.id);
+      const adaptive = await getAdaptiveQuestions(mother.id, mother.token);
       if (key === requestId.current) setQuestions(adaptive.questions);
-    } catch {
-      if (key === requestId.current) setError(t('common.networkError'));
+    } catch (error) {
+      if (key === requestId.current) { setError(t('common.networkError')); setProblem({ what: 'questions', error }); }
     } finally {
       if (key === requestId.current) setLoading(false);
     }
-  }, [mother.id, t]);
+  }, [mother.id, mother.token, t]);
 
   useEffect(() => {
     let active = true;
-    getDue(mother.id)
+    getDue(mother.id, mother.token)
       .then(result => { if (active) { setDue(result.due); setNextDate(result.next_check_in ?? null); } })
-      .catch(() => { if (active) setDueError(true); })
+      .catch(error => { if (active) { setDueError(true); setProblem({ what: 'due', error }); } })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; requestId.current += 1; };
-  }, [mother.id]);
+  }, [mother.id, mother.token]);
 
   async function refreshDue() {
     setDueError(false);
     setLoading(true);
     try {
-      const result = await getDue(mother.id);
+      const result = await getDue(mother.id, mother.token);
       setDue(result.due);
       setNextDate(result.next_check_in ?? null);
-    } catch {
+    } catch (error) {
       setDueError(true);
+      setProblem({ what: 'due', error });
     } finally {
       setLoading(false);
     }
@@ -94,8 +98,8 @@ function Questions({ mother }) {
     try {
       const response = await getEpdsForm(language);
       if (key === requestId.current) setForm(response);
-    } catch {
-      if (key === requestId.current) setError(t('checkin.formUnavailable'));
+    } catch (error) {
+      if (key === requestId.current) { setError(t('checkin.formUnavailable')); setProblem({ what: 'form', error }); }
     } finally {
       if (key === requestId.current) setLoading(false);
     }
@@ -121,12 +125,14 @@ function Questions({ mother }) {
     setError('');
     try {
       const response = await answerAdaptive(mother.id, question.topic, answer.trim(), mother.token);
+      await unsent.remove('answer', mother.id);
       if (routeSafety(response)) return;
       setIndex(previous => previous + 1);
       setAnswer('');
-      getDue(mother.id).then(next => setDue(next.due)).catch(() => {});
-    } catch {
+      getDue(mother.id, mother.token).then(next => setDue(next.due)).catch(() => {});
+    } catch (error) {
       setError(t('common.networkError'));
+      setProblem({ what: 'answer', error, kept: await unsent.keep({ kind: 'answer', motherId: mother.id, topic: question.topic, text: answer.trim() }) });
     } finally {
       sending.current = false;
       setBusy(false);
@@ -142,16 +148,25 @@ function Questions({ mother }) {
     setError('');
     try {
       const response = await submitEpds(ordered, form.language, mother.token);
+      await unsent.remove('epds', mother.id);
       if (routeSafety(response)) return;
       setResultSource(response.source || form.source);
       setDue(false);
       setMode('complete');
-    } catch {
+    } catch (error) {
       setError(t('common.networkError'));
+      setProblem({ what: 'epds', error, kept: await unsent.keep({ kind: 'epds', motherId: mother.id, answers: ordered, lang: form.language }) });
     } finally {
       sending.current = false;
       setBusy(false);
     }
+  }
+
+  // "Try again" on the help card repeats whatever failed
+  function retryFailed() {
+    setError('');
+    const again = { questions: load, due: refreshDue, form: () => openForm(lang), answer: sendAdaptive, epds: sendForm };
+    void again[problem.what]();
   }
 
   function returnToQuestions() {
@@ -170,6 +185,7 @@ function Questions({ mother }) {
       <Pressable accessibilityRole="button" onPress={returnToQuestions} style={styles.back}>
         <Text style={{ color: palette.ink }}>{t('common.back')}</Text>
       </Pressable>}
+    <SendProblem visible={!!problem} error={problem?.error} kept={problem?.kept} onRetry={retryFailed} onClose={() => setProblem(null)} />
     {safety?.active ? <Button themed label={t('diary.help')} onPress={() => router.push('/mother/emergency')} disabled={busy} /> : null}
     {mode === 'overview' ? <>
       <MayaEntrance>

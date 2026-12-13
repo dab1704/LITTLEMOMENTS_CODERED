@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 import backend.config
 from backend.db import Mother, VoiceMeasure, create_tables, get_session, make_engine, now
 from backend.main import app
-from helpers import make_wav
+from helpers import mother_headers, make_wav
 
 
 @pytest.fixture
@@ -42,7 +42,8 @@ def post(db, tmp_path, monkeypatch):
 
     def send(mother_id, recorded_at=None):
         data = {"mother_id": mother_id} | ({"recorded_at": recorded_at} if recorded_at is not None else {})
-        return TestClient(app).post("/voice", data=data, files={"audio": ("a.wav", wav)})
+        return TestClient(app).post("/voice", data=data, files={"audio": ("a.wav", wav)},
+                                    headers=mother_headers(db, mother_id))
     return send
 
 

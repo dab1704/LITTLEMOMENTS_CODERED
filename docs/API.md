@@ -17,10 +17,10 @@ Base URL in development: `http://localhost:8000`. All bodies are JSON unless sta
 | Endpoint | Auth | Status |
 |---|---|---|
 | `GET /health` | none | built |
-| `POST /diary` | none | built |
-| `POST /voice` | none | built |
-| `GET /checkin/adaptive/{mother_id}` | none | built |
-| `GET /checkin/due/{mother_id}` | none | built |
+| `POST /diary` | her own session | built |
+| `POST /voice` | mother token | built |
+| `GET /checkin/adaptive/{mother_id}` | her own session | built |
+| `GET /checkin/due/{mother_id}` | her own session | built |
 | `GET /checkin/epds/form` | none | built |
 | `POST /checkin/epds` | mother session | built |
 | `POST /staff/login` | none | built |
@@ -58,6 +58,9 @@ For testing, run this and copy the printed token:
 
 Tokens do not expire yet.
 
+**Every route a mother uses needs her token** (`401` without it). Where a route names a mother, in the
+path or the body, it must be hers (`403` otherwise). Public: sign-up, linking, demo login, the EPDS form.
+
 **Demo mode** (`MINDMOM_DEMO=1`): `python -m backend.seed_demo` prints a session token for each demo
 mother. Outside demo mode, `POST /staff/enrol` (built) is how a mother gets a token.
 
@@ -77,7 +80,7 @@ Errors: none.
 
 ## Diary
 
-`POST /diary` · auth: none
+`POST /diary` · auth: **her own mother session token**
 
 ```json
 {"mother_id": "m1", "text": "I want to die"}
@@ -99,11 +102,11 @@ If she already has an `open` MONITOR alert from the last 24 hours (from any sour
 made: the entry is added to that alert's notes (`by: "system"`, with the entry number and matched
 phrases). `REFER` and `EMERGENCY` entries always create their own alert.
 
-Errors: `422` missing or empty `mother_id` or `text`.
+Errors: `422` missing or empty `mother_id` or `text` · `401` no or bad mother token · `403` another mother's token (`mother_id` must be hers).
 
 ## Voice
 
-`POST /voice` · auth: none · `multipart/form-data`
+`POST /voice` · auth: **mother token** (`Authorization: Bearer <token>`) · `multipart/form-data`
 
 | Field | Value |
 |---|---|
@@ -122,7 +125,8 @@ Spoken words are **not** checked by the safety gate.
 Voice change vs her own baseline is a pilot signal, not a diagnosis. It can only create a quiet
 MONITOR alert, and never on day 14 or earlier after discharge.
 
-Errors: `400` `{"detail": "could not read this audio file"}` · `422` missing field · `500` ffmpeg not installed on the server.
+Errors: `400` `{"detail": "could not read this audio file"}` · `422` missing field · `401` no or bad mother token · `403` the token belongs to another mother than
+`mother_id` · `500` ffmpeg not installed on the server.
 
 ## Staff login
 
@@ -526,7 +530,7 @@ is 24 by default. MONITOR never escalates. Errors: none.
 
 ## Adaptive check-in questions
 
-`GET /checkin/adaptive/{mother_id}` · auth: none
+`GET /checkin/adaptive/{mother_id}` · auth: **her own mother session token**
 
 Request: no body. A score of 4 or more also creates a MONITOR alert.
 
@@ -541,7 +545,7 @@ Request: no body. A score of 4 or more also creates a MONITOR alert.
 
 (Lists are shortened here.) Send each answer to the endpoint below.
 
-Errors: none. An unknown mother gets all 10 questions.
+Errors: `401` no or bad mother token · `403` another mother's token.
 
 ## Answer a check-in question
 
@@ -569,7 +573,7 @@ Errors: `401` no mother session · `403` another mother's token · `422` unknown
 
 ## EPDS due
 
-`GET /checkin/due/{mother_id}` · auth: none
+`GET /checkin/due/{mother_id}` · auth: **her own mother session token**
 
 Request: no body.
 
@@ -578,7 +582,7 @@ Request: no body.
  "source": "Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. Detection of postnatal depression: Development of the 10-item Edinburgh Postnatal Depression Scale. British Journal of Psychiatry 150:782-786."}
 ```
 
-`reason` is for staff screens. Errors: none. An unknown mother gets `{"due": false, "reason": "unknown mother", ...}`.
+`reason` is for staff screens. Errors: `401` no or bad mother token · `403` another mother's token.
 
 ## EPDS form
 

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from backend.checkin.adaptive import LABEL, TOPICS, covered_topics, next_questions, tracking_score
 from backend.db import Alert, AuditLog, DiaryEntry, create_tables, get_session, make_engine, now
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 SELF_HARM = "thoughts of self-harm"
 
@@ -45,11 +45,11 @@ def client(db):
 
 
 def write(client, text, mother_id="m1"):
-    return client.post("/diary", json={"mother_id": mother_id, "text": text}).json()
+    return client.post("/diary", json={"mother_id": mother_id, "text": text}, headers=her(mother_id)).json()
 
 
 def check_in(client, mother_id="m1"):
-    return client.get(f"/checkin/adaptive/{mother_id}").json()
+    return client.get(f"/checkin/adaptive/{mother_id}", headers=her(mother_id)).json()
 
 
 def alerts(db):

@@ -13,7 +13,7 @@ from backend.db import Alert, AlertNote, Mother, VoiceMeasure, create_tables, ge
 from backend.main import app
 from backend.voice.v2.fixtures import load_demo_fixture
 from backend.voice_view import voice_decision, voice_detail
-from helpers import staff_headers
+from helpers import mother_headers, staff_headers
 
 
 @pytest.fixture
@@ -127,8 +127,9 @@ def test_thresholds_report_the_v2_values(client):
     assert {key: body.get(key) for key in wanted} == wanted
 
 
-def test_unreadable_upload_is_4xx_not_500(client):
+def test_unreadable_upload_is_4xx_not_500(client, db):
     """The real v2 module, no fakes."""
+    client.headers.update(mother_headers(db, "m1"))
     response = client.post("/voice", data={"mother_id": "m1"}, files={"audio": ("a.ogg", b"not audio")})
     assert response.status_code == 400
     assert client.post("/voice", data={"mother_id": "m1"}).status_code == 422

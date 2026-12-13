@@ -7,6 +7,7 @@ import Svg, { ClipPath, Defs, G, Image as SvgImage, LinearGradient, RadialGradie
 import { useAppearance } from '../appearance';
 import { Action } from './Moments';
 import { sendVoice } from '../../api';
+import { SendProblem } from './SendProblem';
 import { setMayaBlocked, stopMaya } from '../mayaVoice';
 import { Background, Button, Message, Screen, ui } from './Screen';
 import { fonts, theme } from '../theme';
@@ -141,7 +142,7 @@ function Trace({ trace, active, reduced, width, height }) {
 // guide, backLabel ("Not now"), unclearText, and onUnusable (called when a clip could not be used).
 // Local mode (the baby diary): pass onRecorded({ uri, seconds }) and minimumSeconds={0}. The finished recording
 // is handed to the caller at once. Nothing is sent from here, and the caller owns (and deletes) the file.
-export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable, onRecorded, onDiscard, minimumSeconds = defaultMinimum }) {
+export function VoiceRecorder({ motherId, motherToken, onBack, onSaved, onDone, title, description, guide, backLabel, unclearText, onUnusable, onRecorded, onDiscard, minimumSeconds = defaultMinimum }) {
   const { t } = useTranslation();
   const { palette } = useAppearance();
   const recorder = useAudioRecorder(options);
@@ -150,6 +151,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [clip, setClip] = useState(null);
   const [issue, setIssue] = useState('');
+  const [problem, setProblem] = useState(null); // { error } when the clip could not be sent
   const [reduced, setReduced] = useState(true);
   const [trace, setTrace] = useState(quietTrace);
   const lock = useRef(false);
@@ -268,7 +270,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
     setPhase('sending');
     setIssue('');
     try {
-      const result = await sendVoice(motherId, clip.uri, Platform.OS === 'web');
+      const result = await sendVoice(motherId, clip.uri, Platform.OS === 'web', 'talk', false, motherToken);
       if (typeof result?.usable !== 'boolean') throw new Error('Unexpected voice response');
       remove(clip.uri);
       pendingClip.current = null;
@@ -282,9 +284,10 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
       }
       onSaved(result.checkin_early === true, result.usable);
       onDone?.();
-    } catch {
+    } catch (error) {
       setPhase('review');
       setIssue(t('voice.uploadError'));
+      setProblem({ error });
     } finally {
       lock.current = false;
     }
@@ -297,6 +300,7 @@ export function VoiceRecorder({ motherId, onBack, onSaved, onDone, title, descri
     setSize(previous => previous.width === layout.width && previous.height === layout.height ? previous : layout);
   }}>
     <Background start={theme.ground} end={theme.ground2} />
+    <SendProblem visible={!!problem} error={problem?.error} onRetry={submit} onClose={() => setProblem(null)} />
     {size.width > 0 && size.height > 0 ? <Trace trace={trace} active={recording} reduced={reduced}
       width={size.width} height={size.height} /> : null}
     <Screen color="transparent" centerContent footer={<View style={ui.section}>

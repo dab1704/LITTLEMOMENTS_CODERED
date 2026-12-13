@@ -8,6 +8,7 @@ import Svg, { Path } from 'react-native-svg';
 import { useAppearance } from '../../appearance';
 import { Icon } from '../../components/Moments';
 import { OutlineButton, PlumButton } from '../../components/Screen';
+import { UnsentCard } from '../../components/UnsentCard';
 import { getDiaryHistory } from '../../../api';
 import { useSession } from '../../session';
 import { fonts, shadow } from '../../theme';
@@ -75,6 +76,7 @@ export default function MotherHome() {
         <View style={styles.menuButton} />
       </View>
       <View style={styles.greeting}><Text accessibilityRole="header" style={styles.hello}>{profile?.name ? `Hello, ${profile.name}` : 'Hello'} <Text style={styles.wave}>👋</Text></Text><Text style={styles.tagline}>A little space for you</Text></View>
+      <UnsentCard />
       <WeekStrip router={router} written={new Set(diaryDays.written)} earliest={diaryDays.earliest} />
       <View style={styles.diaryCard}>
         <View style={styles.diaryHeader}><View style={styles.diaryCopy}><Text accessibilityRole="header" style={styles.diaryTitle}>Your diary</Text><View style={styles.accentLine} /><Text style={styles.diarySubtitle}>Your thoughts, in your own time.</Text></View><Image source={require('../../../assets/moments/plum-journal.png')} resizeMode="contain" style={styles.diaryImage} accessible={false} /></View>

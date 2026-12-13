@@ -12,7 +12,7 @@ import backend.seed_demo
 from backend.db import Alert, AuditLog, Staff, create_tables, get_session, make_engine, now
 from backend.loop import escalate_overdue
 from backend.main import app
-from helpers import TEST_PIN, staff_headers
+from helpers import TEST_PIN, staff_headers, her
 
 
 @pytest.fixture
@@ -46,7 +46,7 @@ def nurse(db):
 
 
 def write(client, words, mother_id="m1"):
-    return client.post("/diary", json={"mother_id": mother_id, "text": words}).json()
+    return client.post("/diary", json={"mother_id": mother_id, "text": words}, headers=her(mother_id)).json()
 
 
 def emergency(client, mother_id="m1"):
@@ -257,7 +257,7 @@ def test_second_emergency_keeps_banner_active(client, doctor):
 
 def test_queue_order_and_why_flagged(client, doctor):
     write(client, "I blame myself, I feel anxious, I could not sleep and I was crying.", "m3")
-    client.get("/checkin/adaptive/m3")
+    client.get("/checkin/adaptive/m3", headers=her("m3"))
     write(client, "I get scary thoughts", "m2")
     emergency(client, "m1")
     queue = client.get("/queue", headers=doctor).json()

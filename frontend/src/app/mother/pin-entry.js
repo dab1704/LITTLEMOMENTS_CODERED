@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Animated, Pressable, Text } from 'react-native';
 
 import { Heading, Page, PinBoxes, resetTo, type, useReduceMotion } from '../../components/auth';
+import { SendProblem } from '../../components/SendProblem';
 import { checkPin } from '../../mother-pin';
 import { useSession } from '../../session';
 import { theme } from '../../theme';
@@ -17,11 +18,24 @@ export default function PinEntry() {
   const [value, setValue] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState(null); // { error } when the PIN was right but her account would not open
 
   const wobble = () => {
     if (reduce) return;
     const step = (to) => Animated.timing(shake, { toValue: to, duration: 30, useNativeDriver: true });
     Animated.sequence([step(8), step(-8), step(6), step(-4), step(0)]).start();
+  };
+
+  // the PIN was right: open her account. No internet shows the help card and keeps her login.
+  const open = async () => {
+    let failure = { status: 401 }; // nothing saved on this phone: only signing in can fix it
+    setMessage('Opening your diary…');
+    if (await restoreMother((error) => { failure = error; })) {
+      resetTo(router, '/mother/home');
+      return;
+    }
+    setMessage('');
+    setProblem({ error: failure });
   };
 
   const change = async (next) => {
@@ -31,11 +45,7 @@ export default function PinEntry() {
     const result = await checkPin(next);
     if (result.ok) {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      if (await restoreMother()) {
-        resetTo(router, '/mother/home');
-        return;
-      }
-      setMessage('We could not open your account on this phone. Please start again.');
+      await open();
     } else {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       wobble();
@@ -56,6 +66,8 @@ export default function PinEntry() {
 
   return (
     <Page back={false}>
+      <SendProblem visible={!!problem} error={problem?.error} onRetry={open} onClose={() => setProblem(null)}
+        title="We couldn't open your diary right now. If you need help, call Tele MANAS 14416 or emergency 112." />
       <Heading title="Welcome back" sub="Enter your PIN to open your diary on this phone." />
       <Animated.View style={{ marginTop: 28 }}>
         <PinBoxes value={value} onChange={change} disabled={busy} shake={shake} label="Your PIN" />
