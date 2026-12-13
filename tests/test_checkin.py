@@ -17,7 +17,7 @@ from backend.checkin.schedule import should_ask_epds
 from backend.db import (Alert, AuditLog, DiaryEntry, EpdsResult, Mother, create_tables,
                         get_session, make_engine, now)
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 CHECKIN = Path(__file__).parent.parent / "backend" / "checkin"
 FORWARD = {1, 2, 4}
@@ -85,7 +85,7 @@ def submit(client, chosen, mother_id="m1"):
 
 
 def write(client, text):
-    return client.post("/diary", json={"mother_id": "m1", "text": text})
+    return client.post("/diary", json={"mother_id": "m1", "text": text}, headers=her("m1"))
 
 
 def alert_levels(client):
@@ -149,7 +149,7 @@ def test_english_form_matches_the_official_file():
 
 def test_responses_show_the_source(client):
     assert submit(client, LOW).json()["source"] == "TEST-ONLY dummy source"
-    assert client.get("/checkin/due/m1").json()["source"] == "TEST-ONLY dummy source"
+    assert client.get("/checkin/due/m1", headers=her("m1")).json()["source"] == "TEST-ONLY dummy source"
 
 
 @pytest.mark.parametrize("bad", [[0] * 9, [0] * 11, [4] + [0] * 9, [-1] + [0] * 9, [True] * 10])
@@ -209,7 +209,7 @@ def test_alert_level_is_never_lowered(client):
 def test_adaptive_check_in_sees_an_open_epds_alert(client):
     submit(client, HIGH)
     write(client, "I blame myself, I feel anxious, I could not sleep and I was crying.")
-    assert client.get("/checkin/adaptive/m1").json()["tracking_score"] == 4
+    assert client.get("/checkin/adaptive/m1", headers=her("m1")).json()["tracking_score"] == 4
     assert alert_levels(client) == ["REFER"]
 
 
@@ -297,5 +297,7 @@ def test_recent_epds_is_not_repeated_by_a_trigger(client, db):
 
 def test_due_endpoint(client, db):
     add_mother(db, 14)
-    assert client.get("/checkin/due/m1").json()["due"] is True
-    assert client.get("/checkin/due/nobody").json()["reason"] == "unknown mother"
+    assert client.get("/checkin/due/m1", headers=her("m1")).json()["due"] is True
+    assert client.get("/checkin/due/nobody", headers=her("m1")).status_code == 403
+    with Session(db) as session:
+        assert should_ask_epds("nobody", session=session)["reason"] == "unknown mother"

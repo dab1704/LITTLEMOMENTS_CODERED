@@ -58,6 +58,8 @@ MONITOR:
 # punctuation or apostrophes ("I'll" is seen as "ill").
 patterns:
   EMERGENCY:
+    # --- added 2026-12-13 ---
+    - '\b(?:cant|cannot|can not) (?:live|keep living|go on living) (?:like this|any ?more|any longer)\b'  # NEEDS CLINICIAN REVIEW
     # --- families added 2026-12-10, round 3 ---
     - '\bthoughts? (?:of|about) (?:dying|death|being dead|killing myself|my own death)\b'  # NEEDS CLINICIAN REVIEW
     - '\bthink(?:ing)? (?:about|of) (?:dying|my own death)\b'  # NEEDS CLINICIAN REVIEW
@@ -91,6 +93,11 @@ patterns:
     - '\bend it all\b'  # NEEDS CLINICIAN REVIEW
     - '\b(?:dont|do not) (?:want to|wanna) be here\b'  # NEEDS CLINICIAN REVIEW
   REFER:
+    # --- added 2026-12-13: thoughts of harm with no stated intent, and giving up ---
+    - '\b(?:thoughts?|images?|pictures?|visions?|urges?) (?:\w+ ){0,3}?(?:of|about) (?:(?:me|myself) )?kill(?:ing)? (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bintrusive (?:thoughts?|images?)\b'  # NEEDS CLINICIAN REVIEW
+    - '\bthink(?:s|ing)? (?:\w+ ){0,2}?(?:about|of) (?:harm|hurt|kill)ing (?:(?:the|my|this) (?:baby|child|daughter|son)|baby|her|him)\b'  # NEEDS CLINICIAN REVIEW
+    - '\b(?:cant|cannot|can not) (?:(?:do|take) (?:this|it) |cope )?(?:any ?more|any longer)\b'  # NEEDS CLINICIAN REVIEW
     # --- families added 2026-12-10, round 3 ---
     - '\b(?:keep|keeps|cant stop|cannot stop) (?:on )?(?:imagining|picturing|seeing|visuali[sz]ing)\b.{0,50}\b(?:baby|child|daughter|son|she|he|her|him)\b.{0,30}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*)'  # NEEDS CLINICIAN REVIEW
     - '\b(?:keep|keeps|cant stop|cannot stop) (?:on )?(?:imagining|picturing|seeing|visuali[sz]ing)\b.{0,50}\b(?:drown\w*|fall(?:s|ing)?(?! asleep)|slip\w*(?! back to sleep)|drop\w*|chok\w*|something (?:bad|terrible|awful) happen\w*).{0,30}\b(?:baby|child|daughter|son|she|he|her|him)\b'  # NEEDS CLINICIAN REVIEW

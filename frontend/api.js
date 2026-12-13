@@ -60,8 +60,9 @@ export const staffEnrol = (token, body) => request('/staff/enrol', { method: 'PO
 export const demoAccounts = () => request('/demo/accounts');
 export const demoLogin = (motherId) => request('/demo/login', { method: 'POST', body: { id: motherId } });
 
-export const sendDiary = (motherId, text) =>
-  request('/diary', { method: 'POST', body: { mother_id: motherId, text } });
+// token = her own session token
+export const sendDiary = (motherId, text, token) =>
+  request('/diary', { method: 'POST', body: { mother_id: motherId, text }, token });
 
 // The local day's UTC boundaries are supplied by the phone; identity comes from the token.
 export const getDiaryEntries = (token, start, end) =>
@@ -76,7 +77,7 @@ export const getEpdsForm = (lang) => request(`/checkin/epds/form?lang=${id(lang)
 export const submitEpds = (answers, lang, motherToken) =>
   request('/checkin/epds', { method: 'POST', body: { answers, lang }, token: motherToken });
 
-export const getAdaptiveQuestions = (motherId) => request(`/checkin/adaptive/${id(motherId)}`);
+export const getAdaptiveQuestions = (motherId, token) => request(`/checkin/adaptive/${id(motherId)}`, { token });
 
 export const staffLogin = (name, pin) =>
   request('/staff/login', { method: 'POST', body: { name, pin } });
@@ -91,7 +92,7 @@ export const advanceAlert = (token, alertId, to, note, outcome) =>
 // token = her own session token, or a staff token
 export const getBanner = (motherId, token) => request(`/mother/${id(motherId)}/banner`, { token });
 
-export const getDue = motherId => request(`/checkin/due/${id(motherId)}`);
+export const getDue = (motherId, token) => request(`/checkin/due/${id(motherId)}`, { token });
 export const getThresholds = () => request('/config/thresholds');
 export const getEscalations = token => request('/alerts/escalated', { token });
 export const getOnCall = token => request('/on_call_list', { token });
@@ -107,7 +108,8 @@ export const addNote = (token, alertId, note) =>
 
 // source: 'talk' (the Talk screen, the default) or 'baby' (a copy of a "Talking to baby" message)
 // listen: true ONLY from the Talk screen (the server then also turns her words into text and runs the safety gate)
-export async function sendVoice(motherId, uri, web, source = 'talk', listen = false) {
+// token: HER own session token (the server refuses a clip without it)
+export async function sendVoice(motherId, uri, web, source = 'talk', listen = false, token) {
   const form = new FormData();
   form.append('mother_id', motherId);
   form.append('source', source);
@@ -120,7 +122,7 @@ export async function sendVoice(motherId, uri, web, source = 'talk', listen = fa
     // A real File object works: its bytes are read from disk. The server only needs the .m4a ending of its name.
     form.append('audio', new File(uri));
   }
-  return request('/voice', { method: 'POST', form });
+  return request('/voice', { method: 'POST', form, token });
 }
 
 // Staff only: her stored voice numbers for the last 56 days (no audio, no transcript).

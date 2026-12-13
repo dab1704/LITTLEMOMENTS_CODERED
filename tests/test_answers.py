@@ -9,7 +9,7 @@ from backend.checkin.mismatch import NOTE
 from backend.checkin.mother_session import issue_token
 from backend.db import AuditLog, create_tables, get_session, make_engine
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 # 4 concerning topics: distressed, but no alert on its own
 DISTRESSED = "I blame myself, I feel anxious, I could not sleep and I was crying."
@@ -41,7 +41,7 @@ def hers(db, mother_id="m1"):
 
 
 def write(client, words):
-    return client.post("/diary", json={"mother_id": "m1", "text": words}).json()
+    return client.post("/diary", json={"mother_id": "m1", "text": words}, headers=her("m1")).json()
 
 
 def reply(client, db, answer, topic=SELF_HARM, mother_id="m1", headers=None):
@@ -144,7 +144,7 @@ def test_unclear_answer_still_counts_as_covered(client, db):
     reply(client, db, "hmm, it is ok", topic="enjoyment")
     with Session(db) as session:
         assert covered_topics("m1", session=session) == {"enjoyment": "neutral"}
-    asked = [q["topic"] for q in client.get("/checkin/adaptive/m1").json()["questions"]]
+    asked = [q["topic"] for q in client.get("/checkin/adaptive/m1", headers=her("m1")).json()["questions"]]
     assert "enjoyment" not in asked and SELF_HARM in asked
     assert len(asked) == len(TOPICS) - 1
 

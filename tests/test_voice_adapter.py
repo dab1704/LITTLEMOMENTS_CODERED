@@ -12,7 +12,7 @@ from backend.db import (Alert, AlertNote, Mother, VoiceMeasure, create_tables, g
                         make_engine, now)
 from backend.main import app
 from backend.postpartum import days_postpartum
-from helpers import make_wav
+from helpers import make_wav, mother_headers
 
 ALLOWED_KEYS = {"usable", "abstain_reason", "duration_s", "checkin_early", "heard", "reply_key"}
 
@@ -150,9 +150,10 @@ def test_days_postpartum_uses_discharge_then_created_at(caplog, monkeypatch):
 
 # --- POST /voice ---
 
-def send(client, path):
+def send(client, db, path):
     with open(path, "rb") as f:
-        return client.post("/voice", data={"mother_id": "m1"}, files={"audio": (path.name, f)})
+        return client.post("/voice", data={"mother_id": "m1"}, files={"audio": (path.name, f)},
+                           headers=mother_headers(db, "m1"))
 
 
 def uploads_in(tmp_path, monkeypatch):
@@ -166,7 +167,7 @@ def test_route_returns_no_level_or_score_and_deletes_audio(db, tmp_path, monkeyp
     add_mother(db)
     fake_v2(monkeypatch, fire=True)
     uploads = uploads_in(tmp_path, monkeypatch)
-    response = send(TestClient(app), make_wav(tmp_path / "a.wav"))
+    response = send(TestClient(app), db, make_wav(tmp_path / "a.wav"))
     assert response.status_code == 200
     assert set(response.json()) == ALLOWED_KEYS
     assert list(uploads.iterdir()) == []
@@ -180,7 +181,7 @@ def test_audio_is_deleted_even_on_error(db, tmp_path, monkeypatch):
     monkeypatch.setattr(voice_adapter, "_v2", lambda: (broken, broken))
     uploads = uploads_in(tmp_path, monkeypatch)
     client = TestClient(app, raise_server_exceptions=False)
-    assert send(client, make_wav(tmp_path / "a.wav")).status_code == 500
+    assert send(client, db, make_wav(tmp_path / "a.wav")).status_code == 500
     assert list(uploads.iterdir()) == []
 
 
@@ -189,4 +190,4 @@ def test_route_says_so_when_v2_is_not_installed(db, tmp_path, monkeypatch):
         raise ModuleNotFoundError("No module named 'backend.voice.v2'")
 
     monkeypatch.setattr(voice_adapter, "_v2", missing)
-    assert send(TestClient(app), make_wav(tmp_path / "a.wav")).status_code == 503
+    assert send(TestClient(app), db, make_wav(tmp_path / "a.wav")).status_code == 503

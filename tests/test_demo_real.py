@@ -14,7 +14,7 @@ from backend.db import Alert, DiaryEntry, EpdsResult, Mother, VoiceMeasure, crea
 from backend.main import app
 from backend.main import VOICE_NOTE_MARKER
 from backend.seed_demo import REAL_MOTHER, seed_real_mother
-from helpers import make_wav, staff_headers
+from helpers import make_wav, staff_headers, her
 
 
 @pytest.fixture
@@ -105,7 +105,7 @@ def test_history_is_only_hers_and_needs_her_token(db):
 
 
 def test_her_next_check_in_is_the_day_42_date_without_reasons_or_scores(db):
-    body = TestClient(app).get(f"/checkin/due/{REAL_MOTHER}").json()
+    body = TestClient(app).get(f"/checkin/due/{REAL_MOTHER}", headers=her(REAL_MOTHER)).json()
     assert body["due"] is False
     with Session(db) as session:
         start = session.get(Mother, REAL_MOTHER).discharge_date
@@ -119,7 +119,7 @@ def test_seeding_first_then_posting_works(db, tmp_path, monkeypatch):
     wav = make_wav(tmp_path / "a.wav").read_bytes()
     when = (now() - timedelta(days=39)).isoformat()
     reply = TestClient(app).post("/voice", data={"mother_id": REAL_MOTHER, "recorded_at": when},
-                                 files={"audio": ("a.wav", wav)})
+                                 files={"audio": ("a.wav", wav)}, headers=mother_headers(db))
     assert reply.status_code == 200
     assert count(db, Mother, id=REAL_MOTHER) == 1 and count(db, VoiceMeasure) == 1       # no second mother
     assert count(db, DiaryEntry) == 50                                                     # her diary is untouched

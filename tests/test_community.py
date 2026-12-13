@@ -13,7 +13,7 @@ from backend.checkin.mother_session import issue_token
 from backend.db import Alert, AuditLog, COMMUNITY, Mother, create_tables, get_session, make_engine, now
 from backend.loop import check_missed_days
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 SELF_HARM = "I want to die"          # EMERGENCY by the keyword gate
 REFER_TEXT = "I feel hopeless and worthless"          # REFER by the keyword gate
@@ -72,7 +72,7 @@ def test_self_enrol_makes_a_community_mother_with_a_normal_token(client, db):
 
 def test_epds_schedule_is_the_same_as_for_other_mothers(client):
     mother_id, _ = sign_up(client, days=15)
-    due = client.get(f"/checkin/due/{mother_id}").json()
+    due = client.get(f"/checkin/due/{mother_id}", headers=her(mother_id)).json()
     assert due["due"] is True and due["reason"] == "day 14 check"
 
 
@@ -108,12 +108,12 @@ def test_self_enrol_is_rate_limited_per_ip(client):
 
 def test_emergency_and_refer_still_return_the_tier_but_make_no_alert(client, db):
     mother_id, headers = sign_up(client)
-    out = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}).json()
+    out = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}, headers=her(mother_id)).json()
     assert out["level"] == "EMERGENCY" and out["screen"] == "emergency" and out["helplines"]
     assert out["notified_staff"] is False
     assert out["suggested_care"] == {"kind": "clinic_list", "tier": "EMERGENCY"}
 
-    refer = client.post("/diary", json={"mother_id": mother_id, "text": REFER_TEXT}).json()
+    refer = client.post("/diary", json={"mother_id": mother_id, "text": REFER_TEXT}, headers=her(mother_id)).json()
     assert refer["level"] == "REFER" and refer["screen"] == "refer" and refer["notified_staff"] is False
     assert refer["suggested_care"] == {"kind": "clinic_list", "tier": "REFER"}
 
@@ -126,7 +126,7 @@ def test_emergency_and_refer_still_return_the_tier_but_make_no_alert(client, db)
 
 def test_routine_community_response_has_notified_false_and_no_suggested_care(client):
     mother_id, headers = sign_up(client)
-    out = client.post("/diary", json={"mother_id": mother_id, "text": "A calm day, the baby slept."}).json()
+    out = client.post("/diary", json={"mother_id": mother_id, "text": "A calm day, the baby slept."}, headers=her(mother_id)).json()
     assert out["level"] == "ROUTINE" and out["notified_staff"] is False and "suggested_care" not in out
 
 
@@ -140,7 +140,7 @@ def test_no_monitor_missed_days_or_voice_alerts_for_community(client, db):
 
 def test_never_says_staff_were_notified(client, db):
     mother_id, headers = sign_up(client)
-    out = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}).json()
+    out = client.post("/diary", json={"mother_id": mother_id, "text": SELF_HARM}, headers=her(mother_id)).json()
     assert "notified_staff" in out and out["notified_staff"] is not True
     assert "staff were" not in str(out).lower()
 
@@ -152,14 +152,14 @@ def test_sncu_mothers_are_completely_unchanged(client, db):
         session.commit()
         token = issue_token("DEMO-SNCU1", session)
     headers = {"Authorization": f"Bearer {token}"}
-    out = client.post("/diary", json={"mother_id": "DEMO-SNCU1", "text": SELF_HARM}).json()
+    out = client.post("/diary", json={"mother_id": "DEMO-SNCU1", "text": SELF_HARM}, headers=her("DEMO-SNCU1")).json()
     assert out["level"] == "EMERGENCY"
     assert "notified_staff" not in out and "suggested_care" not in out
     epds = client.post("/checkin/epds", headers=headers, json={"answers": ALL_ANSWERS, "lang": "en"}).json()
     assert "notified_staff" not in epds and "suggested_care" not in epds
     assert {a.mother_id for a in alerts(db)} == {"DEMO-SNCU1"} and len(alerts(db)) >= 2
     # a walk-in mother with no cohort (made by /diary) is also unchanged
-    walk = client.post("/diary", json={"mother_id": "walk-in", "text": SELF_HARM}).json()
+    walk = client.post("/diary", json={"mother_id": "walk-in", "text": SELF_HARM}, headers=her("walk-in")).json()
     assert "notified_staff" not in walk
     assert any(a.mother_id == "walk-in" for a in alerts(db))
 

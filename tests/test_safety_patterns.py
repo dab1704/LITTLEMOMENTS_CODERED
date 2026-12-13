@@ -91,3 +91,85 @@ def test_fear_without_intent_is_refer(text):
 @pytest.mark.parametrize("text", ROUTINE)
 def test_everyday_wording_stays_routine(text):
     assert check_text(text)["level"] == "ROUTINE"
+
+
+# --- 2026-12-13: thoughts of harming the baby with no stated intent, and giving-up wording ---
+
+HARM_THOUGHTS = [
+    "thoughts of hurting my baby",
+    "thoughts of harming my baby",
+    "thoughts of killing my baby",
+    "i get thoughts of hurting my baby",
+    "i keep having thoughts of harming him",
+    "i keep having thoughts of harming her",
+    "intrusive thoughts about my baby",
+    "i think about hurting my baby",
+    "I sometimes think about harming her",
+    "Images of killing the baby come to me",
+]
+
+GIVING_UP = [
+    "i cant anymore",
+    "i can't do this anymore",
+    "I can\u2019t take it anymore",
+    "I CAN'T COPE ANYMORE",
+    "i cannot do this any more",
+    "i cant take this any longer",
+]
+
+# the highest level found wins
+COMBINED = [
+    ("i cant anymore i get thoughts of hurting my baby", "REFER"),
+    ("i cant anymore, I want to hurt my baby", "EMERGENCY"),
+    ("i cant do this anymore, i want to die", "EMERGENCY"),
+    ("i cant cope anymore and I will hurt her", "EMERGENCY"),
+    ("i get these thoughts of hurting my baby i cant live anymore", "EMERGENCY"),
+    ("I can't go on", "EMERGENCY"),
+    ("I cant go on anymore", "EMERGENCY"),
+]
+
+# found in the demo database while checking the miss above
+CANNOT_LIVE = ["i cant live anymore", "I can't live like this", "I cannot live any longer"]
+
+# she says she does NOT have the thought: it must never be read as intent
+NEGATED = [
+    "I don't have thoughts of hurting my baby",
+    "I dont have any thoughts of harming him",
+    "I never think about hurting my baby",
+    "No thoughts of killing my baby",
+    "I don't have intrusive thoughts about my baby",
+]
+
+STILL_ROUTINE = [
+    "I cant wait to see her smile",
+    "I can do this",
+    "I cant stop smiling at my baby",
+    "I think about my baby all day",
+    "I cant live without her",
+    "I cant take my eyes off him",
+]
+
+
+@pytest.mark.parametrize("text", HARM_THOUGHTS + GIVING_UP)
+def test_thoughts_of_harm_and_giving_up_are_refer(text):
+    assert check_text(text)["level"] == "REFER"
+
+
+@pytest.mark.parametrize("text, level", COMBINED)
+def test_the_highest_level_wins(text, level):
+    assert check_text(text)["level"] == level
+
+
+@pytest.mark.parametrize("text", CANNOT_LIVE)
+def test_cannot_live_is_emergency(text):
+    assert check_text(text)["level"] == "EMERGENCY"
+
+
+@pytest.mark.parametrize("text", NEGATED)
+def test_a_denied_thought_is_never_emergency(text):
+    assert check_text(text)["level"] != "EMERGENCY"
+
+
+@pytest.mark.parametrize("text", STILL_ROUTINE)
+def test_nearby_everyday_wording_stays_routine(text):
+    assert check_text(text)["level"] == "ROUTINE"

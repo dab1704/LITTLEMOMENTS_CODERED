@@ -17,6 +17,7 @@ import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
 import { sendVoice } from '../../../api';
 import { Backdrop, BackButton } from '../../components/auth';
 import { useSession } from '../../session';
+import { SendProblem } from '../../components/SendProblem';
 import { Icon } from '../../components/Moments';
 import { MayaPortrait } from '../../components/Maya';
 import { emptyWave, VoiceWave } from '../../components/talk/Glow';
@@ -90,6 +91,7 @@ export default function Talk() {
   const [phase, setPhase] = useState('idle');
   const [millis, setMillis] = useState(0);
   const [message, setMessage] = useState(null);
+  const [problem, setProblem] = useState(null); // { error } when the clip could not be sent
   const [checkInEarly, setCheckInEarly] = useState(false);
   const [replyText, setReplyText] = useState(null); // Maya's reply card; stays until she records again or leaves
   // Maya's scripted line: fixed recordings only, no AI. keys are clip names in mayaVoice.js.
@@ -245,14 +247,15 @@ export default function Talk() {
         await finishRecording();
         // her own saved id only (no fake id): without one she goes back to the start screen
         const motherId = mother?.id || (await SecureStore.getItemAsync('motherId'));
-        if (!motherId) {
+        const token = mother?.token || (await SecureStore.getItemAsync('motherToken'));
+        if (!motherId || !token) {
           deleteFile(fileUri.current); // never keep a recording we cannot send
           fileUri.current = null;
           setPhase('idle');
-          router.replace('/');
+          setProblem({ error: { status: 401 } }); // no saved login: only signing in can fix it
           return;
         }
-        const result = await sendVoice(motherId, fileUri.current, false, 'talk', true);
+        const result = await sendVoice(motherId, fileUri.current, false, 'talk', true, token);
         deleteFile(fileUri.current); // uploaded, so the phone keeps nothing
         console.warn('[talk] response', { usable: result.usable, heard: result.heard, reply_key: result.reply_key }); // no text, only the key
         fileUri.current = null;
@@ -276,6 +279,7 @@ export default function Talk() {
         setLine((old) => ({ id: old.id, keys: [] }));      // Maya's recorded "check your connection" line is only for a network failure
         setMessage(WORDS[whatWentWrong(error)]);
         setPhase('failed'); // keep the file so she can try again
+        setProblem({ error });
       }
     });
 
@@ -311,6 +315,7 @@ export default function Talk() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.ground }}>
       <Backdrop />
+      <SendProblem visible={!!problem} error={problem?.error} onRetry={send} onClose={() => setProblem(null)} />
       <View style={{ paddingTop: insets.top + 4, paddingHorizontal: sizes.screenPadding - 2 }}>
         <BackButton />
       </View>

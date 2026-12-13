@@ -96,6 +96,7 @@ export default function Welcome() {
   if (step === VOICE) {
     return <VoiceRecorder
       motherId={mother?.id}
+      motherToken={mother?.token}
       title="Tell us about your day for about 30 seconds."
       description={MAYA_TEXT.ready}
       guide="Find a quiet room and speak the way you normally would. 20 to 30 seconds is plenty. This is only a first step. Nothing is decided from one recording."

@@ -251,7 +251,7 @@ voice needs its own function (3d), and the newer routes need new functions.
 GET /mother/M-3QZW5Z/banner      (her token)
 {"active": true, "message": "We're here with you. Please talk to someone now.",
  "helplines": [{"name": "Tele MANAS", "number": "14416"}, {"name": "Emergency", "number": "112"}]}
-GET /checkin/due/DEMO-DAY14
+GET /checkin/due/DEMO-DAY14      (her token)
 {"due": true, "reason": "day 14 check", "source": "Cox, J.L., Holden, J.M., and Sagovsky, R. 1987. ..."}
 ```
 
@@ -263,7 +263,7 @@ GET /checkin/due/DEMO-DAY14
 
 ### 3b. Mother: diary entry
 
-**Calls:** `POST /diary` (no auth).
+**Calls:** `POST /diary` (her token).
 
 ```json
 POST /diary   {"mother_id": "M-3QZW5Z", "text": "Tired but managing, baby fed well."}
@@ -327,7 +327,7 @@ Use only `screen` (and `message`, `helplines` when `emergency`). **Hide** `total
 
 #### Adaptive check-in (our own gentle questions)
 
-**Calls:** `GET /checkin/adaptive/{mother_id}` (no auth), then
+**Calls:** `GET /checkin/adaptive/{mother_id}` (her token), then
 `POST /checkin/adaptive/{mother_id}/answer` (her token).
 
 There is no "next question" call. The GET returns a **list**; show one at a time and POST each
@@ -360,7 +360,7 @@ Errors: `401` no token · `403` token of another mother · `422` unknown topic o
 
 ### 3d. Mother: voice recorder
 
-**Calls:** `POST /voice` (no auth), multipart fields `mother_id` and `audio`.
+**Calls:** `POST /voice` (her token), multipart fields `mother_id` and `audio`.
 
 The phone must:
 
@@ -559,11 +559,11 @@ All can also fail with a network error. `5xx`: show "Something went wrong on the
 | `GET /clinics` | mother token | `?district=` | list of clinics (with `verified`) | 401, 429 |
 | `GET /demo/accounts` | none (demo only) | | list of `id`, `label` | 404 |
 | `POST /demo/login` | none (demo only) | `id` | `mother_id`, `token` | 404, 422, 429 |
-| `POST /diary` | none | `mother_id`, `text` | `entry_id`, `level`, `matched`, `screen`, (`message`, `helplines`) | 422 |
-| `POST /voice` | none | multipart `mother_id`, `audio` | `usable`, `abstain_reason`, `duration_s`, `checkin_early` | 400, 422, 500 |
-| `GET /checkin/adaptive/{mother_id}` | none | | `questions`, `covered`, `tracking_score`, `label` | |
+| `POST /diary` | her token | `mother_id`, `text` | `entry_id`, `level`, `matched`, `screen`, (`message`, `helplines`) | 401, 403, 422 |
+| `POST /voice` | her token | multipart `mother_id`, `audio` | `usable`, `abstain_reason`, `duration_s`, `checkin_early` | 400, 401, 403, 422, 500 |
+| `GET /checkin/adaptive/{mother_id}` | her token | | `questions`, `covered`, `tracking_score`, `label` | 401, 403 |
 | `POST /checkin/adaptive/{mother_id}/answer` | her token | `topic`, `answer` | `entry_id`, `level`, `screen`, (`message`, `helplines`) | 401, 403, 422 |
-| `GET /checkin/due/{mother_id}` | none | | `due`, `reason`, `source` | |
+| `GET /checkin/due/{mother_id}` | her token | | `due`, `reason`, `source` | 401, 403 |
 | `GET /checkin/epds/form?lang=` | none | `lang` | `instructions`, `stem`, `items`, `source`, (`validated`, `label`) | 404 |
 | `POST /checkin/epds` | her token | `lang`, `answers` | `epds_id`, `total`, `item10_points`, `flag`, `level`, `screen`, `provisional`, `clinician_note`, `source` | 401, 422 |
 | `GET /mother/{mother_id}/banner` | her token or staff | | `active`, `message`, `helplines` | 401, 403 |

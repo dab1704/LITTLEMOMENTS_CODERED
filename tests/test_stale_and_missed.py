@@ -15,7 +15,7 @@ from backend.db import (Alert, AlertNote, AuditLog, DiaryEntry, EpdsResult, Moth
 from backend.enrol import enrol_mother
 from backend.main import app
 from backend.voice.v2.fixtures import load_demo_fixture
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 STALE = "Voice change no longer present, please review and close"
 AGAIN = "Voice change present again"
@@ -238,8 +238,8 @@ def test_it_does_not_swallow_a_monitor_diary_entry(client, session):
     enrolled(session)
     loop.check_missed_days(session)
     words = "I blame myself, I feel anxious, I could not sleep and I was crying."
-    client.post("/diary", json={"mother_id": "m1", "text": words})
-    client.get("/checkin/adaptive/m1")
+    client.post("/diary", json={"mother_id": "m1", "text": words}, headers=her("m1"))
+    client.get("/checkin/adaptive/m1", headers=her("m1"))
     kinds = [a.kind for a in alerts(session)]
     assert kinds[0] == "missed_days" and len(kinds) >= 2
 

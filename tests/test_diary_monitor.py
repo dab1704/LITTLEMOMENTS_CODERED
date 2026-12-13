@@ -10,7 +10,7 @@ from backend.checkin.mother_session import issue_token
 from backend.db import Alert, AuditLog, OnCallListItem, create_tables, get_session, make_engine
 from backend.loop import escalate_overdue
 from backend.main import app
-from helpers import staff_headers
+from helpers import staff_headers, her
 
 VAGUE = "I just can't manage anymore"          # MONITOR
 VAGUE_AGAIN = "Everything is too much for me"  # MONITOR
@@ -37,7 +37,7 @@ def client(db):
 
 
 def write(client, text, mother_id="m1"):
-    return client.post("/diary", json={"mother_id": mother_id, "text": text}).json()
+    return client.post("/diary", json={"mother_id": mother_id, "text": text}, headers=her(mother_id)).json()
 
 
 def queue(client):

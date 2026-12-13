@@ -24,7 +24,7 @@ from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_
 from backend.checkin.epds import level_for, score, source
 from backend.checkin.form import LANGUAGES, is_provisional, log_available_languages, public_form
 from backend.checkin.mismatch import mismatch
-from backend.checkin.mother_session import current_mother
+from backend.checkin.mother_session import current_mother, her_own, require_her
 from backend.checkin.schedule import next_check_in, should_ask_epds
 from backend.db import (AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, Staff, create_tables,
                         engine, get_session)
@@ -172,7 +172,13 @@ def diary_history(limit: int = 200, mother_id: str = Depends(current_mother),
 
 
 @app.post("/diary")
-def add_diary_entry(body: DiaryIn, session: Session = Depends(get_session)):
+def diary_route(body: DiaryIn, token_mother: str = Depends(current_mother), session: Session = Depends(get_session)):
+    require_her(token_mother, body.mother_id)
+    return add_diary_entry(body, session)
+
+
+# Also called directly by backend/seed_demo.py (no login there: it writes fake demo data on this computer)
+def add_diary_entry(body: DiaryIn, session: Session):
     # the safety gate runs first, before anything else looks at the text
     result = check_text(body.text)
     level = combine([result["level"]])
@@ -222,8 +228,11 @@ def add_voice_clip(
     source: Annotated[str, Form()] = "talk",      # "talk" or "baby" (a copy of a baby-diary message)
     recorded_at: Annotated[str | None, Form()] = None,      # DEMO ONLY (MINDMOM_DEMO=1); ignored otherwise
     listen: Annotated[bool, Form()] = False,      # true only from the Talk screen: also turn her words into text
+    token_mother: str = Depends(current_mother),      # her own login token: no token, no upload
     session: Session = Depends(get_session),
 ):
+    require_her(token_mother, mother_id)
+    mother_id = token_mother      # from here on, only the id from her token is used
     if source not in ("talk", "baby"):
         raise HTTPException(400, "source must be talk or baby")
     # the upload and its wav copy live only inside this folder, which is always deleted
@@ -248,8 +257,13 @@ def add_voice_clip(
 CHECKIN_ALERT_SCORE = 4
 
 
-@app.get("/checkin/adaptive/{mother_id}")
-def adaptive_checkin(mother_id: str, session: Session = Depends(get_session)):
+@app.get("/checkin/adaptive/{mother_id}", dependencies=[Depends(her_own)])
+def adaptive_route(mother_id: str, session: Session = Depends(get_session)):
+    return adaptive_checkin(mother_id, session)
+
+
+# also called directly by backend/seed_demo.py
+def adaptive_checkin(mother_id: str, session: Session):
     covered = covered_topics(mother_id, session=session)
     score = raise_tracking_alert(session, mother_id)
     return {
@@ -285,8 +299,7 @@ def answer_question(
     token_mother: str = Depends(current_mother),
     session: Session = Depends(get_session),
 ):
-    if token_mother != mother_id:
-        raise HTTPException(403, "This token belongs to another mother")
+    require_her(token_mother, mother_id)
     words = "" if body.answer is None else str(body.answer)
     # the safety gate runs first on every answer, whatever the topic
     result = check_text(words)
@@ -315,7 +328,7 @@ def answer_question(
     return response
 
 
-@app.get("/checkin/due/{mother_id}")
+@app.get("/checkin/due/{mother_id}", dependencies=[Depends(her_own)])
 def epds_due(mother_id: str, session: Session = Depends(get_session)):
     return {**should_ask_epds(mother_id, session=session), "next_check_in": next_check_in(mother_id, session),
             "source": source()}
