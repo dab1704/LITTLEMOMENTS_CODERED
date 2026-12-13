@@ -1,4 +1,30 @@
-# voice recordings are never committed (demo clips live outside the repo)
+# Python
+__pycache__/
+*.pyc
+.venv*/
+*.db
+.env
+.env.*
+
+# Private data and evaluation sets
+data/voice/
+tests/blind_*
+CLAUDE.local.md
+
+# Audio and models (Maya's approved lines are the only audio kept)
 *.wav
 *.ogg
-demo_voice/
+*.mp3
+*.mp4
+*.cact
+!frontend/assets/maya/*.m4a
+!frontend/assets/moments/*.mp4
+# Licensed videos (kept locally only)
+frontend/assets/intro*
+frontend/assets/story*
+
+# Node and Expo
+node_modules/
+.expo/
+dist/
+web-build/
