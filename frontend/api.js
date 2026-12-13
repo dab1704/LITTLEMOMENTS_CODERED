@@ -1,6 +1,7 @@
 // Small fetch functions for the backend. See docs/API.md.
 // Every function here calls an endpoint that is BUILT, so none is marked "// PLANNED".
 import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { API_URL } from './config';
 
 const TIMEOUT_MS = 8000;
@@ -114,7 +115,7 @@ export async function sendVoice(motherId, uri, web, source = 'talk', listen = fa
   form.append('mother_id', motherId);
   form.append('source', source);
   if (listen) form.append('listen', 'true');
-  if (web) {
+  if (web || Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
     form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
   } else {

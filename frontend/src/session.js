@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from './store';
 import { getBanner } from '../api';
 import { clearPin } from './mother-pin';
 
@@ -113,9 +113,8 @@ export function useSession() {
   return useContext(SessionContext);
 }
 
-// Save the login in secure storage (not on the web, where there is none).
+// Save the login in secure storage (on the web: for this browser tab only, see store.web.js).
 export async function saveMotherLogin(id, token, language) {
-  if (Platform.OS === 'web') return;
   await clearPin(); // a new login needs a new PIN
   await SecureStore.setItemAsync(ID_KEY, id);
   await SecureStore.setItemAsync(TOKEN_KEY, token);
@@ -123,13 +122,11 @@ export async function saveMotherLogin(id, token, language) {
 }
 
 export async function forgetMotherLogin() {
-  if (Platform.OS === 'web') return;
   for (const key of [ID_KEY, TOKEN_KEY, 'motherLanguage']) await SecureStore.deleteItemAsync(key);
   await clearPin();
 }
 
 export async function storedMother() {
-  if (Platform.OS === 'web') return null;
   const id = await SecureStore.getItemAsync(ID_KEY);
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
   return id && token ? { id, token } : null;

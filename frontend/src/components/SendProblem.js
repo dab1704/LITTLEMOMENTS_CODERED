@@ -1,10 +1,11 @@
 // Shown whenever something of hers could not be sent. It must work with no internet:
 // the words and the phone numbers are built into the app, and nothing here talks to the server.
 import { useState } from 'react';
-import { Linking, Modal, ScrollView, Text } from 'react-native';
+import { Modal, ScrollView, Text } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
+import { openPhoneLink } from '../call';
 import { emergencyContacts, useSession } from '../session';
 import { theme } from '../theme';
 import { needsSignIn } from '../unsent-core';
@@ -24,7 +25,7 @@ export function SendProblem({ visible, error, kept = false, title = NOT_SAVED, o
   async function call(number) {
     setCallError('');
     try {
-      await Linking.openURL(`tel:${number}`);
+      await openPhoneLink(`tel:${number}`);
     } catch {
       setCallError(`Your phone could not start the call. Please dial ${number} yourself.`);
     }

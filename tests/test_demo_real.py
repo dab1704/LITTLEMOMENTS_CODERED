@@ -18,7 +18,8 @@ from helpers import make_wav, staff_headers, her
 
 
 @pytest.fixture
-def db(tmp_path):
+def db(tmp_path, monkeypatch):
+    monkeypatch.setattr("backend.seed_demo.REAL_VOICE_FILE", tmp_path / "no-file.json")   # behaviour without the saved file
     engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")      # a throwaway database, never the demo one
     create_tables(engine)
 

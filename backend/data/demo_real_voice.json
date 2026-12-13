@@ -1,0 +1,322 @@
+[
+ {
+  "days_ago": 39,
+  "pitch_spread_st": 10.508982410639765,
+  "pause_share": 0.21276595744680848,
+  "speech_rate": 4.1823578231399585,
+  "energy_db": -17.317247904378842,
+  "p_voice_concern": null
+ },
+ {
+  "days_ago": 38,
+  "pitch_spread_st": 10.037130694579226,
+  "pause_share": 0.2134831460674157,
+  "speech_rate": 4.200513264963556,
+  "energy_db": -17.53023977063342,
+  "p_voice_concern": null
+ },
+ {
+  "days_ago": 37,
+  "pitch_spread_st": 10.328609813523398,
+  "pause_share": 0.21534936998854526,
+  "speech_rate": 4.23542630588573,
+  "energy_db": -17.605220134951338,
+  "p_voice_concern": null
+ },
+ {
+  "days_ago": 36,
+  "pitch_spread_st": 10.232716078173533,
+  "pause_share": 0.23329558323895805,
+  "speech_rate": 4.313683611861964,
+  "energy_db": -17.332752047470056,
+  "p_voice_concern": null
+ },
+ {
+  "days_ago": 35,
+  "pitch_spread_st": 9.937649357431853,
+  "pause_share": 0.22635135135135132,
+  "speech_rate": 4.25259076442597,
+  "energy_db": -17.328987473735424,
+  "p_voice_concern": null
+ },
+ {
+  "days_ago": 34,
+  "pitch_spread_st": 10.112117124215947,
+  "pause_share": 0.217687074829932,
+  "speech_rate": 4.236549305718383,
+  "energy_db": -17.336355594100116,
+  "p_voice_concern": 0.36736435118173627
+ },
+ {
+  "days_ago": 33,
+  "pitch_spread_st": 10.183895834988066,
+  "pause_share": 0.23363431151241532,
+  "speech_rate": 4.330092396715218,
+  "energy_db": -17.951695284566423,
+  "p_voice_concern": 0.4081238652677427
+ },
+ {
+  "days_ago": 32,
+  "pitch_spread_st": 10.308710588864418,
+  "pause_share": 0.2214765100671141,
+  "speech_rate": 4.254830832994754,
+  "energy_db": -17.511654709860164,
+  "p_voice_concern": 0.36063023493280866
+ },
+ {
+  "days_ago": 31,
+  "pitch_spread_st": 10.211375655758342,
+  "pause_share": 0.2234762979683973,
+  "speech_rate": 4.244736999959704,
+  "energy_db": -17.3020903649195,
+  "p_voice_concern": 0.3603137982545812
+ },
+ {
+  "days_ago": 30,
+  "pitch_spread_st": 10.221696996419755,
+  "pause_share": 0.21485714285714286,
+  "speech_rate": 4.222621155222574,
+  "energy_db": -17.303440263351636,
+  "p_voice_concern": 0.33872826101454917
+ },
+ {
+  "days_ago": 29,
+  "pitch_spread_st": 10.27170021090106,
+  "pause_share": 0.21875,
+  "speech_rate": 4.261476864724307,
+  "energy_db": -17.337757423980566,
+  "p_voice_concern": 0.34642544004212167
+ },
+ {
+  "days_ago": 28,
+  "pitch_spread_st": 10.16194253883744,
+  "pause_share": 0.22458100558659222,
+  "speech_rate": 4.269518461751097,
+  "energy_db": -17.33392531322434,
+  "p_voice_concern": 0.3696563892284074
+ },
+ {
+  "days_ago": 27,
+  "pitch_spread_st": 10.427774437403501,
+  "pause_share": 0.22058823529411764,
+  "speech_rate": 4.18062715117632,
+  "energy_db": -17.316245423260778,
+  "p_voice_concern": 0.3522904738438381
+ },
+ {
+  "days_ago": 26,
+  "pitch_spread_st": 10.289022396273387,
+  "pause_share": 0.21832579185520362,
+  "speech_rate": 4.17135270786295,
+  "energy_db": -17.306992802791942,
+  "p_voice_concern": 0.35371000400339847
+ },
+ {
+  "days_ago": 25,
+  "pitch_spread_st": 9.795896061600994,
+  "pause_share": 0.20847268673355634,
+  "speech_rate": 4.226771638825662,
+  "energy_db": -18.276947602116024,
+  "p_voice_concern": 0.3827914693771491
+ },
+ {
+  "days_ago": 24,
+  "pitch_spread_st": 9.760064522807287,
+  "pause_share": 0.19846491228070173,
+  "speech_rate": 4.1863620953933225,
+  "energy_db": -17.809467660792823,
+  "p_voice_concern": 0.3496169404719687
+ },
+ {
+  "days_ago": 23,
+  "pitch_spread_st": 9.107213639282483,
+  "pause_share": 0.19701810436634715,
+  "speech_rate": 4.112177689982382,
+  "energy_db": -17.827409849061723,
+  "p_voice_concern": 0.39396801082426675
+ },
+ {
+  "days_ago": 22,
+  "pitch_spread_st": 9.413884708795102,
+  "pause_share": 0.19182389937106914,
+  "speech_rate": 4.074116964820806,
+  "energy_db": -17.701483989057806,
+  "p_voice_concern": 0.3634656399257393
+ },
+ {
+  "days_ago": 21,
+  "pitch_spread_st": 8.993196156277621,
+  "pause_share": 0.2092555331991952,
+  "speech_rate": 4.201188839615236,
+  "energy_db": -18.391941278378226,
+  "p_voice_concern": 0.4414473275560525
+ },
+ {
+  "days_ago": 20,
+  "pitch_spread_st": 8.796797173031639,
+  "pause_share": 0.20983935742971882,
+  "speech_rate": 4.0919796677942095,
+  "energy_db": -18.3961324027931,
+  "p_voice_concern": 0.47071432463608404
+ },
+ {
+  "days_ago": 19,
+  "pitch_spread_st": 8.62319952613036,
+  "pause_share": 0.21632251720747298,
+  "speech_rate": 4.140974869214303,
+  "energy_db": -18.47886573836577,
+  "p_voice_concern": 0.4948433322034064
+ },
+ {
+  "days_ago": 18,
+  "pitch_spread_st": 8.209029758252669,
+  "pause_share": 0.2171372930866602,
+  "speech_rate": 4.058243248871468,
+  "energy_db": -18.660612153774775,
+  "p_voice_concern": 0.5377309561909472
+ },
+ {
+  "days_ago": 17,
+  "pitch_spread_st": 8.18961324762663,
+  "pause_share": 0.21339712918660292,
+  "speech_rate": 4.041665783491515,
+  "energy_db": -19.271127503595046,
+  "p_voice_concern": 0.5480022934911661
+ },
+ {
+  "days_ago": 16,
+  "pitch_spread_st": 8.115070558673125,
+  "pause_share": 0.22117202268431002,
+  "speech_rate": 4.1507502531900755,
+  "energy_db": -19.621096876645254,
+  "p_voice_concern": 0.5690470192785418
+ },
+ {
+  "days_ago": 15,
+  "pitch_spread_st": 7.955120340446076,
+  "pause_share": 0.23171889838556503,
+  "speech_rate": 4.1321640178514105,
+  "energy_db": -19.96339977352433,
+  "p_voice_concern": 0.6179005121553689
+ },
+ {
+  "days_ago": 14,
+  "pitch_spread_st": 7.234492421020991,
+  "pause_share": 0.23062898814949861,
+  "speech_rate": 4.124096816736671,
+  "energy_db": -19.71284451455236,
+  "p_voice_concern": 0.6493178486332262
+ },
+ {
+  "days_ago": 13,
+  "pitch_spread_st": 7.565778025040097,
+  "pause_share": 0.23942394239423948,
+  "speech_rate": 4.026114748373824,
+  "energy_db": -19.89335710368553,
+  "p_voice_concern": 0.6724492680373455
+ },
+ {
+  "days_ago": 12,
+  "pitch_spread_st": 7.210569096902739,
+  "pause_share": 0.24610051993067594,
+  "speech_rate": 4.047954510935796,
+  "energy_db": -20.15965917769901,
+  "p_voice_concern": 0.7128655781106881
+ },
+ {
+  "days_ago": 11,
+  "pitch_spread_st": 6.905960112181561,
+  "pause_share": 0.23968393327480242,
+  "speech_rate": 4.090282575127504,
+  "energy_db": -20.330693127708344,
+  "p_voice_concern": 0.7130131954552822
+ },
+ {
+  "days_ago": 10,
+  "pitch_spread_st": 6.723063053044523,
+  "pause_share": 0.24361158432708685,
+  "speech_rate": 3.987870692029077,
+  "energy_db": -21.15860283484529,
+  "p_voice_concern": 0.7648613134128704
+ },
+ {
+  "days_ago": 9,
+  "pitch_spread_st": 6.489197692592326,
+  "pause_share": 0.2382133995037221,
+  "speech_rate": 3.931270393001161,
+  "energy_db": -20.576636588403222,
+  "p_voice_concern": 0.7551277052505206
+ },
+ {
+  "days_ago": 8,
+  "pitch_spread_st": 6.203678044771424,
+  "pause_share": 0.24769874476987452,
+  "speech_rate": 3.9841028141962282,
+  "energy_db": -21.048551798736455,
+  "p_voice_concern": 0.7928401071644957
+ },
+ {
+  "days_ago": 7,
+  "pitch_spread_st": 5.8264489215990345,
+  "pause_share": 0.24916387959866215,
+  "speech_rate": 4.010820197266848,
+  "energy_db": -21.2029465807615,
+  "p_voice_concern": 0.8113354818382825
+ },
+ {
+  "days_ago": 6,
+  "pitch_spread_st": 5.676192860392323,
+  "pause_share": 0.25343018563357544,
+  "speech_rate": 3.98020946747964,
+  "energy_db": -21.314887975292272,
+  "p_voice_concern": 0.8291133216658705
+ },
+ {
+  "days_ago": 5,
+  "pitch_spread_st": 5.434052686647901,
+  "pause_share": 0.25911251980982564,
+  "speech_rate": 4.002104910566076,
+  "energy_db": -21.78713109904473,
+  "p_voice_concern": 0.8531046716373266
+ },
+ {
+  "days_ago": 4,
+  "pitch_spread_st": 5.379417197973634,
+  "pause_share": 0.2552529182879377,
+  "speech_rate": 3.931878228133817,
+  "energy_db": -21.97918143120599,
+  "p_voice_concern": 0.8578226206322215
+ },
+ {
+  "days_ago": 3,
+  "pitch_spread_st": 5.07977967403178,
+  "pause_share": 0.26475155279503104,
+  "speech_rate": 3.929864795434257,
+  "energy_db": -22.226937279406624,
+  "p_voice_concern": 0.8826429278638315
+ },
+ {
+  "days_ago": 2,
+  "pitch_spread_st": 5.012830241629854,
+  "pause_share": 0.265352539802881,
+  "speech_rate": 3.8824634610104174,
+  "energy_db": -23.017192283401876,
+  "p_voice_concern": 0.8980586718986977
+ },
+ {
+  "days_ago": 1,
+  "pitch_spread_st": 4.658772477555509,
+  "pause_share": 0.2668144863266815,
+  "speech_rate": 3.8720731286656744,
+  "energy_db": -22.761659599526695,
+  "p_voice_concern": 0.896833052287808
+ },
+ {
+  "days_ago": 0,
+  "pitch_spread_st": 4.563843765986686,
+  "pause_share": 0.26563649742457685,
+  "speech_rate": 3.8696468031100864,
+  "energy_db": -22.71156343013402,
+  "p_voice_concern": 0.8950361337178716
+ }
+]

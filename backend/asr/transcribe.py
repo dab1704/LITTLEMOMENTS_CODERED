@@ -12,6 +12,7 @@ import time
 import wave
 
 TIMEOUT_SECONDS = 20
+WARM_UP_SECONDS = 120      # a slow free server may need this long to load the model the first time
 MAX_TRANSCRIPT_CHARS = 4000
 _lock = threading.Lock()
 _runtime = None
@@ -134,6 +135,25 @@ def _normalise_response(value):
     if not isinstance(value, str) or len(value.strip()) > MAX_TRANSCRIPT_CHARS:
         return _outcome('failed', 'invalid_output')
     return _outcome('recognized', None, value.strip())
+
+
+def warm_up():
+    """Load the model once, before the first request. True if it loaded. Never raises."""
+    global _runtime, _runtime_signature
+    try:
+        model = Path(os.environ['ASR_MODEL_PATH']).resolve(strict=True)
+        with _lock:
+            _reset()
+            status = model.stat()
+            _runtime = _Runtime(str(model))
+            _runtime_signature = (str(model), status.st_ino, status.st_size, status.st_mtime_ns)
+            if _runtime.receive(time.monotonic() + WARM_UP_SECONDS) is not True:
+                raise _ModelUnavailable('ASR runtime unavailable')
+            _runtime.ready = True
+        return True
+    except Exception:
+        _reset()
+        return False
 
 
 def transcribe_detailed(wav_path, language='en'):

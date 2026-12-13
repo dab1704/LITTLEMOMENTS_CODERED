@@ -1,7 +1,7 @@
 """Send the 40 demo clips to the running backend for the demo mother DEMO-REAL, one clip per day.
 
-DEMO ONLY: it refuses to run unless MINDMOM_DEMO=1. Everything stays on this computer (the backend at
-127.0.0.1). Each clip goes through the real POST /voice, so the real monitor decides whether to fire.
+DEMO ONLY: it refuses to run unless MINDMOM_DEMO=1. The server is read from API_URL (default this computer).
+The clips come from a real volunteer's recording: do NOT send them to a public server. Each clip goes through the real POST /voice, so the real monitor decides whether to fire.
 The audio files are never committed.
 
 Needs the backend to accept a demo-only "recorded_at" form field (it checks and tells you if not).
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import httpx
 
-BASE = os.environ.get("MINDMOM_URL", "http://127.0.0.1:8000")
+BASE = os.environ.get("API_URL", "http://localhost:8000")      # the server to send to
 CLIPS = Path(r"C:\Users\Debangshu Banerjee\Desktop\demo_voice\clips")
 MOTHER = "DEMO-REAL"
 DAYS = 40
@@ -52,6 +52,12 @@ def main():
             sys.exit(f"The demo login for {MOTHER} said {login.status_code}: {login.text}\n"
                      "Nothing was sent. Start the backend with MINDMOM_DEMO=1 and seed the demo data first.")
         mother_auth = {"Authorization": f"Bearer {login.json()['token']}"}
+        staff = http.post("/staff/login", json={"name": STAFF[0], "pin": STAFF[1]}).json()
+        have = http.get(f"/staff/mothers/{MOTHER}/voice-trend?source=talk",
+                        headers={"Authorization": f"Bearer {staff['token']}"}).json()
+        if have["clips"]:
+            sys.exit(f"{MOTHER} already has {len(have['clips'])} voice clips (seeded from backend/data/demo_real_voice.json?).\n"
+                     "Nothing was sent, or she would have every day twice.")
         for day, path in enumerate(files, start=1):
             with open(path, "rb") as audio:
                 reply = http.post("/voice", data={"mother_id": MOTHER, "source": "talk",

@@ -2,7 +2,7 @@
 // Every colour, font and size in the app comes from this file.
 import { DMSans_400Regular, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { Fraunces_500Medium } from '@expo-google-fonts/fraunces';
-import { Text } from 'react-native';
+import { Platform, StyleSheet, Text } from 'react-native';
 
 export const theme = {
   ground: '#F8F4F0',
@@ -55,12 +55,19 @@ export function applyDefaultFont() {
   if (applied || typeof Text.render !== 'function') return;
   applied = true;
   const render = Text.render;
+  const familyFor = flat => (flat.fontWeight === '700' || flat.fontWeight === 'bold' || flat.fontWeight === '600' ? fonts.bold : fonts.body);
   Text.render = function patched(...args) {
+    // In a browser the style must be added BEFORE react-native-web turns it into HTML (a list there crashes).
+    if (Platform.OS === 'web') {
+      const [props, ...rest] = args;
+      const flat = StyleSheet.flatten(props.style) || {};
+      if (flat.fontFamily) return render.apply(this, args); // it chose its own font
+      return render.apply(this, [{ ...props, style: [{ fontFamily: familyFor(flat) }, props.style] }, ...rest]);
+    }
     const element = render.apply(this, args);
     const style = element.props.style;
     const flat = Array.isArray(style) ? Object.assign({}, ...style.flat(3).filter(Boolean)) : style || {};
     if (flat.fontFamily) return element; // it chose its own font
-    const family = flat.fontWeight === '700' || flat.fontWeight === 'bold' || flat.fontWeight === '600' ? fonts.bold : fonts.body;
-    return { ...element, props: { ...element.props, style: [{ fontFamily: family }, style] } };
+    return { ...element, props: { ...element.props, style: [{ fontFamily: familyFor(flat) }, style] } };
   };
 }

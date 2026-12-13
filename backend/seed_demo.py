@@ -5,9 +5,11 @@ Run in demo mode only (it uses a separate demo database):
     python -m backend.seed_demo
 The PINs below are for the demo. Never use them for real staff.
 """
+import json
 import random
 import sys
 from datetime import datetime, time, timedelta
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -19,7 +21,7 @@ from backend.db import (Alert, AlertNote, DiaryEntry, EpdsResult, Mother, Staff,
                         now)
 from backend.enrol import enrol_mother
 from backend.loop import check_missed_days, raise_voice_alert
-from backend.voice.v2.baseline import (baseline_stats, clip_features, compute_z, concern_p, concern_raw,
+from backend.voice.v2.baseline import (FEATURES, baseline_stats, clip_features, compute_z, concern_p, concern_raw,
                                        signed_z)
 from backend.voice.v2.fixtures import load_demo_fixture
 from backend.voice_adapter import raise_with_note
@@ -284,9 +286,10 @@ def seed_context_answers(session):
 
 
 # DEMO-REAL ("Day 40 story"): she gave birth 40 days ago. This seeds her diary and weekly check-ins only.
-# NO voice numbers here: tools/post_demo_clips.py adds those afterwards through POST /voice (the clips are made
-# from one consenting volunteer's recording, kept outside the repo). Order: seed first, then post.
+# Her voice NUMBERS come from data/demo_real_voice.json (made by tools/export_demo_voice.py; no audio).
+# Without that file no voice is seeded, and tools/post_demo_clips.py can post the clips after seeding.
 REAL_MOTHER = "DEMO-REAL"
+REAL_VOICE_FILE = Path(__file__).parent / "data" / "demo_real_voice.json"
 REAL_VOICE_NOTES = {4: 34, 8: 52, 12: 27, 15: 41, 19: 23, 23: 58, 27: 36, 31: 47, 35: 29, 38: 42}  # day -> seconds
 REAL_VOICE_NOTE = "Voice note ({seconds} s)"            # a marker only: no audio, no transcript
 REAL_EPDS = {7: 3, 14: 4, 21: 4, 28: 5, 35: 4}            # weekly check-ins: day -> total (all mild)
@@ -335,11 +338,37 @@ REAL_NOTES = [   # one per day, day 1 first. Short, mild, fake, plain English.
 ]
 
 
+def seed_real_voice(session, when):
+    """Her 40 days of voice numbers from the saved file, dated back from today. No file: nothing happens.
+
+    The monitor decides by itself whether to fire, exactly as it did when the clips were posted.
+    """
+    if not REAL_VOICE_FILE.exists():
+        return
+    earlier, z = [], None
+    for row in sorted(json.loads(REAL_VOICE_FILE.read_text(encoding="utf-8")), key=lambda r: -r["days_ago"]):
+        features = {name: row[name] for name in FEATURES}
+        stats = baseline_stats(earlier)                # None until she has 5 clips
+        z = compute_z(features, stats) if stats else None
+        session.add(VoiceMeasure(
+            mother_id=REAL_MOTHER, recorded_at=arc_moment(when, ARC_DAYS - row["days_ago"]),
+            duration_s=22.0, usable=True, features=features, z=z,      # the real length is not saved in the file
+            p_voice_concern=row["p_voice_concern"], engine="voice_v2", source="talk"))
+        earlier.append({"usable": True, "features": features, "p_voice_concern": row["p_voice_concern"]})
+    session.flush()
+    if voice_decision(session, REAL_MOTHER, when, "talk")["fire"]:
+        raise_voice_alert(session, REAL_MOTHER)
+        alert_id = session.scalar(select(Alert.id).where(Alert.mother_id == REAL_MOTHER, Alert.kind == "voice"))
+        session.add(AlertNote(alert_id=alert_id, by="system", note=f"[{LABEL}] saved 40-day voice numbers"))
+        raise_with_note(session, REAL_MOTHER, {"top_movers": top_movers(z)})
+
+
 def seed_real_mother(session):
     """Enrol DEMO-REAL on day 0 = 40 days ago, with care-team consent, so staff can see her.
 
     A diary note every one of the 40 days, plus 10 voice-note markers, all through the real safety gate, and five weekly
-    check-ins (days 7, 14, 21, 28, 35) through the real scorer. All fake, all mild. Run twice: nothing changes.
+    check-ins (days 7, 14, 21, 28, 35) through the real scorer. All fake, all mild. Then her saved voice numbers,
+    if the file is there. Run twice: nothing changes.
     """
     from backend.main import DiaryIn, EpdsIn, add_diary_entry, submit_epds
 
@@ -361,6 +390,7 @@ def seed_real_mother(session):
             result = submit_epds(EpdsIn(lang="en", answers=arc_answers(REAL_EPDS[day])), REAL_MOTHER, session)
             assert result["level"] == "ROUTINE"
             session.get(EpdsResult, result["epds_id"]).created_at = moment
+    seed_real_voice(session, when)
     session.commit()
 
 
