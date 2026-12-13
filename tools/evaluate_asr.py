@@ -119,6 +119,8 @@ def evaluate(cases, recognizer, metadata):
         report = reports.setdefault(split, {"cases": 0, "abstentions": 0, "failures": 0,
             "reference_words": 0, "word_edits": 0, "empty_reference_insertions": 0,
             "critical_references": 0, "critical_recognized": 0, "critical_false_insertions": 0,
+            "critical_missed": 0, "critical_missed_recognized": 0,
+            "critical_missed_abstained": 0, "critical_missed_failed": 0,
             "meaning_cases": 0, "meaning_preserved": 0, "meaning_reversals": 0, "case_results": []})
         report["cases"] += 1
         try:
@@ -142,6 +144,9 @@ def evaluate(cases, recognizer, metadata):
         report["critical_references"] += critical["reference_count"]
         report["critical_recognized"] += critical["recognized_count"]
         report["critical_false_insertions"] += critical["false_insertions"]
+        missed = critical["reference_count"] - critical["recognized_count"]
+        report["critical_missed"] += missed
+        report["critical_missed_" + status] += missed
         required, forbidden = case.get("meaning_required", []), case.get("meaning_forbidden", [])
         meaning_ok = None
         is_reversal = False
@@ -152,7 +157,7 @@ def evaluate(cases, recognizer, metadata):
             report["meaning_preserved"] += int(meaning_ok)
             report["meaning_reversals"] += int(is_reversal)
         report["case_results"].append({"case_id": case["case_id"], "status": status,
-                                       "word_edits": wer["edits"], "meaning_preserved": meaning_ok,
+                                       "word_edits": wer["edits"], "critical_missed": missed, "meaning_preserved": meaning_ok,
                                        "meaning_reversal": is_reversal})
     for report in reports.values():
         report["wer"] = (report["word_edits"] / report["reference_words"]

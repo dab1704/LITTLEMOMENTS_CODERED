@@ -116,3 +116,21 @@ def test_minimal_pair_reversals(reference, hypothesis, required, forbidden):
 def test_cannot_spelling_equivalence(reference, hypothesis):
     assert word_error(reference, hypothesis)["wer"] == 0
     assert meaning_preserved(hypothesis, ["cannot cope"], ["can cope"])
+
+
+def test_critical_misses_distinguish_recognition_abstention_and_failure():
+    cases = [(item(f"{i}.wav", str(i), critical_terms=["pain"]), Path(f"{i}.wav")) for i in range(3)]
+    responses = iter(["I have a pen", None, TimeoutError("private detail")])
+    def recognize(path, language):
+        value = next(responses)
+        if isinstance(value, Exception):
+            raise value
+        return value
+    aggregate = evaluate(cases, recognize, {})["splits"]["development"]
+    assert aggregate["critical_references"] == 3
+    assert aggregate["critical_missed"] == 3
+    assert aggregate["critical_missed_recognized"] == 1
+    assert aggregate["critical_missed_abstained"] == 1
+    assert aggregate["critical_missed_failed"] == 1
+    assert [case["critical_missed"] for case in aggregate["case_results"]] == [1, 1, 1]
+    assert "private detail" not in json.dumps(aggregate)
