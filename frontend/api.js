@@ -1,5 +1,6 @@
 // Small fetch functions for the backend. See docs/API.md.
 // Every function here calls an endpoint that is BUILT, so none is marked "// PLANNED".
+import { File } from 'expo-file-system';
 import { API_URL } from './config';
 
 const TIMEOUT_MS = 8000;
@@ -44,6 +45,10 @@ export const linkMother = (linkCode) =>
 export const selfEnrol = (daysPostpartum, language) =>
   request('/mother/self-enrol', { method: 'POST', body: { days_postpartum: daysPostpartum, language } });
 
+// the two optional welcome answers (tap choices); needs HER token
+export const saveWelcomeContext = (token, answers) =>
+  request('/mother/welcome-context', { method: 'POST', token, body: answers });
+
 // clinics a mother can go to (needs HER token); district is optional
 export const getClinics = (token, district) =>
   request(`/clinics${district ? `?district=${id(district)}` : ''}`, { token });
@@ -61,6 +66,9 @@ export const sendDiary = (motherId, text) =>
 // The local day's UTC boundaries are supplied by the phone; identity comes from the token.
 export const getDiaryEntries = (token, start, end) =>
   request(`/diary/entries?start=${id(start)}&end=${id(end)}`, { token });
+
+// Her own entries, newest first (text and time only): for the week strip dots and the diary history list.
+export const getDiaryHistory = (token) => request('/diary/history?limit=400', { token });
 
 export const getEpdsForm = (lang) => request(`/checkin/epds/form?lang=${id(lang)}`);
 
@@ -97,17 +105,31 @@ export const getNotes = (token, alertId) => request(`/alerts/${id(alertId)}/note
 export const addNote = (token, alertId, note) =>
   request(`/alerts/${id(alertId)}/notes`, { method: 'POST', body: { note }, token });
 
-export async function sendVoice(motherId, uri, web) {
+// source: 'talk' (the Talk screen, the default) or 'baby' (a copy of a "Talking to baby" message)
+export async function sendVoice(motherId, uri, web, source = 'talk') {
   const form = new FormData();
   form.append('mother_id', motherId);
+  form.append('source', source);
   if (web) {
     const blob = await (await fetch(uri)).blob();
     form.append('audio', blob, blob.type.includes('mp4') ? 'note.mp4' : 'note.webm');
   } else {
-    form.append('audio', { uri, name: 'note.m4a', type: 'audio/m4a' });
+    // Expo's fetch cannot send the old { uri, name, type } part ("Unsupported FormDataPart implementation").
+    // A real File object works: its bytes are read from disk. The server only needs the .m4a ending of its name.
+    form.append('audio', new File(uri));
   }
   return request('/voice', { method: 'POST', form });
 }
 
 // Staff only: her stored voice numbers for the last 56 days (no audio, no transcript).
-export const getVoiceTrend = (token, motherId) => request(`/staff/mothers/${id(motherId)}/voice-trend`, { token });
+// what she chose to share while getting to know the app (staff token; 404 when staff may not see her)
+export const getMotherContext = (token, motherId) =>
+  request(`/staff/mothers/${id(motherId)}/context`, { token });
+
+export const getVoiceTrend = (token, motherId, source = 'talk') =>
+  request(`/staff/mothers/${id(motherId)}/voice-trend?source=${id(source)}`, { token });
+
+// Her own first name, only if she chose to show it on her record (her token; null clears it).
+export const getFirstName = (token) => request('/mother/first-name', { token });
+export const setFirstName = (token, firstName) =>
+  request('/mother/first-name', { method: 'PUT', body: { first_name: firstName }, token });

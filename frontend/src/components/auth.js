@@ -93,7 +93,7 @@ export function BackButton({ light = false }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Go back"
-      onPress={() => router.back()}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
     >
       <View
@@ -346,8 +346,9 @@ export function boxStyle(active, filled) {
 
 // Go to a screen and clear the screens behind it, so Back never returns to sign-up.
 export function resetTo(router, href) {
+  // only dismiss when there is a stack to dismiss (otherwise React Navigation warns POP_TO_TOP)
   try {
-    router.dismissAll();
+    if (router.canDismiss?.()) router.dismissAll();
   } catch {
     // already at the first screen
   }

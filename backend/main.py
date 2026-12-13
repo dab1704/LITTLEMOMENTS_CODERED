@@ -1,6 +1,7 @@
 """The diary API."""
 import asyncio
 import logging
+import re
 import shutil
 import tempfile
 import time
@@ -16,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StringConstraints
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
-from backend import auth, community, loop, sncu, voice_adapter, voice_trend
+from backend import auth, community, loop, mother_context, sncu, voice_adapter, voice_trend
 from backend.audio_io import convert_to_wav
 from backend.checkin.adaptive import (SELF_HARM, TOPICS, answer_signal, covered_topics, next_questions,
                                       tracking_score)
@@ -24,7 +25,7 @@ from backend.checkin.epds import level_for, score, source
 from backend.checkin.form import LANGUAGES, is_provisional, log_available_languages, public_form
 from backend.checkin.mismatch import mismatch
 from backend.checkin.mother_session import current_mother
-from backend.checkin.schedule import should_ask_epds
+from backend.checkin.schedule import next_check_in, should_ask_epds
 from backend.db import (AdaptiveAnswer, Alert, AuditLog, DiaryEntry, EpdsResult, Mother, Staff, create_tables,
                         engine, get_session)
 from backend.enrol import SncuFacts, enrol_mother, low_start_reasons
@@ -115,6 +116,7 @@ app.include_router(loop.router)
 app.include_router(sncu.router)
 app.include_router(community.router)
 app.include_router(voice_trend.router)
+app.include_router(mother_context.router)
 
 
 @app.get("/health")
@@ -139,6 +141,34 @@ def diary_entries(start: datetime, end: datetime, mother_id: str = Depends(curre
     ).order_by(DiaryEntry.created_at.desc(), DiaryEntry.id.desc())).all()
     return {"entries": [{"id": entry.id, "text": entry.text,
                          "created_at": entry.created_at.isoformat() + "Z"} for entry in entries]}
+
+
+VOICE_NOTE_MARKER = re.compile(r"^Voice note \((\d{1,4}) s\)$")
+
+
+@app.get("/diary/history")
+def diary_history(limit: int = 200, mother_id: str = Depends(current_mother),
+                  session: Session = Depends(get_session)):
+    """Her own written entries, newest first, for the week strip dots and the diary history list.
+
+    Text and time only: never a level, a matched phrase or an alert.
+    """
+    limit = max(1, min(limit, 400))
+    entries = session.scalars(select(DiaryEntry).where(
+        DiaryEntry.mother_id == mother_id,
+        ~DiaryEntry.id.in_(select(AdaptiveAnswer.entry_id)),
+    ).order_by(DiaryEntry.created_at.desc(), DiaryEntry.id.desc()).limit(limit)).all()
+    # a voice note is only a marker entry "Voice note (42 s)": no audio, no words. Send just its length.
+    out = []
+    for entry in entries:
+        marker = VOICE_NOTE_MARKER.match(entry.text)
+        out.append({"id": entry.id, "text": "" if marker else entry.text,
+                    "voice_seconds": int(marker.group(1)) if marker else None,
+                    "created_at": entry.created_at.isoformat() + "Z"})
+    # the days she finished a questionnaire: a time only, never a score or a level
+    done = session.scalars(select(EpdsResult.created_at).where(EpdsResult.mother_id == mother_id)
+                           .order_by(EpdsResult.created_at.desc())).all()
+    return {"entries": out, "checkins": [stamp.isoformat() + "Z" for stamp in done]}
 
 
 @app.post("/diary")
@@ -189,8 +219,12 @@ def staff_enrol(
 def add_voice_clip(
     mother_id: Annotated[Filled, Form()],
     audio: Annotated[UploadFile, File()],
+    source: Annotated[str, Form()] = "talk",      # "talk" or "baby" (a copy of a baby-diary message)
+    recorded_at: Annotated[str | None, Form()] = None,      # DEMO ONLY (MINDMOM_DEMO=1); ignored otherwise
     session: Session = Depends(get_session),
 ):
+    if source not in ("talk", "baby"):
+        raise HTTPException(400, "source must be talk or baby")
     # the upload and its wav copy live only inside this folder, which is always deleted
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / f"clip{Path(audio.filename or '').suffix.lower()}"
@@ -198,7 +232,8 @@ def add_voice_clip(
             with open(path, "wb") as f:
                 shutil.copyfileobj(audio.file, f)
             wav = convert_to_wav(path, folder)
-            result = voice_adapter.process_voice(session, mother_id, wav)
+            when = voice_adapter.demo_recorded_at(mother_id, recorded_at)      # None unless demo mode
+            result = voice_adapter.process_voice(session, mother_id, wav, now=when, source=source)
         except ValueError as error:
             raise HTTPException(400, str(error))
         except ImportError:
@@ -281,7 +316,8 @@ def answer_question(
 
 @app.get("/checkin/due/{mother_id}")
 def epds_due(mother_id: str, session: Session = Depends(get_session)):
-    return {**should_ask_epds(mother_id, session=session), "source": source()}
+    return {**should_ask_epds(mother_id, session=session), "next_check_in": next_check_in(mother_id, session),
+            "source": source()}
 
 
 @app.get("/checkin/epds/form")

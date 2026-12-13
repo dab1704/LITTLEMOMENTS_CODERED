@@ -44,7 +44,12 @@ export async function speechOptions(language = 'en-IN') {
 export const stopSpeaking = () => Speech.stop().catch(() => {});
 
 // Say one line. Callers pass onStart / onDone / onStopped / onError if they need them.
-export async function speak(text, language = 'en-IN', callbacks = {}) {
+// ONE VOICE AT A TIME: it stops the current line first. `isCurrent` (optional) is checked after each wait,
+// so a line that was asked for earlier but is late never starts after a newer one.
+export async function speak(text, language = 'en-IN', callbacks = {}, isCurrent = () => true) {
   await stopSpeaking();
-  Speech.speak(text, { ...(await speechOptions(language)), ...callbacks });
+  if (!isCurrent()) return;
+  const options = await speechOptions(language);
+  if (!isCurrent()) return;
+  Speech.speak(text, { ...options, ...callbacks });
 }

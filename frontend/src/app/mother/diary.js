@@ -1,18 +1,17 @@
-// Diary: only the writing page and the voice recorder. Home is mother/home.
+// Diary: only the writing page. (Voice messages for baby live in baby-diary.js and are never sent.) Home is mother/home.
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import { sendDiary } from '../../../api';
 import { PaperDiary } from '../../components/PaperDiary';
-import { VoiceRecorder } from '../../components/VoiceRecorder';
 import { useSession } from '../../session';
 
 export default function Diary() {
   const { entry } = useLocalSearchParams();
-  const { mother, safety, notice, refreshBanner } = useSession();
-  // the diary has no home of its own: with no entry asked for we go to the one home
-  const page = entry === 'voice' ? 'voice' : 'write';
+  const { mother, safety, notice } = useSession();
+  // the diary only has the writing page now; an old link with entry=voice also lands here
+  const page = 'write';
   const [draft, setDraft] = useState('');
   const [state, setState] = useState('');
   const [busy, setBusy] = useState(false);
@@ -86,9 +85,6 @@ export default function Diary() {
       setBusy(false);
     }
   }
-
-  if (page === 'voice') return <VoiceRecorder motherId={mother.id} onBack={() => backHome()} onDone={refreshBanner}
-    onSaved={(early, usable) => backHome(`${usable ? 'voiceSaved' : 'voiceUnclear'}${early ? ',early' : ''}`)} />;
 
   if (page === 'write') return <PaperDiary value={draft} onChange={changeDraft} busy={busy || draftStatus === 'loading'} onSave={save}
     onBack={closeDiary} closing={closing} onClosed={() => backHome(submitted ? 'saved' : '')} draftStatus={draftStatus}

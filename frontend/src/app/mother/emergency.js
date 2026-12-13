@@ -1,3 +1,4 @@
+import { BrandMark } from '../../components/BrandMark';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +35,7 @@ export default function Emergency() {
         label={t('emergency.call', { name: contact.name, number: contact.number })} onPress={() => call(contact.number)} />)}
       {callError ? <Message>{callError}</Message> : null}
     </View>
+    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ alignItems: 'center', marginTop: 24, opacity: .08 }}><BrandMark size={150} /></View>
     {careSuggested ? <Button mode="secondary" label={t('emergency.findCare')} onPress={() => router.push('/mother/find-care')} /> : null}
   </Screen>;
 }

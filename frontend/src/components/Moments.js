@@ -1,3 +1,4 @@
+import { LinearGradient as GlossGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -78,3 +79,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9 },
   actionText: { fontSize: 16, fontFamily: fonts.bold, textAlign: 'center', flexShrink: 1 },
 });
+
+export function GlassSheen() {
+  return <GlossGradient pointerEvents="none" colors={['rgba(255,255,255,.76)', 'rgba(255,255,255,.06)', 'rgba(255,255,255,.26)']} locations={[0, .52, 1]} style={[StyleSheet.absoluteFill, { borderRadius: 28 }]} />;
+}
