@@ -6,7 +6,7 @@ Screening support for postpartum depression in mothers of babies discharged from
 
 Team **C1CORE**, BMS Institute of Technology and Management. Built for Code Red '26, Unisys Challenge 10.
 
-> LittleMoments is screening support, not a diagnosis. If you or someone you know feels unsafe, call **112** or **Tele MANAS 14416**.
+> LittleMoments is screening support, not a diagnosis. If you or someone you know feels unsafe, call **112** or **Tele MANAS 14416**..
 
 ## Screenshots
 
