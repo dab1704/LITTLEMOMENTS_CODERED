@@ -8,7 +8,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Image, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackgroundVideo } from '../components/videos';
@@ -123,6 +123,12 @@ export default function Welcome() {
         <Animated.Text style={[styles.tagline, { opacity: fades[1] }]}>
           A quiet check-in for new mothers.
         </Animated.Text>
+        {/* Web only: tells judges this browser build is a preview of the mobile prototype. */}
+        {Platform.OS === 'web' ? (
+          <Animated.Text style={[styles.demoNote, { opacity: fades[1] }]}>
+            Live demo — this is just the web app, for the judges to get a feel of our app. The main prototype is the mobile app.
+          </Animated.Text>
+        ) : null}
       </View>
 
       <Animated.View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 0) + 40, opacity: fades[2] }]}>
@@ -180,6 +186,14 @@ const styles = StyleSheet.create({
   logo: { width: 84, height: 84 },
   title: { color: '#fff', fontSize: 44, letterSpacing: -0.9, fontFamily: 'Fraunces_500Medium' },
   tagline: { color: 'rgba(255,255,255,0.85)', fontSize: 18, marginTop: 6, fontFamily: 'DMSans_400Regular' },
+  demoNote: {
+    color: 'rgba(255,255,255,0.6)',
+    fontSize: 13,
+    lineHeight: 18,
+    marginTop: 8,
+    maxWidth: 460,
+    fontFamily: 'DMSans_400Regular',
+  },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: sizes.screenPadding },
   primary: {
     height: sizes.button,
