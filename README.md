@@ -1,6 +1,6 @@
 <h1 align="center">LittleMoments</h1>
 
-<p align="center"><b>A quiet check-in for new mothers.</b><br><a href="https://huggingface.co/spaces/banerjeedebangshu05/littlemoments">Live demo(this is just the webapp for the judges to get a feel of our app the main portype is the mobile app </a> · <a href="https://littlemoments-api.onrender.com/health">API status</a> · Code Red '26, Unisys Challenge 10</p>
+<p align="center"><b>A quiet check-in for new mothers.</b><br><a href="https://huggingface.co/spaces/banerjeedebangshu05/littlemoments">Live demo(this is just the webapp for the judges to get a feel of our app the main portype is the mobile app) </a> · <a href="https://littlemoments-api.onrender.com/health">API status</a> · Code Red '26, Unisys Challenge 10</p>
 
 Screening support for postpartum depression in mothers of babies discharged from Special Newborn Care Units (SNCUs) in India.
 
